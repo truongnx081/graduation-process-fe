@@ -1,0 +1,6 @@
+.app-shell {
+  min-height: 100svh;
+  background:
+    radial-gradient(circle at top left, rgba(30, 95, 116, 0.14), transparent 34rem),
+    linear-gradient(135deg, #f7faf8 0%, #eef5f2 48%, #f8f4ee 100%);
+}
