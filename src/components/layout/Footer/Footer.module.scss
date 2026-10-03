@@ -1,0 +1,48 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.footer {
+  width: 100%;
+  background-color: #eff4ff;
+  padding: $spacing-6 0;
+  border-top: 1px solid rgba(197, 197, 211, 0.3);
+}
+
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 $spacing-6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-4;
+  text-align: center;
+
+  @include md {
+    flex-direction: row;
+    text-align: left;
+  }
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-1;
+}
+
+.title {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: #0b1c30;
+}
+
+.contact {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+}
+
+.copyright {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+}

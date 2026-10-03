@@ -1,0 +1,38 @@
+.text {
+  color: #374151;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.default {
+  color: #374151;
+  font-weight: 400;
+}
+
+.strong {
+  color: #111827;
+  font-weight: 600;
+}
+
+.muted {
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
+.code,
+.path {
+  color: #1f2937;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-size: 12.5px;
+  word-break: break-word;
+}
+
+.success {
+  color: #047857;
+  font-weight: 500;
+}
+
+.inactive {
+  color: #6b7280;
+  font-weight: 500;
+}

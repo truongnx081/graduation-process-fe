@@ -1,0 +1,220 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.card {
+  background-color: #ffffff;
+  border-radius: $radius-xl;
+  padding: $spacing-6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(197, 197, 211, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-5;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-2;
+
+  @include sm {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.title {
+  font-size: $font-size-base;
+  font-weight: $font-weight-bold;
+  color: #0b1c30;
+}
+
+.subtitle {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+}
+
+.select-box {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
+  font-size: $font-size-xs;
+  color: $text-secondary;
+
+  select {
+    background-color: #eff4ff;
+    color: #0b1c30;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    padding: 0.375rem 0.75rem;
+    border-radius: $radius-lg;
+    border: 1px solid rgba(197, 197, 211, 0.3);
+    outline: none;
+    cursor: pointer;
+  }
+}
+
+.breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-4;
+  padding-top: $spacing-2;
+}
+
+.breakdown-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: $font-size-xs;
+}
+
+.item-faculty {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
+  font-weight: $font-weight-semibold;
+  color: #0b1c30;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: $radius-full;
+}
+
+.item-stat {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+}
+
+.stat-count {
+  color: $text-secondary;
+}
+
+.stat-percent {
+  font-weight: $font-weight-bold;
+}
+
+.bar-track {
+  width: 100%;
+  height: 10px;
+  background-color: #e5eeff;
+  border-radius: $radius-full;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: $radius-full;
+  transition: width 800ms ease;
+}
+
+// Server monitor strip
+.server-strip {
+  margin-top: $spacing-3;
+  padding: $spacing-4;
+  background-color: #eff4ff;
+  border-radius: $radius-xl;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-4;
+
+  @include md {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.server-left {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+}
+
+.server-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: $radius-lg;
+  background-color: #ffffff;
+  color: #0051d5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.server-name {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: #0b1c30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.server-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: $radius-full;
+  background-color: #0051d5;
+  animation: pulse 2s infinite;
+}
+
+.server-desc {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+}
+
+.server-metrics {
+  display: flex;
+  align-items: center;
+  gap: $spacing-6;
+  justify-content: space-between;
+
+  @include md {
+    justify-content: flex-end;
+  }
+}
+
+.metric-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.metric-label {
+  font-size: 11px;
+  color: $text-secondary;
+}
+
+.metric-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 2px;
+
+  strong {
+    font-size: $font-size-base;
+    color: #0b1c30;
+  }
+
+  span {
+    font-size: 11px;
+    font-weight: $font-weight-semibold;
+    color: #003ea8;
+  }
+}
+
+.divider {
+  width: 1px;
+  height: 2rem;
+  background-color: rgba(197, 197, 211, 0.5);
+}

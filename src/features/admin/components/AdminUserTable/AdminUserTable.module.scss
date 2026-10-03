@@ -1,0 +1,360 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.card {
+  background-color: #ffffff;
+  border-radius: $radius-xl;
+  padding: $spacing-6;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(197, 197, 211, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-5;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-4;
+
+  @include lg {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-size: $font-size-base;
+  font-weight: $font-weight-bold;
+  color: #0b1c30;
+}
+
+.subtitle {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-3;
+}
+
+.search-wrapper {
+  position: relative;
+  min-width: 14rem;
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: $text-secondary;
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  height: 2.375rem;
+  padding: 0 0.75rem 0 2.25rem;
+  border-radius: $radius-lg;
+  background-color: #eff4ff;
+  border: 1px solid transparent;
+  font-size: $font-size-xs;
+  color: #0b1c30;
+  outline: none;
+  transition: all $transition-fast;
+
+  &:focus {
+    background-color: #ffffff;
+    border-color: #0051d5;
+    box-shadow: 0 0 0 3px rgba(0, 81, 213, 0.12);
+  }
+
+  &::placeholder {
+    color: $text-muted;
+  }
+}
+
+.filter-select {
+  height: 2.375rem;
+  padding: 0 0.75rem;
+  background-color: #eff4ff;
+  border-radius: $radius-lg;
+  border: 1px solid transparent;
+  font-size: $font-size-xs;
+  color: #0b1c30;
+  cursor: pointer;
+  outline: none;
+  transition: all $transition-fast;
+
+  &:focus {
+    background-color: #ffffff;
+    border-color: #0051d5;
+  }
+}
+
+.filter-btn {
+  height: 2.375rem;
+  padding: 0 0.875rem;
+  border-radius: $radius-lg;
+  background-color: #e5eeff;
+  border: none;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  color: #0b1c30;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all $transition-fast;
+
+  &:hover {
+    background-color: #dce9ff;
+  }
+}
+
+// Table Wrapper
+.table-wrapper {
+  overflow-x: auto;
+  border-radius: $radius-lg;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: $font-size-sm;
+
+  thead tr {
+    background-color: #eff4ff;
+    color: $text-secondary;
+    font-size: 11px;
+    font-weight: $font-weight-semibold;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  th {
+    padding: 0.875rem 1rem;
+    white-space: nowrap;
+
+    &:first-child {
+      border-top-left-radius: $radius-lg;
+      border-bottom-left-radius: $radius-lg;
+    }
+
+    &:last-child {
+      border-top-right-radius: $radius-lg;
+      border-bottom-right-radius: $radius-lg;
+      text-align: right;
+    }
+  }
+
+  tbody tr {
+    transition: background-color $transition-fast;
+    border-bottom: 1px solid rgba(197, 197, 211, 0.2);
+
+    &:hover {
+      background-color: rgba(239, 244, 255, 0.5);
+    }
+  }
+
+  td {
+    padding: 0.875rem 1rem;
+    vertical-align: middle;
+
+    &:last-child {
+      text-align: right;
+    }
+  }
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+}
+
+.avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: $radius-full;
+  object-fit: cover;
+  background-color: #e5eeff;
+  color: #444651;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-name {
+  font-weight: $font-weight-semibold;
+  color: #0b1c30;
+}
+
+.user-id {
+  font-family: $font-family-mono;
+  font-size: $font-size-xs;
+  color: $text-muted;
+}
+
+// Role Badges
+.role-badge {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: $radius-full;
+  font-size: 11px;
+  font-weight: $font-weight-semibold;
+  white-space: nowrap;
+
+  &--student {
+    background-color: #dbe1ff;
+    color: #003ea8;
+  }
+
+  &--head {
+    background-color: #00236f;
+    color: #ffffff;
+  }
+
+  &--lecturer {
+    background-color: #ffddb8;
+    color: #653e00;
+  }
+}
+
+// Status Badges
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.2rem 0.65rem;
+  border-radius: $radius-full;
+  font-size: 11px;
+  font-weight: $font-weight-semibold;
+  background-color: #dce9ff;
+  color: #003ea8;
+
+  &--warning {
+    background-color: #e5eeff;
+    color: #444651;
+  }
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: $radius-full;
+  background-color: #0051d5;
+
+  &--gray {
+    background-color: #757682;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.action-btn {
+  padding: 0.35rem;
+  border-radius: $radius-md;
+  background: transparent;
+  border: none;
+  color: $text-secondary;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all $transition-fast;
+
+  &:hover {
+    background-color: #e5eeff;
+    color: #00236f;
+  }
+
+  &--danger:hover {
+    background-color: rgba(255, 218, 214, 0.5);
+    color: #ba1a1a;
+  }
+}
+
+// Pagination
+.pagination {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-3;
+  padding-top: $spacing-2;
+
+  @include sm {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.page-info {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+
+  strong {
+    color: #0b1c30;
+  }
+}
+
+.page-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-btn {
+  height: 2rem;
+  min-width: 2rem;
+  padding: 0 0.5rem;
+  border-radius: $radius-md;
+  background-color: #eff4ff;
+  border: none;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  color: #0b1c30;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all $transition-fast;
+
+  &:hover:not(&--active):not(:disabled) {
+    background-color: #e5eeff;
+  }
+
+  &--active {
+    background-color: #00236f;
+    color: #ffffff;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}

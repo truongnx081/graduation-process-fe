@@ -1,0 +1,251 @@
+import { apiClient } from './apiClient'
+
+export interface UserItem {
+  id: string
+  username: string
+  fullName: string
+  email: string
+  userType: 'ADMIN' | 'STAFF' | 'LECTURER' | 'STUDENT' | string
+  role: string
+  roles: string[]
+  permissions: string[]
+  status: 'ACTIVE' | 'INACTIVE' | string
+  departmentName?: string
+}
+
+export interface RoleItem {
+  id: string
+  roleCode: string
+  roleName: string
+  permissionCount: number
+  permissionCodes: string[]
+  permissionIds: string[]
+}
+
+export interface PermissionItem {
+  id: string
+  code: string
+  name: string
+  module: string
+}
+
+export interface MenuItemData {
+  id: string
+  parentId?: string | null
+  code: string
+  label: string
+  icon?: string
+  path: string
+  sortOrder: number
+  permissionCode?: string | null
+  active: boolean
+  children?: MenuItemData[]
+}
+
+export interface PageRequest {
+  page?: number
+  size?: number
+  search?: string
+  userType?: string
+  module?: string
+}
+
+export interface PageResponse<T> {
+  content: T[]
+  totalElements: number
+  page: number
+  size: number
+  totalPages: number
+  first: boolean
+  last: boolean
+}
+
+type RbacListener = () => void
+
+const listeners = new Set<RbacListener>()
+
+export const subscribeRbacChanges = (listener: RbacListener): (() => void) => {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+const notifyChanges = () => {
+  listeners.forEach((listener) => listener())
+}
+
+const unwrapApiData = <T>(response: unknown): T => {
+  if (
+    response &&
+    typeof response === 'object' &&
+    'data' in response &&
+    (response as { data?: unknown }).data !== undefined
+  ) {
+    return (response as { data: T }).data
+  }
+
+  return response as T
+}
+
+const toArray = <T>(value: unknown): T[] => {
+  return Array.isArray(value) ? value : []
+}
+
+const toPage = <T>(value: unknown): PageResponse<T> => {
+  const data = unwrapApiData<PageResponse<T> | T[]>(value)
+  if (Array.isArray(data)) {
+    return {
+      content: data,
+      totalElements: data.length,
+      page: 1,
+      size: data.length || 20,
+      totalPages: data.length ? 1 : 0,
+      first: true,
+      last: true,
+    }
+  }
+  return data
+}
+
+export const rbacService = {
+  async getUsers(): Promise<UserItem[]> {
+    const response = await apiClient.get('/users')
+    return toArray<UserItem>(unwrapApiData(response))
+  },
+
+  async getUsersPage(params: PageRequest = {}): Promise<PageResponse<UserItem>> {
+    const response = await apiClient.get('/users', { params })
+    return toPage<UserItem>(response)
+  },
+
+  async createUser(payload: {
+    username: string
+    fullName: string
+    email: string
+    password?: string
+    userType: 'ADMIN' | 'STAFF' | 'LECTURER' | 'STUDENT'
+    roleId?: string
+    departmentName?: string
+  }): Promise<UserItem> {
+    const response = await apiClient.post('/users', payload)
+    const user = unwrapApiData<UserItem>(response)
+    notifyChanges()
+    return user
+  },
+
+  async assignRoleToUser(
+    userId: string,
+    roleId: string,
+    thesisRoundId?: string
+  ): Promise<void> {
+    await apiClient.post(`/users/${userId}/roles`, {
+      roleId,
+      thesisRoundId,
+    })
+    notifyChanges()
+  },
+
+  async removeRoleFromUser(userId: string, roleId: string): Promise<void> {
+    await apiClient.delete(`/users/${userId}/roles/${roleId}`)
+    notifyChanges()
+  },
+
+  async getRoles(): Promise<RoleItem[]> {
+    const response = await apiClient.get('/roles')
+    return toArray<RoleItem>(unwrapApiData(response))
+  },
+
+  async getRolesPage(params: PageRequest = {}): Promise<PageResponse<RoleItem>> {
+    const response = await apiClient.get('/roles', { params })
+    return toPage<RoleItem>(response)
+  },
+
+  async createRole(payload: { roleCode: string; roleName: string }): Promise<RoleItem> {
+    const response = await apiClient.post('/roles', payload)
+    const role = unwrapApiData<RoleItem>(response)
+    notifyChanges()
+    return role
+  },
+
+  async assignRolePermissions(roleId: string, permissionIds: string[]): Promise<void> {
+    await apiClient.post(`/roles/${roleId}/permissions`, { permissionIds })
+    notifyChanges()
+  },
+
+  async getPermissions(): Promise<PermissionItem[]> {
+    const response = await apiClient.get('/permissions')
+    return toArray<PermissionItem>(unwrapApiData(response))
+  },
+
+  async getPermissionsPage(params: PageRequest = {}): Promise<PageResponse<PermissionItem>> {
+    const response = await apiClient.get('/permissions', { params })
+    return toPage<PermissionItem>(response)
+  },
+
+  async createPermission(payload: {
+    code: string
+    name: string
+    module: string
+  }): Promise<PermissionItem> {
+    const response = await apiClient.post('/permissions', payload)
+    const permission = unwrapApiData<PermissionItem>(response)
+    notifyChanges()
+    return permission
+  },
+
+  async getMyMenus(roundId?: string): Promise<MenuItemData[]> {
+    const response = await apiClient.get('/menus/my-menus', {
+      params: roundId ? { roundId } : undefined,
+    })
+    return toArray<MenuItemData>(unwrapApiData(response))
+  },
+
+  async getMenus(): Promise<MenuItemData[]> {
+    const response = await apiClient.get('/menus/master')
+    return toArray<MenuItemData>(unwrapApiData(response))
+  },
+
+  async getMenusPage(params: PageRequest = {}): Promise<PageResponse<MenuItemData>> {
+    const response = await apiClient.get('/menus/master-page', { params })
+    return toPage<MenuItemData>(response)
+  },
+
+  async createMenu(payload: {
+    parentId?: string | null
+    code: string
+    label: string
+    icon?: string
+    path: string
+    permissionCode?: string | null
+    sortOrder?: number
+    active?: boolean
+  }): Promise<MenuItemData> {
+    const response = await apiClient.post('/menus', payload)
+    const menu = unwrapApiData<MenuItemData>(response)
+    notifyChanges()
+    return menu
+  },
+
+  async updateMenu(
+    id: string,
+    payload: {
+      parentId?: string | null
+      label?: string
+      icon?: string
+      path?: string
+      permissionCode?: string | null
+      sortOrder?: number
+      active?: boolean
+    }
+  ): Promise<void> {
+    await apiClient.put(`/menus/${id}`, payload)
+    notifyChanges()
+  },
+
+  async deleteMenu(id: string): Promise<void> {
+    await apiClient.delete(`/menus/${id}`)
+    notifyChanges()
+  },
+}
+

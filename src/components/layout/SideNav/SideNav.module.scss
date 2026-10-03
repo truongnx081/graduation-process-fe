@@ -1,0 +1,426 @@
+// SideNav.module.scss
+.sider {
+  background: #ffffff !important;
+  border-right: 1px solid #e8edf5;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  box-shadow: 2px 0 12px rgba(15, 23, 42, 0.03);
+  position: relative;
+  z-index: 100;
+  height: 100vh;
+  overflow: hidden;
+
+  :global {
+    .ant-layout-sider-children {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+  }
+}
+
+.headerRail {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+
+  &.collapsed {
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  &.expanded {
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+}
+
+.logoTriggerWrap {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.brandLogo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #0051d5 0%, #1e6bf2 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  box-shadow: 0 3px 8px rgba(0, 81, 213, 0.25);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+
+  &.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.85);
+  }
+}
+
+.toggleBtn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 17px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+
+  &:hover {
+    background: #eff6ff;
+    color: #0051d5;
+    border-color: #bfdbfe;
+  }
+
+  &.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.85);
+  }
+}
+
+.brandInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+}
+
+.brandName {
+  font-weight: 750;
+  font-size: 14.5px;
+  color: #0f172a;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+
+.brandDesc {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+// ================= BODY: RAIL + PANEL =================
+.bodyContainer {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  height: calc(100vh - 54px);
+  overflow: hidden;
+}
+
+// 1. Left Rail (Width 86px)
+.leftRail {
+  width: 86px;
+  min-width: 86px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #f1f5f9;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+  flex-shrink: 0;
+  height: 100%;
+}
+
+.searchWrap {
+  padding: 12px 10px 10px 10px;
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.searchBtn {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
+  color: #475569 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+
+  &:hover {
+    border-color: #0051d5 !important;
+    background: #eff6ff !important;
+    color: #0051d5 !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 81, 213, 0.15) !important;
+  }
+}
+
+.railScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 6px;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+  }
+
+  &.shadowBottom {
+    box-shadow: inset 0 -10px 10px -10px rgba(15, 23, 42, 0.08);
+  }
+
+  :global {
+    .ant-menu {
+      background: transparent !important;
+      border: none !important;
+    }
+
+    .ant-menu-item {
+      height: auto !important;
+      padding: 8px 4px !important;
+      margin: 4px 0 !important;
+      border-radius: 12px !important;
+      transition: all 0.2s ease !important;
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+
+      &:hover {
+        background: #f1f5f9 !important;
+        color: #0051d5 !important;
+      }
+    }
+
+    .ant-menu-item-selected {
+      background: #eff6ff !important;
+      color: #0051d5 !important;
+
+      .rail-nav-icon__box {
+        background: #0051d5 !important;
+        color: #ffffff !important;
+        box-shadow: 0 3px 8px rgba(0, 81, 213, 0.3) !important;
+      }
+
+      .rail-nav-icon__label {
+        color: #0051d5 !important;
+        font-weight: 700 !important;
+      }
+    }
+  }
+}
+
+// Rail Item Stacked Icon
+.railNavIcon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.railIconBox {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #eef2f6;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.railLabel {
+  font-size: 11px;
+  font-weight: 550;
+  color: #64748b;
+  text-align: center;
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.15;
+  transition: color 0.2s ease;
+}
+
+.railBottom {
+  padding: 12px 8px 16px 8px;
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid #f1f5f9;
+  flex-shrink: 0;
+}
+
+// 2. Right Sub-Panel (Width 248px)
+.subPanel {
+  min-height: 0;
+  flex-shrink: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #ffffff;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border-left: 1px solid #f1f5f9;
+
+  &.expanded {
+    width: 248px;
+  }
+
+  &.collapsed {
+    width: 0;
+    border-left: none;
+  }
+}
+
+.panelInner {
+  width: 248px;
+  padding: 14px 12px;
+}
+
+.panelHeader {
+  margin-bottom: 12px;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 750;
+  color: #0f172a;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 8px;
+}
+
+.panelMenu {
+  border: none !important;
+
+  :global {
+    .ant-menu-item {
+      height: 38px !important;
+      line-height: 38px !important;
+      border-radius: 8px !important;
+      margin: 3px 0 !important;
+      font-size: 13.5px !important;
+      font-weight: 500 !important;
+      color: #334155 !important;
+      padding: 0 12px !important;
+      transition: all 0.18s ease !important;
+
+      &:hover {
+        background: #f8fafc !important;
+        color: #0051d5 !important;
+      }
+    }
+
+    .ant-menu-item-selected {
+      background: #eff6ff !important;
+      color: #0051d5 !important;
+      font-weight: 650 !important;
+      border-left: 3px solid #0051d5 !important;
+    }
+
+    .ant-menu-item-group-title {
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      color: #94a3b8 !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.5px !important;
+      padding: 12px 8px 4px 8px !important;
+    }
+  }
+}
+
+// ================= SEARCH MODAL =================
+.searchModalContent {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.searchHeader {
+  position: relative;
+}
+
+.searchInput {
+  height: 44px !important;
+  border-radius: 10px !important;
+  font-size: 14.5px !important;
+}
+
+.searchList {
+  max-height: 380px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.searchItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  background: #ffffff;
+  border: 1px solid #f1f5f9;
+
+  &:hover {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    transform: translateX(2px);
+  }
+}
+
+.searchItemLabel {
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 13.5px;
+}
+
+.searchItemBreadcrumb {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.searchItemTag {
+  font-family: monospace;
+  font-size: 11.5px;
+  color: #0051d5;
+  background: #f0f7ff;
+  border: 1px solid #dbeafe;
+  padding: 2px 8px;
+  border-radius: 6px;
+}

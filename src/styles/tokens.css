@@ -1,0 +1,63 @@
+/* ─── Design Tokens ─────────────────────────────────────────────── */
+:root {
+  /* Layout & Canvas */
+  --ds-color-bg-layout: #f8fafc;
+  --ds-color-bg-container: #ffffff;
+  --ds-color-bg-elevated: #ffffff;
+
+  /* Typography / Text */
+  --ds-color-text-primary: #0f172a;
+  --ds-color-text-secondary: #475569;
+  --ds-color-text-tertiary: #94a3b8;
+  --ds-color-text-disabled: #cbd5e1;
+  --ds-color-text-inverse: #ffffff;
+
+  /* Borders & Lines */
+  --ds-color-icon: #64748b;
+  --ds-color-border: #e2e8f0;
+  --ds-color-border-secondary: #f1f5f9;
+
+  /* Fills & Controls */
+  --ds-color-fill: #f1f5f9;
+  --ds-color-control-bg: #f8fafc;
+
+  /* Brand / Primary */
+  --ds-color-brand-main: #0051d5;
+  --ds-color-brand-hover: #1e6bf2;
+  --ds-color-brand-bg: #eff6ff;
+
+  /* Semantic Feedback Colors */
+  --ds-color-success-main: #10b981;
+  --ds-color-success-bg: #ecfdf5;
+  --ds-color-warning-main: #f59e0b;
+  --ds-color-warning-bg: #fffbeb;
+  --ds-color-danger-main: #ef4444;
+  --ds-color-danger-bg: #fef2f2;
+
+  /* Palette */
+  --ds-palette-gray-5: #f8fafc;
+
+  /* Fonts */
+  --ds-font-family-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ds-font-family-mono: 'JetBrains Mono', Consolas, Monaco, monospace;
+  --ds-font-size-body-sm: 0.8125rem;
+  --ds-line-height-body-sm: 1.25rem;
+}
+
+/* Dark mode overrides if .dark class is on <html> or <body> */
+.dark {
+  --ds-color-bg-layout: #0b1120;
+  --ds-color-bg-container: #111827;
+  --ds-color-bg-elevated: #1f2937;
+  --ds-color-text-primary: #f8fafc;
+  --ds-color-text-secondary: #94a3b8;
+  --ds-color-text-tertiary: #64748b;
+  --ds-color-text-disabled: #475569;
+  --ds-color-text-inverse: #0f172a;
+  --ds-color-icon: #94a3b8;
+  --ds-color-border: #1f2937;
+  --ds-color-border-secondary: #374151;
+  --ds-color-fill: #1f2937;
+  --ds-color-control-bg: #1e293b;
+  --ds-color-brand-bg: #1e3a8a33;
+}
