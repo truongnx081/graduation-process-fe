@@ -1,0 +1,157 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: $spacing-4;
+
+  @include sm {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @include xl {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.card {
+  position: relative;
+  background-color: #ffffff;
+  border-radius: $radius-xl;
+  padding: $spacing-5;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(197, 197, 211, 0.35);
+  transition: box-shadow $transition-fast, transform $transition-fast;
+
+  &:hover {
+    box-shadow: $shadow-md;
+    transform: translateY(-2px);
+  }
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  color: $text-secondary;
+}
+
+.value {
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-bold;
+  color: #0b1c30;
+  margin-top: 4px;
+  line-height: 1.1;
+}
+
+.icon-box {
+  width: 3rem;
+  height: 3rem;
+  border-radius: $radius-xl;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &--primary {
+    background-color: #e5eeff;
+    color: #00236f;
+  }
+
+  &--secondary {
+    background-color: #e5eeff;
+    color: #0051d5;
+  }
+
+  &--dark {
+    background-color: #1e3a8a;
+    color: #ffffff;
+  }
+
+  &--orange {
+    background-color: #fff4e5;
+    color: #ef9900;
+  }
+}
+
+.middle {
+  margin-top: $spacing-4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: $font-size-xs;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.2rem 0.5rem;
+  border-radius: $radius-full;
+  font-weight: $font-weight-semibold;
+
+  &--blue {
+    background-color: #dce9ff;
+    color: #264191;
+  }
+
+  &--green {
+    background-color: #ffddb8;
+    color: #653e00;
+  }
+
+  &--purple {
+    background-color: #dbe1ff;
+    color: #003ea8;
+  }
+
+  &--orange {
+    background-color: #dce9ff;
+    color: #003ea8;
+  }
+}
+
+.sub-note {
+  color: $text-secondary;
+}
+
+.progress-track {
+  margin-top: $spacing-3;
+  width: 100%;
+  height: 6px;
+  background-color: #e5eeff;
+  border-radius: $radius-full;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: $radius-full;
+  transition: width 600ms ease;
+
+  &--blue {
+    background-color: #0051d5;
+  }
+
+  &--indigo {
+    background-color: #316bf3;
+  }
+
+  &--navy {
+    background-color: #00236f;
+  }
+
+  &--orange {
+    background-color: #ef9900;
+  }
+}

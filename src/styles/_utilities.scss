@@ -1,0 +1,42 @@
+@use 'variables' as *;
+@use 'mixins' as *;
+
+// ==============================================================================
+// Utility Classes (Wrapped in @layer utilities to respect Tailwind responsive variants)
+// ==============================================================================
+
+@layer utilities {
+  .container {
+    width: 100%;
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: $spacing-4;
+    padding-right: $spacing-4;
+
+    @include md {
+      padding-left: $spacing-6;
+      padding-right: $spacing-6;
+    }
+  }
+
+  .flex-center {
+    @include flex-center;
+  }
+
+  .flex-between {
+    @include flex-between;
+  }
+
+  .text-muted {
+    color: $text-muted;
+  }
+
+  .text-primary {
+    color: $color-primary;
+  }
+
+  .text-danger {
+    color: $color-danger;
+  }
+}
