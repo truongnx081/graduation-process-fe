@@ -1,0 +1,5 @@
+.note { margin:0; font-size:12px; line-height:1.5; color:#64748b; flex-shrink:0; }
+.secondaryText { font-size:11px; line-height:1.5; color:#64748b; overflow-wrap:anywhere; }
+.membershipList { display:flex; flex-direction:column; gap:6px; }
+.scopeGroup { display:flex; flex-direction:column; gap:3px; }
+.roleTags { display:flex; flex-wrap:wrap; gap:4px; :global(.ant-tag) { margin:0; white-space:normal; } }

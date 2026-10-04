@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import { Server } from 'lucide-react'
 import styles from './AdminFacultyChart.module.scss'
 
@@ -17,7 +17,7 @@ const FACULTY_DATA: FacultyData[] = [
   { name: 'Khoa Kỹ thuật Ô tô & Cơ điện tử', students: '3,550 sinh viên', percent: 12.4, color: '#757682' },
 ]
 
-export const AdminFacultyChart: React.FC = () => {
+export const AdminFacultyChart: FC = () => {
   return (
     <div className={styles.card}>
       {/* Header */}

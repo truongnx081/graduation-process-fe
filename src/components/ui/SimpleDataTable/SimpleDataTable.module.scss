@@ -5,9 +5,17 @@
   display: flex;
   flex-direction: column;
   background: #ffffff;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #edf1f7;
   border-radius: 12px;
   overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Dùng khi có toolbar riêng bên ngoài — bỏ border/radius phía trên */
+.flat {
+  border-top: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 .tableScrollArea {
@@ -21,7 +29,8 @@
 
 .wrapper :global(.ant-table) {
   color: #374151;
-  font-size: 13.5px;
+  font-size: 14px;
+  background: #ffffff;
 }
 
 .wrapper :global(.ant-table-container) {
@@ -33,24 +42,33 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: 12px 16px !important;
-  background: #f9fafb !important;
+  padding: 13px 16px !important;
+  background: #f8fafc !important;
   color: #374151;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
-  text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  border-bottom: 1px solid #e5e7eb !important;
+  text-align: start;
+  text-transform: none;
+  letter-spacing: 0;
+  border-bottom: 1px solid #e7ecf3 !important;
 }
 
 .wrapper :global(.ant-table-tbody > tr > td) {
-  padding: 13px 16px !important;
+  padding: 14px 16px !important;
   color: #374151;
   line-height: 1.5;
   vertical-align: middle;
-  border-bottom: 1px solid #f0f0f0 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+// Ant Design uses this invisible row to measure column widths when scrolling.
+// Keep cell spacing at zero so data-cell padding does not turn it into a blank row.
+.wrapper :global(.ant-table-tbody > tr.ant-table-measure-row > td) {
+  height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  line-height: 0 !important;
 }
 
 .wrapper :global(.ant-table-tbody > tr:last-child > td) {
@@ -58,7 +76,15 @@
 }
 
 .wrapper :global(.ant-table-tbody > tr:hover > td) {
-  background: #fafafa !important;
+  background: #f8fbff !important;
+}
+
+.wrapper :global(.ant-table-tbody > tr.ant-table-row-selected > td) {
+  background: #eef5ff !important;
+}
+
+.wrapper :global(.ant-table-tbody > tr.ant-table-row-selected:hover > td) {
+  background: #e7f0ff !important;
 }
 
 .wrapper :global(.ant-table-cell) {
@@ -67,6 +93,10 @@
 
 .wrapper :global(.ant-table-cell.ant-table-cell-ellipsis) {
   white-space: nowrap;
+}
+
+.wrapper :global(.ant-table-placeholder .ant-table-cell) {
+  border-bottom: 0 !important;
 }
 
 .wrapper :global(.simple-table__number) {
@@ -90,3 +120,14 @@
   border-radius: 6px;
   box-shadow: none;
 }
+
+.emptyState {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+}
+
+.wrapper :global(.ant-table-thead > tr > th.ant-table-cell-align-center) { text-align:center; }
+.wrapper :global(.ant-table-row-selected > td) { background:#eef5ff !important; }

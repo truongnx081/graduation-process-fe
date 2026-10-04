@@ -6,7 +6,7 @@ export interface User {
   role?: string
   roles?: string[]
   permissions?: string[]
-  userType?: 'STUDENT' | 'LECTURER' | 'STAFF' | 'ADMIN' | string
+  userType?: 'STUDENT' | 'LECTURER' | 'ADMIN' | string
   currentRoundId?: string
   departmentName?: string
   avatarUrl?: string

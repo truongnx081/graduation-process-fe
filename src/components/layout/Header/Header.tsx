@@ -1,9 +1,10 @@
-import React, { useState } from 'react'
+import type { FC } from 'react'
+import { useState } from 'react'
 import { GraduationCap, HelpCircle, User } from 'lucide-react'
 import clsx from 'clsx'
 import styles from './Header.module.scss'
 
-export const Header: React.FC = () => {
+export const Header: FC = () => {
   const [lang, setLang] = useState<'VI' | 'EN'>('VI')
 
   return (

@@ -1,4 +1,5 @@
-import React, { useState, type ReactNode } from 'react'
+import type { FC, FormEvent } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Input, Button, Toast } from '@/components/ui'
 import { authService } from '../../api/authService'
 import type { User } from '../../types'
@@ -315,7 +316,7 @@ function JourneyPanel() {
 }
 
 /* --- Main LoginPage Component --- */
-export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
+export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(false)
@@ -338,7 +339,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     }, 3500)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setErrorMessage(null)
     setSuccessMessage(null)

@@ -1,4 +1,4 @@
-import React from 'react'
+import type { ReactNode } from 'react'
 import styles from './SimpleTableText.module.scss'
 
 export type SimpleTableTextVariant =
@@ -11,10 +11,10 @@ export type SimpleTableTextVariant =
   | 'inactive'
 
 export interface SimpleTableTextProps {
-  children?: React.ReactNode
+  children?: ReactNode
   variant?: SimpleTableTextVariant
   block?: boolean
-  emptyText?: React.ReactNode
+  emptyText?: ReactNode
 }
 
 export function SimpleTableText({

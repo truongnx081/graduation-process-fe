@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC, ReactNode } from 'react'
 import { Space, Input, Button, Badge, Typography, Tooltip, Alert } from 'antd'
 import {
   SearchOutlined,
@@ -11,8 +11,8 @@ import styles from './DataTable.module.scss'
 const { Title, Text } = Typography
 
 export interface DataTablePrimaryAction {
-  label: React.ReactNode
-  icon?: React.ReactNode
+  label: ReactNode
+  icon?: ReactNode
   onClick: () => void
   disabled?: boolean
   loading?: boolean
@@ -20,28 +20,28 @@ export interface DataTablePrimaryAction {
 }
 
 export interface DataTableHeaderProps {
-  title?: React.ReactNode
-  subtitle?: React.ReactNode
+  title?: ReactNode
+  subtitle?: ReactNode
   totalCount?: number
   // Search
   searchPlaceholder?: string
   searchValue?: string
   onSearch?: (value: string) => void
   // Filters
-  extraFilters?: React.ReactNode
+  extraFilters?: ReactNode
   // Primary / Secondary Actions
   primaryAction?: DataTablePrimaryAction
-  secondaryActions?: React.ReactNode
+  secondaryActions?: ReactNode
   // Refresh
   onRefresh?: () => void
   refreshLoading?: boolean
   // Batch Actions
   selectedCount?: number
-  batchActions?: React.ReactNode
+  batchActions?: ReactNode
   onClearSelection?: () => void
 }
 
-export const DataTableHeader: React.FC<DataTableHeaderProps> = ({
+export const DataTableHeader: FC<DataTableHeaderProps> = ({
   title,
   subtitle,
   totalCount,

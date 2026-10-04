@@ -1,3 +1,4 @@
+import '@fontsource-variable/roboto/wght.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ConfigProvider, App as AntdApp } from 'antd'
@@ -13,7 +14,12 @@ const themeConfig = {
     colorSuccess: '#10b981',
     colorWarning: '#f59e0b',
     colorError: '#ef4444',
-    fontFamily: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    fontFamily: "'Roboto Variable', Roboto, Arial, sans-serif",
+    fontSize: 14,
+    controlHeight: 38,
+    colorText: '#0f172a',
+    colorTextSecondary: '#64748b',
+    colorBorder: '#e2e8f0',
     borderRadius: 8,
   },
   components: {

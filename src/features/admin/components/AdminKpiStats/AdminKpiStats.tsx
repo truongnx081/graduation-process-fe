@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import {
   BookOpenCheck,
   CheckCircle2,
@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import styles from './AdminKpiStats.module.scss'
 
-export const AdminKpiStats: React.FC = () => {
+export const AdminKpiStats: FC = () => {
   return (
     <div className={styles.grid}>
       {/* Stat 1: Sinh viên */}

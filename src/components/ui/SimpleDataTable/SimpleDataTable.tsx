@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Empty, Table } from 'antd'
 import type { TablePaginationConfig, TableProps } from 'antd'
 import { ScrollArea } from '@/components/ui/ScrollArea'
@@ -12,20 +13,22 @@ export type SimpleDataTableAction = SimpleTableAction
 
 export interface SimpleDataTableProps<T extends object = any>
   extends Omit<TableProps<T>, 'title'> {
-  title?: React.ReactNode
-  subtitle?: React.ReactNode
+  title?: ReactNode
+  subtitle?: ReactNode
   totalCount?: number
   searchPlaceholder?: string
   searchValue?: string
   onSearch?: (value: string) => void
-  extraFilters?: React.ReactNode
+  extraFilters?: ReactNode
   primaryAction?: SimpleDataTableAction
-  secondaryActions?: React.ReactNode
+  secondaryActions?: ReactNode
   onRefresh?: () => void
   refreshLoading?: boolean
-  emptyText?: React.ReactNode
+  emptyText?: ReactNode
   onRowClick?: (record: T, index?: number) => void
   remotePagination?: boolean
+  /** Bật khi có TableToolbar đứng liền phía trên: bỏ border-top và border-radius trên */
+  flat?: boolean
 }
 
 export function SimpleDataTable<T extends object = any>({
@@ -48,13 +51,15 @@ export function SimpleDataTable<T extends object = any>({
   className,
   dataSource,
   remotePagination = false,
+  flat = false,
   ...tableProps
 }: SimpleDataTableProps<T>) {
-  const rows = Array.isArray(dataSource) ? dataSource : []
+  const rows = useMemo(() => Array.isArray(dataSource) ? dataSource : [], [dataSource])
   const resolvedTotal = typeof totalCount === 'number' ? totalCount : rows.length
   const paginationConfig = pagination === false ? false : (pagination || {}) as TablePaginationConfig
   const controlledCurrent = paginationConfig !== false ? paginationConfig.current : undefined
   const controlledPageSize = paginationConfig !== false ? paginationConfig.pageSize : undefined
+  const paginationDisabled = paginationConfig === false
   const [currentPage, setCurrentPage] = useState(
     paginationConfig === false ? 1 : controlledCurrent || paginationConfig.defaultCurrent || 1
   )
@@ -63,26 +68,26 @@ export function SimpleDataTable<T extends object = any>({
   )
 
   useEffect(() => {
-    if (paginationConfig === false) return
+    if (paginationDisabled) return
     if (controlledCurrent) setCurrentPage(controlledCurrent)
-  }, [controlledCurrent, paginationConfig])
+  }, [controlledCurrent, paginationDisabled])
 
   useEffect(() => {
-    if (paginationConfig === false) return
+    if (paginationDisabled) return
     if (controlledPageSize) setPageSize(controlledPageSize)
-  }, [controlledPageSize, paginationConfig])
+  }, [controlledPageSize, paginationDisabled])
 
   useEffect(() => {
-    if (paginationConfig === false || remotePagination || controlledCurrent) return
+    if (paginationDisabled || remotePagination || controlledCurrent) return
     setCurrentPage(1)
-  }, [searchValue, resolvedTotal, paginationConfig, remotePagination, controlledCurrent])
+  }, [searchValue, resolvedTotal, paginationDisabled, remotePagination, controlledCurrent])
 
   const pagedRows = useMemo(() => {
-    if (paginationConfig === false || remotePagination || !Array.isArray(dataSource)) return dataSource
+    if (paginationDisabled || remotePagination || !Array.isArray(dataSource)) return dataSource
 
     const start = (currentPage - 1) * pageSize
     return rows.slice(start, start + pageSize)
-  }, [currentPage, dataSource, pageSize, paginationConfig, remotePagination, rows])
+  }, [currentPage, dataSource, pageSize, paginationDisabled, remotePagination, rows])
 
   const handlePageChange = (page: number, nextPageSize: number) => {
     if (!controlledCurrent) setCurrentPage(page)
@@ -97,7 +102,7 @@ export function SimpleDataTable<T extends object = any>({
     const originalRowProps = onRow ? onRow(record, rowIndex) : {}
     return {
       ...originalRowProps,
-      onClick: (event: React.MouseEvent<HTMLElement>) => {
+      onClick: (event: MouseEvent<HTMLElement>) => {
         onRowClick?.(record, rowIndex)
         originalRowProps?.onClick?.(event)
       },
@@ -109,7 +114,7 @@ export function SimpleDataTable<T extends object = any>({
   }
 
   return (
-    <section className={`${styles.wrapper} ${className || ''}`}>
+    <section data-record-grid className={`${styles.wrapper} ${flat ? styles.flat : ''} ${className || ''}`}>
       <SimpleTableHeader
         title={title}
         subtitle={subtitle}
@@ -132,7 +137,7 @@ export function SimpleDataTable<T extends object = any>({
           bordered={false}
           pagination={false}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />,
+            emptyText: <div className={styles.emptyState}><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} /></div>,
             ...tableProps.locale,
           }}
           onRow={handleOnRow}

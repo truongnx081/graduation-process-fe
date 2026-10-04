@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import {
   BarChart3,
   BookOpen,
@@ -19,7 +19,7 @@ export interface AdminSidebarProps {
   onTabChange?: (tab: string) => void
 }
 
-export const AdminSidebar: React.FC<AdminSidebarProps> = ({
+export const AdminSidebar: FC<AdminSidebarProps> = ({
   currentTab = 'tong-quan',
   onTabChange,
 }) => {

@@ -1,4 +1,5 @@
-import React, {
+import type { FC, Key } from 'react'
+import {
   cloneElement,
   isValidElement,
   useCallback,
@@ -60,7 +61,7 @@ function findActiveTopKey(items: NavItem[], pathOrKey: string): string | undefin
   return match?.key
 }
 
-function findItemDeep(items: NavItem[], key: React.Key): NavItem | undefined {
+function findItemDeep(items: NavItem[], key: Key): NavItem | undefined {
   for (const item of items) {
     if (String(item.key) === String(key)) return item
     const childMatch = findItemDeep(childrenOf(item), key)
@@ -128,7 +129,7 @@ export interface SideNavProps {
   extraBottom?: ReactNode
 }
 
-export const SideNav: React.FC<SideNavProps> = ({
+export const SideNav: FC<SideNavProps> = ({
   collapsed,
   onCollapse,
   items = [],

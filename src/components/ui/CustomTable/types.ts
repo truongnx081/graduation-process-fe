@@ -1,4 +1,4 @@
-import React from 'react'
+import type { CSSProperties, Key, ReactNode, UIEvent } from 'react'
 import type { TableProps, TableColumnType, FormInstance, CheckboxProps } from 'antd'
 import type { TableRecordCountFooterProps } from './components'
 
@@ -21,8 +21,8 @@ export interface CrossPageSelectionConfig {
 }
 
 export type TableData<T = any> = T & {
-  key?: React.Key
-  id?: React.Key
+  key?: Key
+  id?: Key
   [key: string]: any
 }
 
@@ -39,7 +39,7 @@ export interface TableState<T = any> {
   total?: number
   sortField?: string
   sortType?: SORT
-  selectedRowKeys?: React.Key[]
+  selectedRowKeys?: Key[]
   selectedRows?: TableData<T>[]
   filters?: DynamicFilterDto[]
   [key: string]: any
@@ -86,7 +86,7 @@ export type CustomTableProps<T = any> = {
     onExport?: (
       dataSource: readonly TableData<T>[],
       columns: TableColumn<TableData<T>>[],
-      summary: (data: readonly TableData<T>[]) => React.ReactNode | boolean
+      summary: (data: readonly TableData<T>[]) => ReactNode | boolean
     ) => void
     onFullScreen?: (toggleFullScreen: () => void) => void
   }
@@ -96,8 +96,8 @@ export type CustomTableProps<T = any> = {
    * Center header titles across the full cell width while sort / ⋮ overlay on the right.
    */
   centerHeaderTitle?: boolean
-  emptyText?: React.ReactNode
-  onScrollChange?: (event: React.UIEvent<HTMLDivElement, UIEvent>) => void
+  emptyText?: ReactNode
+  onScrollChange?: (event: UIEvent<HTMLDivElement, UIEvent>) => void
   /** Infinite scroll: hides pagination, shows total count + optional Show All. */
   infiniteScroll?: Pick<
     TableRecordCountFooterProps,
@@ -117,7 +117,7 @@ export type CustomTableProps<T = any> = {
     | 'compareLoadingVariants'
   >
   onSelectChange?: (
-    selectedRowKeys: React.Key[],
+    selectedRowKeys: Key[],
     selectedRows: TableData<T>[],
     info?: {
       type?: 'all' | 'none' | 'invert' | 'single' | 'multiple'
@@ -131,7 +131,7 @@ export type CustomTableProps<T = any> = {
   getCheckboxProps?: (record: T) => Partial<Omit<CheckboxProps, 'checked' | 'defaultChecked'>>
   /** Optional custom row props (style, className, etc.) merged with default row handlers */
   onRow?: (record: T, rowIndex?: number) => Record<string, unknown>
-  getRowStyle?: (record: TableData<T>, rowIndex: number) => React.CSSProperties
+  getRowStyle?: (record: TableData<T>, rowIndex: number) => CSSProperties
   expandable?: TableProps<TableData<T>>['expandable']
   /** Optional cross-page selection config. When enabled, selection persists across pagination. */
   crossPageSelection?: CrossPageSelectionConfig

@@ -1,7 +1,7 @@
-import React from 'react'
+import type { HTMLAttributes } from 'react'
 import styles from './ScrollArea.module.scss'
 
-export interface ScrollAreaProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface ScrollAreaProps extends HTMLAttributes<HTMLDivElement> {
   direction?: 'vertical' | 'horizontal' | 'both'
 }
 

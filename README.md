@@ -1,4 +1,19 @@
-# React + TypeScript + Vite
+# EduPortal DATN — Frontend
+
+Yêu cầu Node.js 22.12+ (hoặc Node 24) và npm. Khởi tạo/chạy backend theo [README backend](../graduation-process-be/README.md) trước.
+
+```powershell
+npm ci
+npm run dev
+```
+
+Mở `http://localhost:5173`. Username mặc định là `admin`; mật khẩu nằm trong `.local.properties` riêng của backend, được tạo bởi script setup. API mặc định `http://localhost:8080/api`; có thể đổi bằng `.env.local` với `VITE_API_URL`.
+
+Phần Người dùng & Phân quyền gồm quản lý tài khoản, phân quyền năm role cố định và cấu hình menu. Chọn Sinh viên chỉ hiển thị quyền thuộc phạm vi Sinh viên; BE cũng kiểm tra cùng giới hạn. Đổi quyền xong F5 để cập nhật. Tạo tài khoản tự gán role nền; Giảng viên có thể thêm nhiệm vụ Khoa/Hội đồng. Không có role GVHD hoặc loại hồ sơ STAFF.
+
+Kiểm tra: `npm run build`, `npm run lint`.
+
+## Ghi chú công cụ frontend
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 

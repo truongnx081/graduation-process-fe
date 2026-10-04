@@ -1,13 +1,15 @@
-import React, { useState, useEffect } from 'react'
+import type { FC, ReactNode } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Layout,
   Dropdown,
   Avatar,
   Badge,
-  Input,
   Button,
   Tooltip,
   Empty,
+  Spin,
+  Alert,
 } from 'antd'
 import type { MenuProps } from 'antd'
 import {
@@ -36,24 +38,32 @@ import styles from './AppLayout.module.scss'
 const { Header, Content } = Layout
 
 export interface AppLayoutProps {
-  children?: React.ReactNode
+  children?: ReactNode
   currentUser?: User | null
   currentTab?: string
   onTabChange?: (tabKey: string, to?: string) => void
   onLogout?: () => void
 }
 
-export const AppLayout: React.FC<AppLayoutProps> = ({
+export const AppLayout: FC<AppLayoutProps> = ({
   children,
   currentUser,
   currentTab = 'tong-quan',
   onTabChange,
   onLogout,
 }) => {
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 600px)').matches)
   const [dynamicMenus, setDynamicMenus] = useState<MenuItemData[]>([])
   const [menuLoading, setMenuLoading] = useState(true)
+  const [menuReady, setMenuReady] = useState(false)
   const role = currentUser?.role?.toUpperCase() || ''
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 600px)')
+    const change = () => { if (media.matches) setCollapsed(true) }
+    media.addEventListener('change', change)
+    return () => media.removeEventListener('change', change)
+  }, [])
 
   // Load and listen to menu changes
   useEffect(() => {
@@ -66,6 +76,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         setDynamicMenus([])
       } finally {
         setMenuLoading(false)
+        setMenuReady(true)
       }
     }
     fetchMenus()
@@ -74,7 +85,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       fetchMenus()
     })
     return unsubscribe
-  }, [currentUser?.currentRoundId])
+  }, [currentUser?.id, currentUser?.currentRoundId, currentUser?.permissions])
 
   // Dynamic permission resolution:
   const userPermissions =
@@ -88,15 +99,18 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   const filteredTree = filterMenusByPermissions(
     activeTree,
     userPermissions,
-    role === 'ADMIN'
+    currentUser?.roles?.includes('ADMIN') || false
   )
 
   const navItems = convertMasterTreeToNavItems(filteredTree as any)
+  const flatten = (menus: MenuItemData[]): MenuItemData[] => menus.flatMap(menu => [menu, ...flatten(menu.children || [])])
+  const routeKey = currentTab === 'nguoi-dung-phan-quyen' ? 'users' : currentTab
+  const routeAllowed = flatten(dynamicMenus).some(menu => menu.code === routeKey || menu.path === currentTab || menu.path === window.location.pathname)
 
   const getRoleDisplayName = (r: string) => {
     switch (r) {
       case 'ADMIN':
-        return 'Quản trị viên (Super Admin)'
+        return 'Quản trị viên hệ thống'
       case 'FACULTY_STAFF':
         return 'Cán bộ Khoa (Vận hành & Cấu hình)'
       case 'LECTURER':
@@ -138,7 +152,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       key: 'permissions-info',
       label: (
         <div style={{ fontSize: 11, color: '#0051d5', padding: '2px 0' }}>
-          Quyền: {role === 'ADMIN' ? 'Toàn quyền hệ thống (Full)' : `${userPermissions.length} quyền kích hoạt`}
+          Quyền: {role === 'ADMIN' ? 'Toàn quyền hệ thống' : `${userPermissions.length} quyền kích hoạt`}
         </div>
       ),
       disabled: true,
@@ -165,13 +179,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         onCollapse={setCollapsed}
         items={navItems as any}
         activeKey={currentTab}
-        onSelect={(key, to) => onTabChange?.(key, to)}
+        onSelect={(key, to) => { onTabChange?.(key, to); if (window.matchMedia('(max-width: 600px)').matches) setCollapsed(true) }}
         brandTitle="EduPortal DATN"
         brandSubtitle="Khóa Luận & Đồ Án"
         currentRole={role}
         currentUser={currentUser}
       />
 
+      {!collapsed && <button className={styles.navBackdrop} aria-label="Đóng menu điều hướng" onClick={() => setCollapsed(true)} />}
       {/* Main Right Layout */}
       <Layout style={{ minWidth: 0, overflow: 'hidden' }}>
         {/* Top Header */}
@@ -181,17 +196,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               <button
                 type="button"
                 className={styles['trigger-btn']}
+                aria-label={collapsed ? 'Mở menu điều hướng' : 'Thu gọn menu điều hướng'}
                 onClick={() => setCollapsed(!collapsed)}
               >
                 {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
               </button>
             </Tooltip>
 
-            <Input.Search
-              placeholder="Tìm kiếm sinh viên, giảng viên, đề tài..."
-              allowClear
-              style={{ width: 320 }}
-            />
+
           </div>
 
           <div className={styles['header-right']}>
@@ -230,10 +242,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
 
         {/* Content Area */}
         <Content className={styles['main-content']}>
-          {menuLoading ? (
-            children
+          {menuLoading && !menuReady ? (
+            <Spin description="Đang tải quyền truy cập…" />
           ) : navItems.length > 0 ? (
-            children
+            routeAllowed ? children : <Alert type="warning" showIcon title="Bạn không có quyền truy cập màn hình này hoặc menu đã bị ẩn." />
           ) : (
             <Empty description="Tài khoản hiện chưa có menu được cấp quyền từ hệ thống." />
           )}

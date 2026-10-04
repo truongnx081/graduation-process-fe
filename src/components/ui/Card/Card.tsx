@@ -1,11 +1,11 @@
-import React from 'react'
+import type { FC, HTMLAttributes } from 'react'
 import clsx from 'clsx'
 
-export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   interactive?: boolean
 }
 
-export const Card: React.FC<CardProps> = ({ interactive, className, children, ...props }) => {
+export const Card: FC<CardProps> = ({ interactive, className, children, ...props }) => {
   return (
     <div
       className={clsx(
@@ -20,7 +20,7 @@ export const Card: React.FC<CardProps> = ({ interactive, className, children, ..
   )
 }
 
-export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
+export const CardHeader: FC<HTMLAttributes<HTMLDivElement>> = ({
   className,
   children,
   ...props
@@ -30,7 +30,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   </div>
 )
 
-export const CardBody: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
+export const CardBody: FC<HTMLAttributes<HTMLDivElement>> = ({
   className,
   children,
   ...props
@@ -40,7 +40,7 @@ export const CardBody: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   </div>
 )
 
-export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
+export const CardFooter: FC<HTMLAttributes<HTMLDivElement>> = ({
   className,
   children,
   ...props

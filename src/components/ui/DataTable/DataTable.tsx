@@ -1,4 +1,4 @@
-import React from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Table, Empty, Card } from 'antd'
 import type { TableProps, TablePaginationConfig } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
@@ -9,31 +9,31 @@ export interface DataTableProps<T extends object = any> extends Omit<TableProps<
   // Integrated Header configuration
   headerProps?: DataTableHeaderProps
   // Standalone header shortcuts
-  title?: React.ReactNode
-  subtitle?: React.ReactNode
+  title?: ReactNode
+  subtitle?: ReactNode
   totalCount?: number
   onSearch?: (value: string) => void
   searchPlaceholder?: string
   searchValue?: string
-  extraFilters?: React.ReactNode
+  extraFilters?: ReactNode
   primaryAction?: DataTableHeaderProps['primaryAction']
-  secondaryActions?: React.ReactNode
+  secondaryActions?: ReactNode
   onRefresh?: () => void
   refreshLoading?: boolean
   selectedCount?: number
-  batchActions?: React.ReactNode
+  batchActions?: ReactNode
   onClearSelection?: () => void
 
   // Card container wrapper
   wrapWithCard?: boolean
-  cardTitle?: React.ReactNode
-  cardExtra?: React.ReactNode
+  cardTitle?: ReactNode
+  cardExtra?: ReactNode
 
   // Row convenience
   onRowClick?: (record: T, index?: number) => void
 
   // Custom empty text
-  emptyText?: React.ReactNode
+  emptyText?: ReactNode
 }
 
 export function DataTable<T extends object = any>({
@@ -107,7 +107,7 @@ export function DataTable<T extends object = any>({
     const originalRowProps = onRow ? onRow(record, rowIndex) : {}
     return {
       ...originalRowProps,
-      onClick: (event: React.MouseEvent<HTMLElement>) => {
+      onClick: (event: MouseEvent<HTMLElement>) => {
         if (onRowClick) {
           onRowClick(record, rowIndex)
         }

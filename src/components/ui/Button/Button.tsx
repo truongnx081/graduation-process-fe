@@ -1,17 +1,18 @@
-import React from 'react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { forwardRef } from 'react'
 import clsx from 'clsx'
 import { Spinner } from '../Spinner'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   size?: ButtonSize
   isLoading?: boolean
   isFullWidth?: boolean
-  leftIcon?: React.ReactNode
-  rightIcon?: React.ReactNode
+  leftIcon?: ReactNode
+  rightIcon?: ReactNode
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -33,7 +34,7 @@ const sizeClasses: Record<ButtonSize, string> = {
   lg: 'h-[48px] px-5 text-[14px] gap-2.5 rounded-lg',
 }
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
       children,

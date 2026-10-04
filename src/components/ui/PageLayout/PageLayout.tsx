@@ -1,7 +1,7 @@
-import React from 'react'
+import type { HTMLAttributes } from 'react'
 import styles from './PageLayout.module.scss'
 
-type DivProps = React.HTMLAttributes<HTMLDivElement>
+type DivProps = HTMLAttributes<HTMLDivElement>
 
 interface PageContainerProps extends DivProps {
   compact?: boolean

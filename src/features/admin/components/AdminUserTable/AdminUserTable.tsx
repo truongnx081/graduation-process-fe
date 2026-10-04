@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import { Filter, Key, Lock, Search, ShieldCheck, Unlock } from 'lucide-react'
 import styles from './AdminUserTable.module.scss'
 
@@ -69,7 +69,7 @@ const SAMPLE_USERS: UserItem[] = [
   },
 ]
 
-export const AdminUserTable: React.FC = () => {
+export const AdminUserTable: FC = () => {
   return (
     <div className={styles.card}>
       {/* Header and Toolbar */}

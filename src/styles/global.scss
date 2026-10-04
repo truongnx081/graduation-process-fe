@@ -407,8 +407,79 @@ body,
 }
 
 .ant-modal-content {
-  padding: 20px;
-  padding-bottom: 15px;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 10px !important;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16) !important;
+}
+
+.ant-modal-header {
+  margin: 0 !important;
+  padding: 20px 48px 20px 24px !important;
+  border-bottom: 1px solid var(--ds-color-border-secondary, #f1f5f9) !important;
+}
+
+.ant-modal-title {
+  color: var(--ds-color-text-primary, #0f172a) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.45 !important;
+  text-align: start !important;
+}
+
+.ant-modal-close {
+  top: 12px !important;
+  inset-inline-end: 12px !important;
+  border-radius: 6px !important;
+}
+
+.ant-modal-body {
+  padding: 24px !important;
+}
+
+.ant-modal-footer {
+  margin: 0 !important;
+  padding: 12px 18px !important;
+  border-top: 1px solid var(--ds-color-border-secondary, #f1f5f9) !important;
+  background: #fbfcfe !important;
+}
+
+.ant-popover-inner {
+  border-radius: 8px !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14) !important;
+}
+
+.ant-popconfirm-title {
+  font-weight: 700 !important;
+  text-align: center;
+}
+
+.ant-popconfirm-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.user-settings-modal .ant-modal-header {
+  padding: 12px !important;
+  border-bottom: none !important;
+}
+
+.user-settings-modal .ant-modal-title {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 28px !important;
+  text-align: left !important;
+}
+
+.user-settings-modal .ant-modal-body {
+  padding: 0 12px 12px !important;
+}
+
+.user-settings-modal .ant-modal-footer {
+  padding: 0 24px 20px !important;
+  border-top: none !important;
+  background: transparent !important;
 }
 
 .ant-table-column-sorter {
@@ -433,7 +504,7 @@ body,
 }
 
 .ant-table-row td {
-  padding: 4px 4px !important;
+  padding: 12px 16px;
 }
 
 .ant-table-cell:not([class*='ant-table-cell-fix']) {
@@ -622,4 +693,9 @@ body > div:has(.ant-modal-mask, .ant-drawer-mask) ~ div .ant-drawer-mask {
   .ant-form-item:has(.ant-form-item-label > label.ant-form-item-required)
   .ant-input-number-input {
   background-color: var(--ant-color-bg-container, #ffffff) !important;
+}
+
+@media(max-width:600px) {
+  .sidenav-sider.ant-layout-sider-collapsed { display:none; }
+  .sidenav-sider:not(.ant-layout-sider-collapsed) { position:fixed; inset:0 auto 0 0; z-index:110; max-width:calc(100vw - 40px) !important; box-shadow:8px 0 32px #0f172a20; }
 }

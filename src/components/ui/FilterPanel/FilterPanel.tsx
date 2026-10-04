@@ -1,0 +1,32 @@
+import { useId, useState, type ReactNode } from 'react'
+import { Button } from 'antd'
+import { ReloadOutlined, SearchOutlined, UpOutlined, DownOutlined } from '@ant-design/icons'
+import styles from './FilterPanel.module.scss'
+
+export interface FilterPanelProps {
+  children: ReactNode
+  onSearch: () => void
+  onReset: () => void
+  loading?: boolean
+  embedded?: boolean
+}
+
+export function FilterPanel({ children, onSearch, onReset, loading, embedded = false }: FilterPanelProps) {
+  const [collapsed, setCollapsed] = useState(false)
+  const contentId = useId()
+  return (
+    <form className={`${styles.panel} ${embedded ? styles.embedded : ''}`} onSubmit={(event) => { event.preventDefault(); onSearch() }}>
+      <div id={contentId} className={styles.fields} hidden={collapsed}>{children}</div>
+      {collapsed && <h2 className={styles.collapsedTitle}>Bộ lọc tìm kiếm</h2>}
+      <div className={styles.actions}>
+        <Button htmlType="submit" type="primary" icon={<SearchOutlined />} loading={loading}>Tìm kiếm</Button>
+        <Button htmlType="button" icon={<ReloadOutlined />} onClick={onReset}>Đặt lại</Button>
+        <Button htmlType="button" type="text" aria-label={collapsed ? 'Mở bộ lọc' : 'Thu gọn bộ lọc'} aria-expanded={!collapsed} aria-controls={contentId} icon={collapsed ? <DownOutlined /> : <UpOutlined />} onClick={() => setCollapsed(!collapsed)} />
+      </div>
+    </form>
+  )
+}
+
+export function FilterField({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
+  return <div className={styles.field}><label htmlFor={htmlFor}>{label}</label>{children}</div>
+}

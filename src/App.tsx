@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { STORAGE_KEYS } from '@/config/constants'
 import { storage } from '@/utils/storage'
 import { authService } from '@/features/auth/api/authService'
@@ -15,8 +15,10 @@ import {
   BatchManagementView,
   RouteNotFoundView,
 } from '@/components/layout'
-import { RbacManagementView } from '@/features/admin/pages/RbacManagement/RbacManagementView'
+import { RbacSetupView } from '@/features/admin/pages/RbacManagement/RbacSetupView'
+import { MenuConfigurationView } from '@/features/admin/pages/RbacManagement/MenuConfigurationView'
 import type { User } from '@/features/auth/types'
+import { subscribeRbacChanges } from '@/services/api/rbacService'
 
 const MENU_PATH_TO_TAB: Record<string, string> = {
   '/dashboard': 'tong-quan',
@@ -40,7 +42,6 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/users': 'nguoi-dung-phan-quyen',
   '/admin/users': 'users',
   '/admin/roles': 'roles',
-  '/admin/permissions': 'permissions',
   '/admin/menus': 'menus',
   '/reports': 'bao-cao-thong-ke',
   '/settings': 'cai-dat-he-thong',
@@ -72,7 +73,29 @@ export function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() =>
     storage.get<User>(STORAGE_KEYS.USER_INFO)
   )
+  const dirtyNavigation = useRef(false)
+  const [authLoading, setAuthLoading] = useState(true)
   const [currentTab, setCurrentTab] = useState<string>(() => getTabFromBrowserPath())
+
+  useEffect(() => {
+    if (!currentUser?.id) { setAuthLoading(false); return }
+    let active = true
+    const refresh = async () => {
+      try {
+        const response = await authService.getCurrentUser()
+        if (active && response.data) {
+          storage.set(STORAGE_KEYS.USER_INFO, response.data)
+          setCurrentUser(response.data)
+        }
+      } catch { /* Request errors are handled by the shared client. */ }
+      finally { if (active) setAuthLoading(false) }
+    }
+    void refresh()
+    const unsubscribe = subscribeRbacChanges(() => void refresh())
+    const focus = () => void refresh()
+    window.addEventListener('focus', focus)
+    return () => { active = false; unsubscribe(); window.removeEventListener('focus', focus) }
+  }, [currentUser?.id])
 
   useEffect(() => {
     const handlePopState = () => {
@@ -83,7 +106,14 @@ export function App() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
+  useEffect(() => {
+    const handler = (event: Event) => { dirtyNavigation.current = (event as CustomEvent<boolean>).detail }
+    window.addEventListener('rbac-dirty', handler)
+    return () => window.removeEventListener('rbac-dirty', handler)
+  }, [])
   const handleTabChange = (tabKey: string, to?: string) => {
+    if (dirtyNavigation.current && !window.confirm('Bỏ thay đổi phân quyền chưa lưu?')) return
+    dirtyNavigation.current = false
     const nextPath = normalizePath(to || TAB_TO_MENU_PATH[tabKey] || tabKey)
     const nextTab = MENU_PATH_TO_TAB[nextPath] || tabKey
 
@@ -105,9 +135,11 @@ export function App() {
     window.history.pushState({}, '', '/login')
   }
 
+  if (authLoading) return <div style={{ padding: 32 }}>Đang kiểm tra quyền truy cập…</div>
+
   // If user is authenticated, wrap with common Ant Design AppLayout
   if (currentUser) {
-    const role = currentUser.role?.toUpperCase() || 'ADMIN'
+    const role = currentUser.role?.toUpperCase() || currentUser.userType || 'STUDENT'
 
     const renderRoleContent = () => {
       // 1. Core Workflow & Operations Views (Admin / Faculty)
@@ -133,16 +165,19 @@ export function App() {
         return <BatchManagementView />
       }
 
-      const rbacTabs = ['nguoi-dung-phan-quyen', 'users', 'roles', 'permissions', 'menus']
-      if (rbacTabs.includes(currentTab) || currentTab.startsWith('/admin/')) {
+      const rbacTabs = ['nguoi-dung-phan-quyen', 'users', 'roles', 'menus']
+      if (rbacTabs.includes(currentTab) || ['/admin/users', '/admin/roles', '/admin/menus'].includes(currentTab)) {
         const activeTab = currentTab.startsWith('/admin/')
           ? currentTab.replace('/admin/', '')
           : currentTab === 'nguoi-dung-phan-quyen'
             ? 'users'
             : currentTab
 
+        if (activeTab === 'menus') return <MenuConfigurationView />
+
         return (
-          <RbacManagementView
+          <RbacSetupView
+            key={activeTab}
             activeTab={activeTab}
             onNavigateToTab={handleTabChange}
           />
