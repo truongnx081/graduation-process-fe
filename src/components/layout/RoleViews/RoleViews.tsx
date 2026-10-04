@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import { Card, Row, Col, Statistic, Steps, Table, Tag, Button, Progress, Alert, Space } from 'antd'
 import {
   BookOutlined,
@@ -13,7 +13,7 @@ import type { User } from '@/features/auth/types'
 // ==========================================
 // STUDENT VIEW
 // ==========================================
-export const StudentDashboardContent: React.FC<{ currentUser?: User | null }> = ({ currentUser }) => {
+export const StudentDashboardContent: FC<{ currentUser?: User | null }> = ({ currentUser }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1400, margin: '0 auto' }}>
       {/* Welcome Banner */}
@@ -142,7 +142,7 @@ export const StudentDashboardContent: React.FC<{ currentUser?: User | null }> = 
 // ==========================================
 // LECTURER VIEW
 // ==========================================
-export const LecturerDashboardContent: React.FC<{ currentUser?: User | null }> = ({ currentUser }) => {
+export const LecturerDashboardContent: FC<{ currentUser?: User | null }> = ({ currentUser }) => {
   const students = [
     {
       key: '1',
@@ -312,7 +312,7 @@ export const LecturerDashboardContent: React.FC<{ currentUser?: User | null }> =
 // ==========================================
 // COUNCIL VIEW
 // ==========================================
-export const CouncilDashboardContent: React.FC<{ currentUser?: User | null }> = ({ currentUser }) => {
+export const CouncilDashboardContent: FC<{ currentUser?: User | null }> = ({ currentUser }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1400, margin: '0 auto' }}>
       <Card style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', color: '#fff' }} bordered={false}>
@@ -386,7 +386,7 @@ export const CouncilDashboardContent: React.FC<{ currentUser?: User | null }> = 
 // ==========================================
 // GENERIC TAB VIEW (Sub-pages)
 // ==========================================
-export const GenericTabView: React.FC<{ tabKey: string; role: string }> = ({ tabKey, role }) => {
+export const GenericTabView: FC<{ tabKey: string; role: string }> = ({ tabKey, role }) => {
   const formatTabTitle = (key: string) => {
     return key
       .split('-')

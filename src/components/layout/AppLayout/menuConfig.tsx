@@ -1,4 +1,4 @@
-import React from 'react'
+import type { ReactNode } from 'react'
 import type { MenuProps } from 'antd'
 import {
   BarChartOutlined,
@@ -27,8 +27,8 @@ export type MenuItem = Required<MenuProps>['items'][number]
 
 export interface MasterMenuItem {
   key: string
-  label: React.ReactNode
-  icon?: React.ReactNode
+  label: ReactNode
+  icon?: ReactNode
   permissionCode?: string
   path?: string
   children?: MasterMenuItem[]
@@ -36,14 +36,14 @@ export interface MasterMenuItem {
 
 export interface NavItemConfig {
   key: string
-  label: React.ReactNode
-  icon?: React.ReactNode
+  label: ReactNode
+  icon?: ReactNode
   to?: string
   permissionCode?: string
   children?: NavItemConfig[]
 }
 
-const MENU_ICON_MAP: Record<string, React.ReactNode> = {
+const MENU_ICON_MAP: Record<string, ReactNode> = {
   BarChartOutlined: <BarChartOutlined />,
   BookOutlined: <BookOutlined />,
   CalendarOutlined: <CalendarOutlined />,
@@ -65,7 +65,7 @@ const MENU_ICON_MAP: Record<string, React.ReactNode> = {
   UserSwitchOutlined: <UserSwitchOutlined />,
 }
 
-export const getMenuIcon = (iconName?: string): React.ReactNode => {
+export const getMenuIcon = (iconName?: string): ReactNode => {
   return iconName ? MENU_ICON_MAP[iconName] ?? <FileTextOutlined /> : <FileTextOutlined />
 }
 

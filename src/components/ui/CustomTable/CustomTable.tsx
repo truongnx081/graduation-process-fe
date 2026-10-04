@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
+import type { CSSProperties, JSX, Key, MouseEvent, MouseEventHandler, ReactNode } from 'react'
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { Table, Dropdown, Empty } from 'antd'
 import type { TableProps, MenuProps } from 'antd'
 import {
@@ -50,7 +51,7 @@ export const CustomTable = <T extends Record<string, any>>({
   expandable,
   crossPageSelection,
   onMultiSortChange,
-}: CustomTableProps<T>): React.JSX.Element => {
+}: CustomTableProps<T>): JSX.Element => {
   const containerRef = useRef<HTMLDivElement>(null)
   const [calculatedScrollY, setCalculatedScrollY] = useState<number | undefined>(undefined)
 
@@ -59,7 +60,7 @@ export const CustomTable = <T extends Record<string, any>>({
   const [pageSize, setPageSize] = useState<number>(tableState?.pageSize || 10)
 
   // Selection state
-  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>(
+  const [selectedRowKeys, setSelectedRowKeys] = useState<Key[]>(
     tableState?.selectedRowKeys || []
   )
 
@@ -185,7 +186,7 @@ export const CustomTable = <T extends Record<string, any>>({
         ...col,
         title: (
           <div className={`${styles.headerTitleWrap} ${isCentered ? styles.centerTitle : ''}`}>
-            <span className={styles.headerTitleText}>{col.title as React.ReactNode}</span>
+            <span className={styles.headerTitleText}>{col.title as ReactNode}</span>
             {shouldShowMenu && (
               <span className={styles.headerActions}>
                 {isSortedAsc && <SortAscending size={13} color="#0051d5" />}
@@ -214,7 +215,7 @@ export const CustomTable = <T extends Record<string, any>>({
       checkStrictly: isSelectStrict,
       getCheckboxProps,
       onChange: (
-        newSelectedRowKeys: React.Key[],
+        newSelectedRowKeys: Key[],
         selectedRows: TableData<T>[],
         info: { type?: 'all' | 'none' | 'invert' | 'single' | 'multiple' }
       ) => {
@@ -241,21 +242,21 @@ export const CustomTable = <T extends Record<string, any>>({
 
     return {
       ...customProps,
-      style: { ...rowStyle, ...(customProps.style as React.CSSProperties) },
-      onClick: (event: React.MouseEvent) => {
+      style: { ...rowStyle, ...(customProps.style as CSSProperties) },
+      onClick: (event: MouseEvent) => {
         if (onRowClick) {
           onRowClick(record, rowIndex ?? 0)
         }
         if (customProps.onClick) {
-          ;(customProps.onClick as React.MouseEventHandler)(event)
+          ;(customProps.onClick as MouseEventHandler)(event)
         }
       },
-      onDoubleClick: (event: React.MouseEvent) => {
+      onDoubleClick: (event: MouseEvent) => {
         if (onRowDoubleClick) {
           onRowDoubleClick(record, rowIndex ?? 0)
         }
         if (customProps.onDoubleClick) {
-          ;(customProps.onDoubleClick as React.MouseEventHandler)(event)
+          ;(customProps.onDoubleClick as MouseEventHandler)(event)
         }
       },
     }

@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import { Pagination, Button, Progress, Space } from 'antd'
 import styles from '../CustomTable.module.scss'
 
@@ -23,7 +23,7 @@ export interface TableRecordCountFooterProps {
   isInfinite?: boolean
 }
 
-export const TableRecordCountFooter: React.FC<TableRecordCountFooterProps> = ({
+export const TableRecordCountFooter: FC<TableRecordCountFooterProps> = ({
   totalCount = 0,
   loadedCount,
   current = 1,

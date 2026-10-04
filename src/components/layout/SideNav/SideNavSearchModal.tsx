@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import type { FC, ReactNode } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Modal, Input, Empty, Tag } from 'antd'
 import { MagnifyingGlass, ArrowRight, Compass } from '@phosphor-icons/react'
 import styles from './SideNav.module.scss'
@@ -6,7 +7,7 @@ import styles from './SideNav.module.scss'
 export interface SideNavSearchEntry {
   key: string
   to?: string
-  label: React.ReactNode
+  label: ReactNode
   breadcrumb: string
   permissionCode?: string
 }
@@ -19,7 +20,7 @@ export interface SideNavSearchModalProps {
   onSelect: (key: string, to?: string) => void
 }
 
-export const SideNavSearchModal: React.FC<SideNavSearchModalProps> = ({
+export const SideNavSearchModal: FC<SideNavSearchModalProps> = ({
   open,
   entries,
   onClose,

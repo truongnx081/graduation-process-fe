@@ -1,14 +1,15 @@
-import React from 'react'
+import type { InputHTMLAttributes, ReactNode } from 'react'
+import { forwardRef } from 'react'
 import clsx from 'clsx'
 
 export type InputSize = 'sm' | 'md' | 'lg'
 
-export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
   error?: string
   helperText?: string
-  startIcon?: React.ReactNode
-  endIcon?: React.ReactNode
+  startIcon?: ReactNode
+  endIcon?: ReactNode
   onEndIconClick?: () => void
   inputSize?: InputSize
   containerClassName?: string
@@ -38,7 +39,7 @@ const sizeClasses: Record<InputSize, { container: string; input: string; startPa
   },
 }
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+export const Input = forwardRef<HTMLInputElement, InputProps>(
   (
     {
       label,

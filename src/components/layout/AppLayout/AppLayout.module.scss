@@ -199,6 +199,14 @@
   min-height: 0;
   overflow: hidden;
   background: #f8fafc;
-  padding: 8px;
+  padding: 24px;
 }
 
+
+@media(max-width:900px) { .main-content { padding:16px; } .header { padding:0 16px; } }
+@media(max-width:600px) { .main-content { padding:12px; } .user-info { display:none; } }
+
+.navBackdrop { display:none; }
+@media(max-width:600px) { .header-left :global(.ant-input-search) { display:none; } .navBackdrop { display:block; position:fixed; inset:0; z-index:105; border:0; background:#0f172a40; cursor:pointer; } }
+
+.main-content:has([data-management-workspace]) { padding:0; background:#fff; }

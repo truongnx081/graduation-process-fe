@@ -1,24 +1,24 @@
-import React from 'react'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Button, Input, Space } from 'antd'
-import styles from './SimpleTableHeader.module.scss'
+import type { ReactNode } from 'react'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons"
+import { Button, Input, Space, Tooltip } from "antd"
+import styles from "./SimpleTableHeader.module.scss"
 
 export interface SimpleTableAction {
-  label?: React.ReactNode
+  label?: ReactNode
   onClick: () => void
 }
 
 export interface SimpleTableHeaderProps {
-  title?: React.ReactNode
-  subtitle?: React.ReactNode
+  title?: ReactNode
+  subtitle?: ReactNode
   totalCount?: number
   showTitleCount?: boolean
   searchPlaceholder?: string
   searchValue?: string
   onSearch?: (value: string) => void
-  extraFilters?: React.ReactNode
+  extraFilters?: ReactNode
   primaryAction?: SimpleTableAction
-  secondaryActions?: React.ReactNode
+  secondaryActions?: ReactNode
   onRefresh?: () => void
   refreshLoading?: boolean
 }
@@ -28,7 +28,7 @@ export function SimpleTableHeader({
   subtitle,
   totalCount,
   showTitleCount = false,
-  searchPlaceholder = 'Tìm kiếm...',
+  searchPlaceholder = "Tìm kiếm...",
   searchValue,
   onSearch,
   extraFilters,
@@ -37,46 +37,57 @@ export function SimpleTableHeader({
   onRefresh,
   refreshLoading,
 }: SimpleTableHeaderProps) {
-  const hasHeader = title || subtitle || onSearch || extraFilters || primaryAction || secondaryActions || onRefresh
+  const hasTopRow =
+    title || subtitle || primaryAction || secondaryActions || onRefresh || (showTitleCount && typeof totalCount === "number")
+  const hasFilterRow = onSearch || extraFilters
 
-  if (!hasHeader) return null
+  if (!hasTopRow && !hasFilterRow) return null
 
   return (
     <div className={styles.header}>
-      <div className={styles.headingBlock}>
-        {title && (
-          <h2 className={styles.title}>
-            {title}
-            {showTitleCount && typeof totalCount === 'number' && (
-              <span className={styles.count}>({totalCount})</span>
+      {hasTopRow && (
+        <div className={styles.topRow}>
+          <div className={styles.titleGroup}>
+            {title && <span className={styles.title}>{title}</span>}
+            {subtitle && <span className={styles.subtitle}>{subtitle}</span>}
+            {showTitleCount && typeof totalCount === "number" && (
+              <span className={styles.badge}>{totalCount} bản ghi</span>
             )}
-          </h2>
-        )}
-        {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-      </div>
-
-      <div className={styles.actions}>
-        {secondaryActions}
-        {onRefresh && (
-          <Button icon={<ReloadOutlined />} onClick={onRefresh} loading={refreshLoading}>
-            Làm mới
-          </Button>
-        )}
-        {primaryAction && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={primaryAction.onClick}>
-            {primaryAction.label || 'Thêm'}
-          </Button>
-        )}
-      </div>
-
-      {(onSearch || extraFilters) && (
-        <div className={styles.filters}>
+          </div>
+          <div className={styles.actions}>
+            {secondaryActions}
+            {onRefresh && (
+              <Tooltip title="Làm mới dữ liệu">
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={onRefresh}
+                  loading={refreshLoading}
+                  className={styles.refreshBtn}
+                />
+              </Tooltip>
+            )}
+            {primaryAction && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={primaryAction.onClick}
+                className={styles.addBtn}
+              >
+                {primaryAction.label || "Thêm mới"}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+      {hasFilterRow && (
+        <div className={styles.filterRow}>
           {onSearch && (
             <Input
               allowClear
+              prefix={<SearchOutlined />}
               value={searchValue}
               placeholder={searchPlaceholder}
-              onChange={(event) => onSearch(event.target.value)}
+              onChange={(e) => onSearch(e.target.value)}
               className={styles.searchInput}
             />
           )}

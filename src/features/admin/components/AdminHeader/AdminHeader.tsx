@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import { Bell, Calendar, HelpCircle, LogOut, Search, User } from 'lucide-react'
 import styles from './AdminHeader.module.scss'
 
@@ -8,7 +8,7 @@ export interface AdminHeaderProps {
   onLogout?: () => void
 }
 
-export const AdminHeader: React.FC<AdminHeaderProps> = ({
+export const AdminHeader: FC<AdminHeaderProps> = ({
   userName = 'Quản trị viên Nguyễn Văn An',
   userRoleTitle = 'Quản trị viên hệ thống (Super Admin)',
   onLogout,

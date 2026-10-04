@@ -1,0 +1,40 @@
+import type { ReactNode } from 'react'
+import { Button, Modal } from 'antd'
+import { SaveOutlined } from '@ant-design/icons'
+import styles from './FormModal.module.scss'
+
+export interface FormModalProps {
+  open: boolean
+  title: ReactNode
+  children: ReactNode
+  formId: string
+  onCancel: () => void
+  saving?: boolean
+  saveDisabled?: boolean
+  saveLabel?: string
+  width?: number
+}
+
+/** Shared form dialog: the form scrolls while its actions remain visible. */
+export function FormModal({ open, title, children, formId, onCancel, saving = false, saveDisabled = false, saveLabel = 'Lưu thay đổi', width = 720 }: FormModalProps) {
+  return (
+    <Modal
+      className={styles.modal}
+      open={open}
+      title={title}
+      width={width}
+      centered
+      forceRender
+      closable={!saving}
+      keyboard={!saving}
+      mask={{ closable: false }}
+      onCancel={onCancel}
+      footer={[
+        <Button key="cancel" disabled={saving} onClick={onCancel}>Hủy</Button>,
+        <Button key="save" form={formId} htmlType="submit" type="primary" icon={<SaveOutlined />} loading={saving} disabled={saveDisabled}>{saveLabel}</Button>,
+      ]}
+    >
+      {children}
+    </Modal>
+  )
+}

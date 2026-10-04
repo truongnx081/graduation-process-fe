@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import type { FC } from 'react'
+import { useState } from 'react'
 import { Card, Empty } from 'antd'
 import { AppLayout } from '@/components/layout'
 import { STORAGE_KEYS } from '@/config/constants'
@@ -13,7 +14,7 @@ export interface AdminDashboardPageProps {
   onTabChange?: (tabKey: string) => void
 }
 
-export const AdminDashboardContent: React.FC<{ adminName?: string }> = () => {
+export const AdminDashboardContent: FC<{ adminName?: string }> = () => {
   return (
     <div style={{ maxWidth: 1400, margin: '0 auto' }}>
       <Card
@@ -39,7 +40,7 @@ export const AdminDashboardContent: React.FC<{ adminName?: string }> = () => {
   )
 }
 
-export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
+export const AdminDashboardPage: FC<AdminDashboardPageProps> = ({
   onLogout,
   adminName,
   adminRoleTitle,

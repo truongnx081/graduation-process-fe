@@ -1,7 +1,7 @@
-import React from 'react'
+import type { FC } from 'react'
 import styles from './Footer.module.scss'
 
-export const Footer: React.FC = () => {
+export const Footer: FC = () => {
   return (
     <footer className={styles.footer}>
       <div className={styles.container}>

@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import { Result, Button, Card, Descriptions, Tag, Typography, Space } from 'antd'
 import {
   CompassOutlined,
@@ -19,7 +19,7 @@ export interface RouteNotFoundViewProps {
   onGoToMenuConfig?: () => void
 }
 
-export const RouteNotFoundView: React.FC<RouteNotFoundViewProps> = ({
+export const RouteNotFoundView: FC<RouteNotFoundViewProps> = ({
   path,
   menuLabel,
   permissionCode,

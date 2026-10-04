@@ -1,8 +1,8 @@
-import React from 'react'
+import type { FC } from 'react'
 import { AlertTriangle, BellRing, CalendarDays, FileCheck2 } from 'lucide-react'
 import styles from './AdminUrgentTasks.module.scss'
 
-export const AdminUrgentTasks: React.FC = () => {
+export const AdminUrgentTasks: FC = () => {
   return (
     <div className={styles.card}>
       <div className={styles.top}>

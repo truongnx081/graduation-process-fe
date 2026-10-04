@@ -5,7 +5,7 @@ export interface UserItem {
   username: string
   fullName: string
   email: string
-  userType: 'ADMIN' | 'STAFF' | 'LECTURER' | 'STUDENT' | string
+  userType: 'ADMIN' | 'LECTURER' | 'STUDENT' | string
   role: string
   roles: string[]
   permissions: string[]
@@ -20,6 +20,8 @@ export interface RoleItem {
   permissionCount: number
   permissionCodes: string[]
   permissionIds: string[]
+  allowedPermissionIds: string[]
+  permissionsVersion: number
 }
 
 export interface PermissionItem {
@@ -27,6 +29,21 @@ export interface PermissionItem {
   code: string
   name: string
   module: string
+  menuCode?: string | null
+  action?: string | null
+  enabled?: boolean
+}
+
+export interface RoleMembership { id: string; userId: string; roleId: string; thesisRoundId?: string | null }
+export interface ThesisRoundItem { id: string; name: string; active: boolean }
+export interface RbacSetupData {
+  users: UserItem[]
+  roles: RoleItem[]
+  permissions: PermissionItem[]
+  menus: MenuItemData[]
+  memberships: RoleMembership[]
+  rounds: ThesisRoundItem[]
+  ownPermissions: string[]
 }
 
 export interface MenuItemData {
@@ -109,6 +126,21 @@ const toPage = <T>(value: unknown): PageResponse<T> => {
 }
 
 export const rbacService = {
+  async updateMenuConfiguration(id: string, menu: object): Promise<void> {
+    await apiClient.put(`/rbac/menus/${id}/configuration`, { menu })
+    notifyChanges()
+  },
+  async getSetup(): Promise<RbacSetupData> {
+    return unwrapApiData<RbacSetupData>(await apiClient.get('/rbac/setup'))
+  },
+  async addMember(userId: string, roleId: string, thesisRoundId?: string): Promise<void> {
+    await apiClient.post('/rbac/memberships', { userId, roleId, thesisRoundId })
+    notifyChanges()
+  },
+  async removeMember(id: string): Promise<void> {
+    await apiClient.delete(`/rbac/memberships/${id}`)
+    notifyChanges()
+  },
   async getUsers(): Promise<UserItem[]> {
     const response = await apiClient.get('/users')
     return toArray<UserItem>(unwrapApiData(response))
@@ -124,7 +156,7 @@ export const rbacService = {
     fullName: string
     email: string
     password?: string
-    userType: 'ADMIN' | 'STAFF' | 'LECTURER' | 'STUDENT'
+    userType: 'ADMIN' | 'LECTURER' | 'STUDENT'
     roleId?: string
     departmentName?: string
   }): Promise<UserItem> {
@@ -161,6 +193,20 @@ export const rbacService = {
     return toPage<RoleItem>(response)
   },
 
+  async updateUser(id: string, payload: { fullName: string; email: string; status: string; userType: string }): Promise<UserItem> {
+    const response = await apiClient.put(`/users/${id}`, payload)
+    notifyChanges()
+    return unwrapApiData<UserItem>(response)
+  },
+  async updateRole(id: string, payload: { roleCode: string; roleName: string }): Promise<RoleItem> {
+    const response = await apiClient.put(`/roles/${id}`, payload)
+    notifyChanges()
+    return unwrapApiData<RoleItem>(response)
+  },
+  async deleteRole(id: string): Promise<void> {
+    await apiClient.delete(`/roles/${id}`)
+    notifyChanges()
+  },
   async createRole(payload: { roleCode: string; roleName: string }): Promise<RoleItem> {
     const response = await apiClient.post('/roles', payload)
     const role = unwrapApiData<RoleItem>(response)
@@ -168,8 +214,8 @@ export const rbacService = {
     return role
   },
 
-  async assignRolePermissions(roleId: string, permissionIds: string[]): Promise<void> {
-    await apiClient.post(`/roles/${roleId}/permissions`, { permissionIds })
+  async assignRolePermissions(roleId: string, permissionIds: string[], expectedVersion: number): Promise<void> {
+    await apiClient.post(`/roles/${roleId}/permissions`, { permissionIds, expectedVersion })
     notifyChanges()
   },
 
@@ -181,17 +227,6 @@ export const rbacService = {
   async getPermissionsPage(params: PageRequest = {}): Promise<PageResponse<PermissionItem>> {
     const response = await apiClient.get('/permissions', { params })
     return toPage<PermissionItem>(response)
-  },
-
-  async createPermission(payload: {
-    code: string
-    name: string
-    module: string
-  }): Promise<PermissionItem> {
-    const response = await apiClient.post('/permissions', payload)
-    const permission = unwrapApiData<PermissionItem>(response)
-    notifyChanges()
-    return permission
   },
 
   async getMyMenus(roundId?: string): Promise<MenuItemData[]> {

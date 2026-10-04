@@ -1,8 +1,8 @@
-import React from 'react'
+import type { FC } from 'react'
 import { AlertCircle, History, RefreshCw, Shield, ShieldCheck } from 'lucide-react'
 import styles from './AdminAuditLogs.module.scss'
 
-export const AdminAuditLogs: React.FC = () => {
+export const AdminAuditLogs: FC = () => {
   return (
     <div className={styles.card}>
       <div className={styles.header}>

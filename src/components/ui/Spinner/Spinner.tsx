@@ -1,7 +1,7 @@
-import React from 'react'
+import type { FC, HTMLAttributes } from 'react'
 import clsx from 'clsx'
 
-export interface SpinnerProps extends React.HTMLAttributes<HTMLSpanElement> {
+export interface SpinnerProps extends HTMLAttributes<HTMLSpanElement> {
   size?: 'sm' | 'md' | 'lg'
 }
 
@@ -11,7 +11,7 @@ const sizeClasses = {
   lg: 'w-6 h-6 border-[2.5px]',
 }
 
-export const Spinner: React.FC<SpinnerProps> = ({ size = 'md', className, ...props }) => {
+export const Spinner: FC<SpinnerProps> = ({ size = 'md', className, ...props }) => {
   return (
     <span
       className={clsx(

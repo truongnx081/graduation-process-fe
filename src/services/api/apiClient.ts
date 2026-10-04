@@ -23,6 +23,8 @@ apiClient.interceptors.request.use(
     const token = storage.get<string>(STORAGE_KEYS.ACCESS_TOKEN)
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`
+      const user = storage.get<{ currentRoundId?: string }>(STORAGE_KEYS.USER_INFO)
+      if (user?.currentRoundId) config.headers['X-Thesis-Round-Id'] = user.currentRoundId
     }
     return config
   },

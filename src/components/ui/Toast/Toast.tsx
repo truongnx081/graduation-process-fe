@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import { AlertCircle, CheckCircle, Info } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -15,7 +15,7 @@ const typeStyles: Record<'success' | 'error' | 'info', string> = {
   info: 'bg-[#1e3a8a] text-white shadow-blue-900/20',
 }
 
-export const Toast: React.FC<ToastProps> = ({ message, type = 'info', isVisible }) => {
+export const Toast: FC<ToastProps> = ({ message, type = 'info', isVisible }) => {
   if (!message) return null
 
   return (

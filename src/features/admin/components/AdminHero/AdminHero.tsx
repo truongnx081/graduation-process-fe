@@ -1,4 +1,4 @@
-import React from 'react'
+import type { FC } from 'react'
 import { CalendarCheck, Download, UserPlus } from 'lucide-react'
 import styles from './AdminHero.module.scss'
 
@@ -6,7 +6,7 @@ export interface AdminHeroProps {
   adminName?: string
 }
 
-export const AdminHero: React.FC<AdminHeroProps> = ({
+export const AdminHero: FC<AdminHeroProps> = ({
   adminName = 'Quản trị viên Nguyễn Văn An (Super Admin)',
 }) => {
   return (

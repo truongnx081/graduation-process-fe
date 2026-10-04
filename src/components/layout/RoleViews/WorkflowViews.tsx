@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import type { FC } from 'react'
+import { useState } from 'react'
 import {
   Card,
   Row,
@@ -30,7 +31,7 @@ import {
 // ========================================================
 // 1. CẤU HÌNH QUY TRÌNH (Workflow Configuration)
 // ========================================================
-export const WorkflowConfigView: React.FC = () => {
+export const WorkflowConfigView: FC = () => {
   const [similarityThreshold, setSimilarityThreshold] = useState<number>(20)
   const [enableDefenseReview, setEnableDefenseReview] = useState<boolean>(false)
   const [autoEmailRemind, setAutoEmailRemind] = useState<boolean>(true)
@@ -239,7 +240,7 @@ export const WorkflowConfigView: React.FC = () => {
 // ========================================================
 // 2. HỒ SƠ & TIẾN ĐỘ (Theo dõi trễ hạn, Ngoại lệ, Trùng lắp)
 // ========================================================
-export const ProgressAndExceptionsView: React.FC<{ activeSubTab?: string }> = ({
+export const ProgressAndExceptionsView: FC<{ activeSubTab?: string }> = ({
   activeSubTab = 'theo-doi-tre-han',
 }) => {
   const [tab, setTab] = useState(activeSubTab)
@@ -547,7 +548,7 @@ export const ProgressAndExceptionsView: React.FC<{ activeSubTab?: string }> = ({
 // ========================================================
 // 3. BIỂU MẪU & THÔNG BÁO (Templates & Automated Notices)
 // ========================================================
-export const TemplatesAndNotificationView: React.FC = () => {
+export const TemplatesAndNotificationView: FC = () => {
   const templates = [
     {
       key: '1',
@@ -701,7 +702,7 @@ export const TemplatesAndNotificationView: React.FC = () => {
 // ========================================================
 // 4. QUẢN LÝ ĐỢT ĐỒ ÁN (Đợt, Mốc thời gian, SV, Nhân bản)
 // ========================================================
-export const BatchManagementView: React.FC = () => {
+export const BatchManagementView: FC = () => {
   return (
     <div style={{ maxWidth: 1400, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 24 }}>
       <Card bordered={false}>
