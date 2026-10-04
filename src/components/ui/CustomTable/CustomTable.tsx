@@ -1,6 +1,7 @@
 import type { CSSProperties, JSX, Key, MouseEvent, MouseEventHandler, ReactNode } from 'react'
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
-import { Table, Dropdown, Empty } from 'antd'
+import { Dropdown, Empty } from 'antd'
+import { AppTable as Table } from '../AppTable'
 import type { TableProps, MenuProps } from 'antd'
 import {
   DotsThreeVertical,
@@ -36,7 +37,7 @@ export const CustomTable = <T extends Record<string, any>>({
   rowSelectionType,
   sortMode = 'local',
   headerMenu = true,
-  centerHeaderTitle = false,
+  centerHeaderTitle = true,
   emptyText,
   onScrollChange,
   infiniteScroll,

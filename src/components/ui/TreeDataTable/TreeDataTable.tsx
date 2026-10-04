@@ -1,6 +1,7 @@
 import type { Key, ReactNode } from 'react'
 import { useMemo, useState } from "react"
-import { Empty, Table } from "antd"
+import { Empty } from "antd"
+import { AppTable as Table } from '../AppTable'
 import type { TableProps } from "antd"
 import { ScrollArea } from "@/components/ui/ScrollArea"
 import { SimpleTableFooter } from "@/components/ui/SimpleDataTable/SimpleTableFooter"

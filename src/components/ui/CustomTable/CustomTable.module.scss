@@ -59,14 +59,7 @@
 
   :global {
     .ant-table-thead > tr > th {
-      background: var(--ds-color-fill, #f8fafc) !important;
-      color: var(--ds-color-text-secondary, #475569) !important;
-      font-weight: 650 !important;
-      font-size: 12px !important;
-      letter-spacing: 0.3px;
-      text-transform: uppercase;
       padding: 10px 12px !important;
-      border-bottom: 1px solid var(--ds-color-border, #e2e8f0) !important;
 
       &::before {
         display: none !important;

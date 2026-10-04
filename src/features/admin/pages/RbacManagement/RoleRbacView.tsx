@@ -145,6 +145,7 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
     { title: 'Họ và tên', dataIndex: 'fullName', width: 170 },
     { title: 'Tên đăng nhập', dataIndex: 'username', width: 115 },
     { title: 'Thư điện tử', dataIndex: 'email', width: 200 },
+    { title: 'Điện thoại', dataIndex: 'phone', width: 125, render: value => value || '—' },
     { title: 'Vai trò', key: 'roles', width: 280, render: (_, user) => {
       const assignments = new Map<string, Set<string>>()
       for (const member of data.memberships.filter(item => item.userId === user.id)) {
@@ -161,7 +162,7 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
   ]
   if (!loading && !error && !can(`VIEW_${tab.toUpperCase()}`)) return <Alert type="warning" showIcon title="Bạn chưa được cấp quyền truy cập màn hình này." />
   const visibleRoles = data.roles
-  const visibleUsers = data.users.filter(u => `${u.username} ${u.fullName} ${u.email} ${userTypeLabel(u.userType)} ${u.status === 'ACTIVE' ? 'Hoạt động' : 'Đã khóa'} ${data.memberships.filter(m => m.userId === u.id).map(m => { const assigned = data.roles.find(r => r.id === m.roleId); return assigned ? roleLabel(assigned) : '' }).join(' ')}`.toLocaleLowerCase('vi').includes(keyword))
+  const visibleUsers = data.users.filter(u => `${u.username} ${u.fullName} ${u.email} ${u.phone || ''} ${userTypeLabel(u.userType)} ${u.status === 'ACTIVE' ? 'Hoạt động' : 'Đã khóa'} ${data.memberships.filter(m => m.userId === u.id).map(m => { const assigned = data.roles.find(r => r.id === m.roleId); return assigned ? roleLabel(assigned) : '' }).join(' ')}`.toLocaleLowerCase('vi').includes(keyword))
 
 
   const selectedUser = visibleUsers.find(user => user.id === selectedUserId)
@@ -189,8 +190,8 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
     ]}>
       {error && <Alert type="error" showIcon title={error} action={<Button onClick={() => discard(() => void load())}>Thử lại</Button>} />}
       {stale && <Alert type="warning" showIcon title="Phân quyền đã thay đổi. Tải lại dữ liệu trước khi lưu." action={<Button onClick={() => discard(() => void load())}>Tải lại</Button>} />}
-        {tab === 'users' ? <SimpleDataTable<UserItem> rowKey="id" columns={userColumns} dataSource={visibleUsers} scroll={{ x: 920 }} {...singleRowSelection<UserItem>({ selectedKey: selectedUser?.id, disabled: loading || saving, label: user => `Chọn người dùng ${user.fullName}`, onSelect: user => setSelectedUserId(user.id) })} pagination={{ defaultPageSize: 20, onChange: () => setSelectedUserId('') }} /> : <ManagementSplitPane leftLabel="Danh sách vai trò" rightLabel="Quyền của vai trò" left={
-            <SimpleDataTable<RoleItem> rowKey="id" columns={roleColumns} dataSource={visibleRoles} scroll={{ x: 350 }} {...singleRowSelection<RoleItem>({ selectedKey: role?.id, disabled: loading || saving, label: item => `Chọn vai trò ${roleLabel(item)}`, onSelect: selectRole, columnWidth: 36 })} pagination={{ defaultPageSize: 20 }} />
+        {tab === 'users' ? <SimpleDataTable<UserItem> rowKey="id" columns={userColumns} dataSource={visibleUsers} scroll={{ x: 1040 }} {...singleRowSelection<UserItem>({ selectedKey: selectedUser?.id, disabled: loading || saving, label: user => `Chọn người dùng ${user.fullName}`, onSelect: user => setSelectedUserId(user.id) })} pagination={{ defaultPageSize: 20, onChange: () => setSelectedUserId('') }} /> : <ManagementSplitPane leftLabel="Danh sách vai trò" rightLabel="Quyền của vai trò" left={
+            <SimpleDataTable<RoleItem> rowKey="id" columns={roleColumns} dataSource={visibleRoles} scroll={{ x: 410 }} {...singleRowSelection<RoleItem>({ selectedKey: role?.id, disabled: loading || saving, label: item => `Chọn vai trò ${roleLabel(item)}`, onSelect: selectRole })} pagination={{ defaultPageSize: 20 }} />
           } right={<ManagementPanel title={role ? roleLabel(role) : 'Chọn vai trò'} status={dirty ? 'Có thay đổi chưa lưu' : undefined} notice={role?.roleCode === 'ADMIN' ? <Alert type="info" showIcon title="Quản trị viên hệ thống luôn có toàn quyền. Không thể thay đổi bộ quyền này." /> : <p className={styles.note}>Chỉ hiển thị màn hình thuộc phạm vi của vai trò. Cấp quyền xem trước khi cấp quyền thao tác. Dấu —: chưa hỗ trợ thao tác.</p>} tabs={hasBusinessPermissions ? <Segmented aria-label="Nhóm quyền" value={permissionPanel} onChange={setPermissionPanel} options={[{ value: 'screens', label: 'Quyền theo màn hình' }, { value: 'business', label: 'Quyền nghiệp vụ' }]} /> : undefined}>
           {permissionPanel === 'screens' && <SimpleDataTable<MenuItemData> rowKey="id" columns={[matrixColumns[0], { title: 'Quyền theo màn hình', children: matrixColumns.slice(1) }]} dataSource={role ? matrixRows : []} scroll={{ x: 605 }} pagination={{ defaultPageSize: 20 }} />}
           {permissionPanel === 'business' && <>
@@ -208,6 +209,7 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
         {!editingUser && <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, whitespace: true }, { max: 50 }]}><Input /></Form.Item>}
         <Form.Item name="fullName" label="Họ tên" rules={[{ required: true, whitespace: true }, { max: 100 }]}><Input /></Form.Item>
         <Form.Item name="email" label="Thư điện tử" rules={[{ required: true }, { type: 'email' }, { max: 120 }]}><Input /></Form.Item>
+        <Form.Item name="phone" label="Điện thoại" rules={[{ max: 30 }]}><Input maxLength={30} /></Form.Item>
         {!editingUser && <Form.Item name="password" label="Mật khẩu" rules={[{ required: true }, { min: 6, max: 100 }]}><Input.Password /></Form.Item>}
         <Form.Item name="userType" label="Loại hồ sơ" rules={[{ required: true }]}><Select disabled={!!editingUser} options={[{ value: 'ADMIN', label: 'Quản trị viên' }, { value: 'LECTURER', label: 'Giảng viên' }, { value: 'STUDENT', label: 'Sinh viên' }]} /></Form.Item>
         {editingUser && <Form.Item name="status" label="Trạng thái" rules={[{ required: true }]}><Select options={[{ value: 'ACTIVE', label: 'Hoạt động' }, { value: 'INACTIVE', label: 'Khóa tài khoản' }]} /></Form.Item>}

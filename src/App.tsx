@@ -9,7 +9,6 @@ import {
   StudentDashboardContent,
   LecturerDashboardContent,
   CouncilDashboardContent,
-  WorkflowConfigView,
   ProgressAndExceptionsView,
   TemplatesAndNotificationView,
   BatchManagementView,
@@ -19,16 +18,29 @@ import { RbacSetupView } from '@/features/admin/pages/RbacManagement/RbacSetupVi
 import { MenuConfigurationView } from '@/features/admin/pages/RbacManagement/MenuConfigurationView'
 import type { User } from '@/features/auth/types'
 import { subscribeRbacChanges } from '@/services/api/rbacService'
+import { AuditLogView, DepartmentView, TaskView, ThesisView } from '@/features/workflow/ExistingApiViews'
+import { LecturerDirectoryView, OverdueView, RoundManagementView, StudentProposalView, WorkflowEditorView } from '@/features/workflow/CoreViews'
 
 const MENU_PATH_TO_TAB: Record<string, string> = {
   '/dashboard': 'tong-quan',
   '/rounds': 'dot-do-an',
+  '/rounds/academic-years': 'nam-hoc',
+  '/rounds/semesters': 'hoc-ky',
+  '/rounds/list': 'ds-dot-do-an',
+  '/directory/lecturers': 'ds-giang-vien',
   '/topics': 'quan-ly-de-tai',
   '/topics/all': 'ds-de-tai',
+  '/directory/topics': 'ds-de-tai-cong-khai',
+  '/lecturer/topics': 'de-tai-cua-toi',
+  '/lecturer/advising/registrations': 'dang-ky-cho-xac-nhan',
+  '/lecturer/advising/students': 'sinh-vien-huong-dan',
+  '/lecturer/advising/documents': 'ho-so-cho-duyet',
+  '/lecturer/advising/history': 'lich-su-duyet',
   '/topics/approve': 'duyet-de-tai',
   '/topics/suggested': 'ngan-hang-de-tai',
   '/advisor-assign': 'phan-cong',
   '/progress': 'ho-so-tien-do',
+  '/progress/list': 'ds-ho-so-tien-do',
   '/progress/outline': 'duyet-de-cuong',
   '/progress/overdue': 'theo-doi-tre-han',
   '/progress/similarity': 'trung-lap',
@@ -45,8 +57,11 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/admin/menus': 'menus',
   '/reports': 'bao-cao-thong-ke',
   '/settings': 'cai-dat-he-thong',
+  '/settings/audit': 'nhat-ky-thao-tac',
+  '/catalogs/departments': 'khoa-bo-mon',
   '/student/proposal': 'dang-ky-de-tai',
-  '/student/progress': 'nhat-ky-tien-do',
+  '/student/progress': 'tien-trinh-do-an',
+  '/student/documents': 'ho-so-da-nop',
   '/student/submit': 'nop-bao-cao',
 }
 
@@ -142,10 +157,25 @@ export function App() {
     const role = currentUser.role?.toUpperCase() || currentUser.userType || 'STUDENT'
 
     const renderRoleContent = () => {
-      // 1. Core Workflow & Operations Views (Admin / Faculty)
-      if (currentTab === 'cau-hinh-quy-trinh') {
-        return <WorkflowConfigView />
+      const path = normalizePath(window.location.pathname)
+      if (path === '/catalogs/departments') return <DepartmentView />
+      if (path === '/settings/audit') return <AuditLogView currentUser={currentUser} />
+      if (path === '/directory/lecturers' || path === '/directory') return <LecturerDirectoryView />
+      if (path === '/student/proposal') return <StudentProposalView currentUser={currentUser} />
+      if (path === '/rounds/academic-years') return <RoundManagementView section="years" />
+      if (path === '/rounds/semesters') return <RoundManagementView section="semesters" />
+      if (path === '/rounds/list' || path === '/rounds') return <RoundManagementView />
+      if (path === '/workflow-config') return <WorkflowEditorView />
+      if (path === '/progress/overdue') return <OverdueView />
+      if (['/topics/all', '/student', '/student/progress', '/student/documents', '/lecturer', '/lecturer/profile', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/students', '/lecturer/advising/history', '/progress/list', '/reports', '/reports/progress'].includes(path)) {
+        return <ThesisView currentUser={currentUser} title="Hồ sơ ĐATN" />
       }
+      if (path === '/lecturer/advising/registrations') return <ThesisView currentUser={currentUser} title="Đăng ký chờ xác nhận" pendingOnly />
+      if ([ '/lecturer/advising/documents', '/progress', '/progress/outline', '/progress/similarity', '/committee/scoring', '/committee/my/list'].includes(path)) {
+        return <TaskView currentUser={currentUser} />
+      }
+      // 1. Core Workflow & Operations Views (Admin / Faculty)
+      if (currentTab === 'cau-hinh-quy-trinh') return <WorkflowEditorView />
 
       if (
         currentTab === 'ho-so-tien-do' ||

@@ -10,6 +10,9 @@ import type { LoginRequest, LoginResponse, User } from '../types'
  * Uses BE JWT authentication: POST /api/auth/login
  */
 export const authService = {
+  async registerStudent(payload: { username: string; email: string; fullName: string; password: string }): Promise<ApiResponse<User>> {
+    return apiClient.post<unknown, ApiResponse<User>>(API_ENDPOINTS.AUTH.REGISTER, { ...payload, userType: 'STUDENT' })
+  },
   /**
    * Login with username/studentId/lecturerId and password
    * Sends credentials to Backend API and saves received JWT accessToken & User info

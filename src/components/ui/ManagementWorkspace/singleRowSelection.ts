@@ -10,7 +10,7 @@ export interface SingleRowSelectionOptions<T> {
 }
 
 /** Same controlled radio behavior for flat and tree grids. Interactive cells keep their own actions. */
-export function singleRowSelection<T extends object>({ selectedKey, onSelect, label, disabled = false, columnWidth = 40 }: SingleRowSelectionOptions<T>): Pick<TableProps<T>, 'rowSelection' | 'onRow'> {
+export function singleRowSelection<T extends object>({ selectedKey, onSelect, label, disabled = false, columnWidth = 32 }: SingleRowSelectionOptions<T>): Pick<TableProps<T>, 'rowSelection' | 'onRow'> {
   const isDisabled = (record: T) => typeof disabled === 'function' ? disabled(record) : disabled
   const select = (record: T) => { if (!isDisabled(record)) onSelect(record) }
   return {
