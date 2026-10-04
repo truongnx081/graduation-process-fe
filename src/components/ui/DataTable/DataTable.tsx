@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { Table, Empty, Card } from 'antd'
+import { Empty, Card } from 'antd'
+import { AppTable as Table } from '../AppTable'
 import type { TableProps, TablePaginationConfig } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
 import { DataTableHeader, type DataTableHeaderProps } from './DataTableHeader'

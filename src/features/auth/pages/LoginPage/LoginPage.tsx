@@ -1,6 +1,8 @@
 import type { FC, FormEvent } from 'react'
 import { useState, type ReactNode } from 'react'
 import { Input, Button, Toast } from '@/components/ui'
+import { FormModal } from '@/components/ui'
+import { Form, Input as AntInput } from 'antd'
 import { authService } from '../../api/authService'
 import type { User } from '../../types'
 
@@ -328,6 +330,9 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('info')
   const [isToastVisible, setIsToastVisible] = useState(false)
+  const [registerOpen, setRegisterOpen] = useState(false)
+  const [registering, setRegistering] = useState(false)
+  const [registerForm] = Form.useForm<{ username: string; fullName: string; email: string; password: string; confirmPassword: string }>()
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
     setToastMessage(message)
@@ -387,6 +392,18 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  const registerStudent = async (values: { username: string; fullName: string; email: string; password: string }) => {
+    setRegistering(true)
+    try {
+      await authService.registerStudent(values)
+      setIdentifier(values.username)
+      setRegisterOpen(false)
+      registerForm.resetFields()
+      showToast('Đã tạo tài khoản sinh viên. Hãy đăng nhập để tiếp tục.', 'success')
+    } catch (error) { showToast((error as { message?: string }).message || 'Không đăng ký được tài khoản.', 'error') }
+    finally { setRegistering(false) }
   }
 
   return (
@@ -508,6 +525,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 Đăng nhập
               </Button>
             </form>
+            <button type="button" className="mt-4 w-full text-center text-sm font-semibold text-blue-700 hover:underline" onClick={() => setRegisterOpen(true)}>Đăng ký tài khoản sinh viên</button>
           </div>
 
           {/* Footer Copyright */}
@@ -524,6 +542,15 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
         isVisible={isToastVisible}
         onClose={() => setIsToastVisible(false)}
       />
+      <FormModal open={registerOpen} title="Đăng ký tài khoản sinh viên" formId="student-registration-form" saving={registering} saveLabel="Đăng ký" onCancel={() => setRegisterOpen(false)}>
+        <Form id="student-registration-form" form={registerForm} layout="vertical" onFinish={registerStudent}>
+          <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, whitespace: true }]}><AntInput maxLength={50} autoComplete="username" /></Form.Item>
+          <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, whitespace: true }]}><AntInput maxLength={100} /></Form.Item>
+          <Form.Item name="email" label="Email" rules={[{ required: true, type: 'email' }]}><AntInput maxLength={120} autoComplete="email" /></Form.Item>
+          <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, min: 6, max: 100 }]}><AntInput.Password autoComplete="new-password" /></Form.Item>
+          <Form.Item name="confirmPassword" label="Nhập lại mật khẩu" dependencies={['password']} rules={[{ required: true }, ({ getFieldValue }) => ({ validator(_, value) { return !value || getFieldValue('password') === value ? Promise.resolve() : Promise.reject(new Error('Mật khẩu nhập lại chưa khớp.')) } })]}><AntInput.Password autoComplete="new-password" /></Form.Item>
+        </Form>
+      </FormModal>
     </div>
   )
 }

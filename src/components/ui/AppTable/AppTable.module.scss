@@ -1,0 +1,46 @@
+.table {
+  :global {
+    .ant-table-thead > tr > th {
+      background: #e7e7e7 !important;
+      color: #122a43 !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      text-align: center !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      border-bottom: 1px solid #bfc3c7 !important;
+    }
+
+    .ant-table-thead .ant-table-column-sorters {
+      justify-content: center;
+    }
+
+    col.ant-table-selection-col {
+      width: 32px !important;
+    }
+
+    .ant-table-selection-column {
+      width: 32px !important;
+      min-width: 32px !important;
+      max-width: 32px !important;
+      padding-inline: 0 !important;
+      text-align: center !important;
+    }
+
+    .ant-table-selection-column .ant-radio-wrapper,
+    .ant-table-selection-column .ant-checkbox-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      margin: 0;
+      line-height: 1;
+    }
+
+    .ant-table-tbody > tr.ant-table-measure-row > td {
+      height: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+    }
+  }
+}

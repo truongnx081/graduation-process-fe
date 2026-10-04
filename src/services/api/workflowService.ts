@@ -1,0 +1,87 @@
+import { apiClient } from './apiClient'
+
+export interface Page<T> { content: T[]; page: number; size: number; totalElements: number; totalPages: number }
+export interface Person { id: string; fullName: string; username: string; userType: string }
+export interface Thesis { id: string; title: string; description: string; student?: Person; lecturer?: Person; phaseId: string; processInstanceId?: string; currentStatus?: string; createdDate?: string; guidanceApproved?: boolean; guidanceRespondedAt?: string; guidanceComment?: string }
+export interface Task { id: string; name: string; taskDefinitionKey: string; assignee?: string; processInstanceId: string; createTime?: string; dueDate?: string; kind?: 'SUBMIT' | 'REVIEW' | 'TASK' }
+export interface Department { id: string; deptCode: string; deptName: string }
+export interface AuditLog { id: string; processInstanceId: string; actor?: Person; actionName: string; stepName: string; payload?: string; executionTime?: string }
+export interface Activity { activityId: string; activityName?: string; activityType: string; assignee?: string; startTime?: string; endTime?: string }
+export interface ThesisMember { userId: string; thesisId: string; user?: Person }
+export interface SearchParams { keyword?: string; studentId?: string; lecturerId?: string; status?: string; phaseId?: string; page?: number; size?: number; sortBy?: string; direction?: string }
+export interface AcademicYear { id: string; code: string; start_year: number; end_year: number }
+export interface Semester { id: string; academic_year_id: string; academic_year_code: string; number: number }
+export interface Round { id: string; code: string; name: string; active: boolean; semester_id: string; semester_number: number; academic_year_code: string; registration_opens_at: string; registration_closes_at: string; workflow_definition_id?: string }
+export interface RoundLecturer { id: string; round_id: string; lecturer_id: string; full_name: string; email: string; phone?: string; orientation?: string; active: boolean }
+export interface WorkflowTemplate { id: string; name: string; version: number; status: 'DRAFT' | 'PUBLISHED'; process_definition_id?: string; published_at?: string }
+export interface WorkflowStep { id?: string; step_key: string; label: string; sort_order: number; kind: 'SUBMIT' | 'REVIEW' | 'TASK'; assignee_role: 'STUDENT' | 'LECTURER' | 'FACULTY_STAFF' | 'COMMITTEE'; due_days?: number }
+export interface Submission { id: string; step_key: string; content: string; attachment_url?: string; submitted_at: string; submitted_by: string }
+export interface Feedback { id: string; step_key: string; approved: boolean; comment: string; reviewed_at: string; reviewer: string }
+export interface OverdueTask { id: string; title: string; student_name: string; lecturer_name: string; task_id: string; task_name: string; due_date: string }
+export interface StepWindow { id: string; round_id: string; step_key: string; opens_at: string; closes_at: string }
+
+function unwrap<T>(response: unknown): T {
+  return (response as { data: T }).data
+}
+
+export const workflowService = {
+  core: {
+    years: async () => unwrap<AcademicYear[]>(await apiClient.get('/core/years')),
+    addYear: async (code: string, startYear: number) => { await apiClient.post('/core/years', { code, startYear }) },
+    semesters: async () => unwrap<Semester[]>(await apiClient.get('/core/semesters')),
+    addSemester: async (academicYearId: string, number: number) => { await apiClient.post('/core/semesters', { academicYearId, number }) },
+    rounds: async () => unwrap<Round[]>(await apiClient.get('/core/rounds')),
+    overdue: async () => unwrap<OverdueTask[]>(await apiClient.get('/core/overdue')),
+    addRound: async (payload: Record<string, unknown>) => { await apiClient.post('/core/rounds', payload) },
+    updateRound: async (id: string, payload: Record<string, unknown>) => { await apiClient.put(`/core/rounds/${id}`, payload) },
+    lecturers: async (id: string) => unwrap<RoundLecturer[]>(await apiClient.get(`/core/rounds/${id}/lecturers`)),
+    windows: async (id: string) => unwrap<StepWindow[]>(await apiClient.get(`/core/rounds/${id}/windows`)),
+    saveWindow: async (id: string, payload: { stepKey: string; opensAt: string; closesAt: string }) => { await apiClient.put(`/core/rounds/${id}/windows`, payload) },
+    lecturerCandidates: async () => unwrap<{ id: string; full_name: string; email: string }[]>(await apiClient.get('/core/lecturer-candidates')),
+    studentCandidates: async (id: string) => unwrap<{ id: string; full_name: string; username: string }[]>(await apiClient.get(`/core/rounds/${id}/student-candidates`)),
+    addLecturer: async (id: string, payload: Record<string, unknown>) => { await apiClient.post(`/core/rounds/${id}/lecturers`, payload) },
+    removeLecturer: async (id: string, lecturerId: string) => { await apiClient.delete(`/core/rounds/${id}/lecturers/${lecturerId}`) },
+    templates: async () => unwrap<WorkflowTemplate[]>(await apiClient.get('/core/templates')),
+    steps: async (id: string) => unwrap<WorkflowStep[]>(await apiClient.get(`/core/templates/${id}/steps`)),
+    draft: async (name: string, sourceId?: string) => unwrap<string>(await apiClient.post('/core/templates', { name, sourceId })),
+    saveSteps: async (id: string, steps: WorkflowStep[]) => { await apiClient.put(`/core/templates/${id}/steps`, steps.map(s => ({ key: s.step_key, label: s.label, kind: s.kind, role: s.assignee_role, dueDays: s.due_days ?? null }))) },
+    publish: async (id: string) => unwrap<string>(await apiClient.post(`/core/templates/${id}/publish`)),
+    assign: async (roundId: string, templateId: string) => { await apiClient.put(`/core/rounds/${roundId}/workflow`, { templateId }) },
+  },
+  theses: {
+    search: async (params: SearchParams) => unwrap<Page<Thesis>>(await apiClient.get('/theses', { params })),
+    get: async (id: string) => unwrap<Thesis>(await apiClient.get(`/theses/${id}`)),
+    create: async (payload: { title: string; studentId: string; lecturerId: string; phaseId: string; partnerStudentId?: string }) => unwrap<Thesis>(await apiClient.post('/theses', payload)),
+    confirmGuidance: async (id: string, approved: boolean, comment?: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/guidance-confirmation`, { approved, comment })),
+    retryRegistration: async (id: string, title: string, lecturerId: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/registration-retry`, { title, lecturerId })),
+    submitProposal: async (id: string, content: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/proposal`, { content })),
+    update: async (id: string, payload: { title?: string; description?: string; lecturerId?: string; phaseId?: string }) => unwrap<Thesis>(await apiClient.put(`/theses/${id}`, payload)),
+    remove: async (id: string) => { await apiClient.delete(`/theses/${id}`) },
+    tasks: async (id: string) => unwrap<Task[]>(await apiClient.get(`/theses/${id}/tasks`)),
+    history: async (id: string) => unwrap<Activity[]>(await apiClient.get(`/theses/${id}/history`)),
+    auditLogs: async (id: string, page = 1, size = 10) => unwrap<Page<AuditLog>>(await apiClient.get(`/theses/${id}/audit-logs`, { params: { page, size } })),
+    members: async (id: string) => unwrap<ThesisMember[]>(await apiClient.get(`/theses/${id}/members`)),
+    addMember: async (id: string, userId: string) => unwrap<ThesisMember[]>(await apiClient.post(`/theses/${id}/members/${userId}`)),
+    removeMember: async (id: string, userId: string) => unwrap<ThesisMember[]>(await apiClient.delete(`/theses/${id}/members/${userId}`)),
+    submissions: async (id: string) => unwrap<Submission[]>(await apiClient.get(`/theses/${id}/submissions`)),
+    feedback: async (id: string) => unwrap<Feedback[]>(await apiClient.get(`/theses/${id}/feedback`)),
+  },
+  tasks: {
+    search: async (params: { assignee?: string; candidateGroup?: string }) => unwrap<Task[]>(await apiClient.get('/tasks', { params })),
+    get: async (id: string) => unwrap<Task>(await apiClient.get(`/tasks/${id}`)),
+    claim: async (id: string, userId: string) => unwrap<Task>(await apiClient.post(`/tasks/${id}/claim`, null, { params: { userId } })),
+    complete: async (id: string, variables: Record<string, unknown>) => unwrap<Thesis>(await apiClient.post(`/tasks/${id}/complete`, { variables })),
+  },
+  departments: {
+    search: async (params: { keyword?: string; page?: number; size?: number; sortBy?: string; direction?: string }) => unwrap<Page<Department>>(await apiClient.get('/departments', { params })),
+    get: async (id: string) => unwrap<Department>(await apiClient.get(`/departments/${id}`)),
+    create: async (payload: { deptCode: string; deptName: string }) => unwrap<Department>(await apiClient.post('/departments', payload)),
+    update: async (id: string, payload: { deptCode?: string; deptName?: string }) => unwrap<Department>(await apiClient.put(`/departments/${id}`, payload)),
+    remove: async (id: string) => { await apiClient.delete(`/departments/${id}`) },
+  },
+  auditLogs: {
+    search: async (params: { processInstanceId?: string; actorId?: string; actionName?: string; from?: string; to?: string; page?: number; size?: number; sortBy?: string; direction?: string }) => unwrap<Page<AuditLog>>(await apiClient.get('/audit-logs', { params })),
+    get: async (id: string) => unwrap<AuditLog>(await apiClient.get(`/audit-logs/${id}`)),
+    create: async (payload: { processInstanceId: string; actorId: string; actionName: string; stepName: string; payload?: string }) => unwrap<AuditLog>(await apiClient.post('/audit-logs', payload)),
+  },
+}

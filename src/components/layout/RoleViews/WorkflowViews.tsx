@@ -4,7 +4,6 @@ import {
   Card,
   Row,
   Col,
-  Table,
   Tag,
   Button,
   Switch,
@@ -15,6 +14,7 @@ import {
   Progress,
   Badge,
 } from 'antd'
+import { AppTable as Table } from '@/components/ui/AppTable'
 import {
   ClockCircleOutlined,
   SafetyCertificateOutlined,

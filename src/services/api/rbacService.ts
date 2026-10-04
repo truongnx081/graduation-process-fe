@@ -5,6 +5,7 @@ export interface UserItem {
   username: string
   fullName: string
   email: string
+  phone?: string
   userType: 'ADMIN' | 'LECTURER' | 'STUDENT' | string
   role: string
   roles: string[]
@@ -155,6 +156,7 @@ export const rbacService = {
     username: string
     fullName: string
     email: string
+    phone?: string
     password?: string
     userType: 'ADMIN' | 'LECTURER' | 'STUDENT'
     roleId?: string
@@ -193,7 +195,7 @@ export const rbacService = {
     return toPage<RoleItem>(response)
   },
 
-  async updateUser(id: string, payload: { fullName: string; email: string; status: string; userType: string }): Promise<UserItem> {
+  async updateUser(id: string, payload: { fullName: string; email: string; phone?: string; status: string; userType: string }): Promise<UserItem> {
     const response = await apiClient.put(`/users/${id}`, payload)
     notifyChanges()
     return unwrapApiData<UserItem>(response)

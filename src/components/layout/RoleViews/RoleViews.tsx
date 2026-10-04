@@ -1,142 +1,27 @@
 import type { FC } from 'react'
-import { Card, Row, Col, Statistic, Steps, Table, Tag, Button, Progress, Alert, Space } from 'antd'
+import { Card, Row, Col, Statistic, Tag, Button, Progress, Alert, Space } from 'antd'
+import { AppTable as Table } from '@/components/ui/AppTable'
 import {
   BookOutlined,
   ClockCircleOutlined,
-  UploadOutlined,
   FileDoneOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
 import type { User } from '@/features/auth/types'
+import { StudentProposalView } from '@/features/workflow/CoreViews'
 
 // ==========================================
 // STUDENT VIEW
 // ==========================================
 export const StudentDashboardContent: FC<{ currentUser?: User | null }> = ({ currentUser }) => {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1400, margin: '0 auto' }}>
-      {/* Welcome Banner */}
-      <Card style={{ background: 'linear-gradient(135deg, #00236f 0%, #0051d5 100%)', color: '#fff' }} bordered={false}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
-          <div>
-            <h2 style={{ color: '#fff', margin: 0, fontSize: 22, fontWeight: 700 }}>
-              Xin chào, {currentUser?.fullName || 'Sinh viên'} 🎓
-            </h2>
-            <p style={{ color: '#e0e7ff', margin: '6px 0 0 0', fontSize: 14 }}>
-              MSSV: <strong>21120485</strong> • Khoa Công nghệ Thông tin • Lớp: 21CNTT1 • Khóa: 2021 - 2025
-            </p>
-          </div>
-          <Space>
-            <Tag color="cyan" style={{ fontSize: 13, padding: '4px 10px' }}>
-              Trạng thái: Đang thực hiện ĐATN
-            </Tag>
-          </Space>
-        </div>
-      </Card>
-
-      {/* Progress Steps */}
-      <Card title="Quy trình thực hiện Đồ án Tốt nghiệp (K21 - Đợt 1)" bordered={false}>
-        <Steps
-          current={2}
-          items={[
-            {
-              title: 'Đăng ký đề tài',
-              description: 'Hoàn thành (15/09)',
-              status: 'finish',
-            },
-            {
-              title: 'Duyệt đề cương',
-              description: 'Đã duyệt bởi GVHD',
-              status: 'finish',
-            },
-            {
-              title: 'Báo cáo tiến độ',
-              description: 'Tuần 6 / 12 (Đang thực hiện)',
-              status: 'process',
-            },
-            {
-              title: 'Nộp báo cáo chính thức',
-              description: 'Hạn: 15/12/2025',
-              status: 'wait',
-            },
-            {
-              title: 'Bảo vệ Hội đồng',
-              description: 'Dự kiến: 05/01/2026',
-              status: 'wait',
-            },
-          ]}
-        />
-      </Card>
-
-      {/* Thesis Info & Deadlines */}
-      <Row gutter={[24, 24]}>
-        <Col xs={24} lg={16}>
-          <Card title="Thông tin Đề tài tốt nghiệp của bạn" bordered={false}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div>
-                <span style={{ fontSize: 12, color: '#64748b' }}>Tên đề tài đăng ký:</span>
-                <div style={{ fontSize: 16, fontWeight: 600, color: '#0f172a', marginTop: 4 }}>
-                  Xây dựng hệ thống quản lý và hỗ trợ quy trình bảo vệ Đồ án tốt nghiệp ứng dụng Microservices
-                </div>
-              </div>
-
-              <Row gutter={[16, 16]}>
-                <Col span={12}>
-                  <div style={{ fontSize: 12, color: '#64748b' }}>Giảng viên hướng dẫn:</div>
-                  <div style={{ fontWeight: 600, color: '#0f172a' }}>TS. Nguyễn Văn Tuấn (Khoa CNTT)</div>
-                  <div style={{ fontSize: 12, color: '#0051d5' }}>tuan.nv@university.edu.vn</div>
-                </Col>
-                <Col span={12}>
-                  <div style={{ fontSize: 12, color: '#64748b' }}>Giảng viên phản biện (dự kiến):</div>
-                  <div style={{ fontWeight: 600, color: '#0f172a' }}>PGS.TS Lê Thị Mai Lan</div>
-                  <div style={{ fontSize: 12, color: '#64748b' }}>Sẽ công bố sau đợt duyệt báo cáo</div>
-                </Col>
-              </Row>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <span style={{ fontSize: 13, fontWeight: 500 }}>Tiến độ hoàn thành nội dung đồ án:</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: '#0051d5' }}>65%</span>
-                </div>
-                <Progress percent={65} status="active" strokeColor="#0051d5" />
-              </div>
-
-              <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-                <Button type="primary" icon={<UploadOutlined />}>
-                  Nộp báo cáo tiến độ tuần 6
-                </Button>
-                <Button icon={<FileDoneOutlined />}>
-                  Xem nhật ký nhận xét của GVHD
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </Col>
-
-        <Col xs={24} lg={8}>
-          <Card title="Các mốc thời gian quan trọng" bordered={false}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <Alert
-                type="warning"
-                showIcon
-                message="Hạn nộp báo cáo tuần 6"
-                description="Còn 2 ngày (Hết hạn 23:59 Chủ Nhật)"
-              />
-              <div style={{ borderLeft: '3px solid #0051d5', paddingLeft: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>Nộp bản thảo toàn văn (Draft)</div>
-                <div style={{ fontSize: 12, color: '#64748b' }}>30/11/2025 • Kiểm tra đạo văn Turnitin</div>
-              </div>
-              <div style={{ borderLeft: '3px solid #10b981', paddingLeft: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>Nộp báo cáo chính thức & Đĩa CD/Source</div>
-                <div style={{ fontSize: 12, color: '#64748b' }}>15/12/2025 • Xin chữ ký đồng ý bảo vệ của GVHD</div>
-              </div>
-            </div>
-          </Card>
-        </Col>
-      </Row>
-    </div>
-  )
+  if (!currentUser) return null
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: 16, height: '100%', minHeight: 0 }}>
+    <Card size="small" title={`Xin chào, ${currentUser.fullName || currentUser.username}`}>
+      Theo dõi đăng ký và phản hồi của giảng viên hướng dẫn tại đây. Trạng thái được cập nhật tự động.
+    </Card>
+    <StudentProposalView currentUser={currentUser} />
+  </div>
 }
 
 // ==========================================

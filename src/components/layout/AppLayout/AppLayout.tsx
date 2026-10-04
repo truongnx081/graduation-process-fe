@@ -27,6 +27,7 @@ import {
   convertMasterTreeToNavItems,
 } from './menuConfig'
 import { SideNav } from '../SideNav'
+import { AppBreadcrumb } from './AppBreadcrumb'
 import {
   rbacService,
   subscribeRbacChanges,
@@ -239,6 +240,8 @@ export const AppLayout: FC<AppLayoutProps> = ({
             </Dropdown>
           </div>
         </Header>
+
+        <AppBreadcrumb items={navItems} activeKey={currentTab} rootLabel={role === 'ADMIN' ? 'Quản trị hệ thống' : 'Đồ án tốt nghiệp'} />
 
         {/* Content Area */}
         <Content className={styles['main-content']}>

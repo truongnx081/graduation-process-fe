@@ -1,5 +1,6 @@
 .wrapper {
   width: 100%;
+  min-width: 0;
   height: 100%;
   min-height: 0;
   display: flex;
@@ -20,6 +21,7 @@
 
 .tableScrollArea {
   flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -43,15 +45,7 @@
   top: 0;
   z-index: 2;
   padding: 13px 16px !important;
-  background: #f8fafc !important;
-  color: #374151;
-  font-size: 13px;
-  font-weight: 700;
   line-height: 1.4;
-  text-align: start;
-  text-transform: none;
-  letter-spacing: 0;
-  border-bottom: 1px solid #e7ecf3 !important;
 }
 
 .wrapper :global(.ant-table-tbody > tr > td) {
