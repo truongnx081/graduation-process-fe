@@ -28,6 +28,8 @@ export const workflowService = {
   core: {
     years: async () => unwrap<AcademicYear[]>(await apiClient.get('/core/years')),
     addYear: async (code: string, startYear: number) => { await apiClient.post('/core/years', { code, startYear }) },
+    updateYear: async (id: string, code: string, startYear: number) => { await apiClient.put(`/core/years/${id}`, { code, startYear }) },
+    updateSemester: async (id: string, academicYearId: string, number: number) => { await apiClient.put(`/core/semesters/${id}`, { academicYearId, number }) },
     semesters: async () => unwrap<Semester[]>(await apiClient.get('/core/semesters')),
     addSemester: async (academicYearId: string, number: number) => { await apiClient.post('/core/semesters', { academicYearId, number }) },
     rounds: async () => unwrap<Round[]>(await apiClient.get('/core/rounds')),

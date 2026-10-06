@@ -13,7 +13,7 @@ import {
   Alert,
   Progress,
   Badge,
-} from 'antd'
+} from '@/components/ui'
 import { AppTable as Table } from '@/components/ui/AppTable'
 import {
   ClockCircleOutlined,
@@ -156,7 +156,7 @@ export const WorkflowConfigView: FC = () => {
               Cốt lõi hệ thống: Quản lý trình tự các bước, người phê duyệt, ngưỡng trùng lắp và cơ chế kích hoạt tự động.
             </p>
           </div>
-          <Button type="primary" size="large" style={{ background: '#fff', color: '#0051d5', fontWeight: 600 }}>
+          <Button action="save" type="primary" size="large" style={{ background: '#fff', color: '#0051d5', fontWeight: 600 }}>
             Lưu cấu hình quy trình
           </Button>
         </div>
@@ -390,7 +390,7 @@ export const ProgressAndExceptionsView: FC<{ activeSubTab?: string }> = ({
                             <Button size="small" type="primary" icon={<SendOutlined />}>
                               Gửi mail nhắc lại
                             </Button>
-                            <Button size="small">Gia hạn (+3 ngày)</Button>
+                            <Button action="calendar" size="small">Gia hạn (+3 ngày)</Button>
                           </Space>
                         ),
                       },
@@ -451,10 +451,10 @@ export const ProgressAndExceptionsView: FC<{ activeSubTab?: string }> = ({
                         key: 'action',
                         render: () => (
                           <Space>
-                            <Button size="small" type="link">
+                            <Button action="view" size="small" type="link">
                               Xem PDF Scan
                             </Button>
-                            <Button size="small" danger>
+                            <Button action="document" size="small" danger>
                               Yêu cầu giải trình
                             </Button>
                           </Space>
@@ -643,8 +643,8 @@ export const TemplatesAndNotificationView: FC = () => {
                   key: 'action',
                   render: () => (
                     <Space>
-                      <Button size="small" type="link">Tải về</Button>
-                      <Button size="small" type="link">Chỉnh sửa</Button>
+                      <Button action="download" size="small" type="link">Tải về</Button>
+                      <Button action="edit" size="small" type="link">Chỉnh sửa</Button>
                     </Space>
                   ),
                 },
@@ -662,7 +662,7 @@ export const TemplatesAndNotificationView: FC = () => {
                 <MailOutlined style={{ color: '#0051d5' }} /> Cấu hình Mẫu Email nhắc hạn tự động
               </span>
             }
-            extra={<Button size="small">Xem nhật ký gửi mail</Button>}
+            extra={<Button action="history" size="small">Xem nhật ký gửi mail</Button>}
             bordered={false}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -687,7 +687,7 @@ export const TemplatesAndNotificationView: FC = () => {
                     <span style={{ fontSize: 11, color: '#64748b' }}>
                       <ClockCircleOutlined /> {item.trigger}
                     </span>
-                    <Button size="small" type="link">Sửa nội dung mẫu</Button>
+                    <Button action="edit" size="small" type="link">Sửa nội dung mẫu</Button>
                   </div>
                 </div>
               ))}

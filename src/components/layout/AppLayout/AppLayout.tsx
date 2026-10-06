@@ -8,9 +8,10 @@ import {
   Button,
   Tooltip,
   Empty,
+  Backdrop,
   Spin,
   Alert,
-} from 'antd'
+} from '@/components/ui'
 import type { MenuProps } from 'antd'
 import {
   MenuFoldOutlined,
@@ -187,21 +188,21 @@ export const AppLayout: FC<AppLayoutProps> = ({
         currentUser={currentUser}
       />
 
-      {!collapsed && <button className={styles.navBackdrop} aria-label="Đóng menu điều hướng" onClick={() => setCollapsed(true)} />}
+      {!collapsed && <Backdrop className={styles.navBackdrop} aria-label="Đóng menu điều hướng" onClick={() => setCollapsed(true)} />}
       {/* Main Right Layout */}
       <Layout style={{ minWidth: 0, overflow: 'hidden' }}>
         {/* Top Header */}
         <Header className={styles.header}>
           <div className={styles['header-left']}>
             <Tooltip title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
-              <button
-                type="button"
+              <Button
+                type="text"
                 className={styles['trigger-btn']}
                 aria-label={collapsed ? 'Mở menu điều hướng' : 'Thu gọn menu điều hướng'}
                 onClick={() => setCollapsed(!collapsed)}
               >
                 {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-              </button>
+              </Button>
             </Tooltip>
 
 

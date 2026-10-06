@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui'
 import type { FC } from 'react'
 import { useState } from 'react'
 import { GraduationCap, HelpCircle, User } from 'lucide-react'
@@ -37,20 +38,20 @@ export const Header: FC = () => {
         {/* Actions */}
         <div className={styles.actions}>
           <div className={styles['lang-toggle']}>
-            <button
-              type="button"
+            <Button
+              type="text"
               className={clsx(styles['lang-btn'], lang === 'VI' && styles['lang-btn--active'])}
               onClick={() => setLang('VI')}
             >
               VI
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              type="text"
               className={clsx(styles['lang-btn'], lang === 'EN' && styles['lang-btn--active'])}
               onClick={() => setLang('EN')}
             >
               EN
-            </button>
+            </Button>
           </div>
 
           <a href="#support" className={styles['help-link']}>

@@ -1,3 +1,4 @@
+import { Button, Input } from '@/components/ui'
 import type { FC } from 'react'
 import { Bell, Calendar, HelpCircle, LogOut, Search, User } from 'lucide-react'
 import styles from './AdminHeader.module.scss'
@@ -18,7 +19,7 @@ export const AdminHeader: FC<AdminHeaderProps> = ({
       {/* Search Input */}
       <div className={styles['search-box']}>
         <Search size={18} className={styles['search-icon']} />
-        <input
+        <Input
           type="text"
           className={styles['search-input']}
           placeholder="Tìm kiếm mã sinh viên, giảng viên, lớp học phần..."
@@ -34,15 +35,15 @@ export const AdminHeader: FC<AdminHeaderProps> = ({
         </div>
 
         {/* Notifications */}
-        <button type="button" className={styles['icon-btn']} title="Thông báo">
+        <Button type="text" className={styles['icon-btn']} title="Thông báo">
           <Bell size={18} />
           <span className={styles['badge-dot']} />
-        </button>
+        </Button>
 
         {/* Help */}
-        <button type="button" className={styles['icon-btn']} title="Trợ giúp">
+        <Button type="text" className={styles['icon-btn']} title="Trợ giúp">
           <HelpCircle size={18} />
-        </button>
+        </Button>
 
         {/* User Profile */}
         <div className={styles['user-profile']}>
@@ -57,10 +58,10 @@ export const AdminHeader: FC<AdminHeaderProps> = ({
 
         {/* Logout Button */}
         {onLogout && (
-          <button type="button" className={styles['logout-btn']} onClick={onLogout} title="Đăng xuất">
+          <Button type="text" className={styles['logout-btn']} onClick={onLogout} title="Đăng xuất">
             <LogOut size={14} />
             <span>Đăng xuất</span>
-          </button>
+          </Button>
         )}
       </div>
     </header>

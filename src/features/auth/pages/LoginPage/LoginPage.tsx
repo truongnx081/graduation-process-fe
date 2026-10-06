@@ -1,8 +1,8 @@
 import type { FC, FormEvent } from 'react'
 import { useState, type ReactNode } from 'react'
-import { Input, Button, Toast } from '@/components/ui'
+import { Input, Button, Toast, Checkbox } from '@/components/ui'
 import { FormModal } from '@/components/ui'
-import { Form, Input as AntInput } from 'antd'
+import { Form, Input as AntInput } from '@/components/ui'
 import { authService } from '../../api/authService'
 import type { User } from '../../types'
 
@@ -493,16 +493,14 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
               {/* Remember checkbox & Forgot password */}
               <div className="flex items-center justify-between mt-1">
-                <label className="inline-flex items-center gap-2 text-slate-500 text-[11.5px] cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 rounded border-slate-300 accent-[#1e3a8a] cursor-pointer"
+                <div className="inline-flex items-center gap-2 text-slate-500 text-[11.5px] cursor-pointer select-none">
+                  <Checkbox aria-label="Ghi nhớ đăng nhập"
+                    className="text-xs"
                     checked={remember}
                     onChange={(e) => setRemember(e.target.checked)}
                     disabled={isLoading}
-                  />
-                  <span>Ghi nhớ đăng nhập</span>
-                </label>
+                  >Ghi nhớ đăng nhập</Checkbox>
+                </div>
 
                 <a
                   className="text-blue-600 hover:text-blue-800 hover:underline text-[11.5px] font-semibold transition-colors"
@@ -513,7 +511,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
               </div>
 
               {/* Common Button: Submit */}
-              <Button
+              <Button action="login"
                 type="submit"
                 variant="primary"
                 size="lg"
@@ -525,7 +523,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 Đăng nhập
               </Button>
             </form>
-            <button type="button" className="mt-4 w-full text-center text-sm font-semibold text-blue-700 hover:underline" onClick={() => setRegisterOpen(true)}>Đăng ký tài khoản sinh viên</button>
+            <Button action="register" type="text" className="mt-4 w-full text-center text-sm font-semibold text-blue-700 hover:underline" onClick={() => setRegisterOpen(true)}>Đăng ký tài khoản sinh viên</Button>
           </div>
 
           {/* Footer Copyright */}
@@ -543,7 +541,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
         onClose={() => setIsToastVisible(false)}
       />
       <FormModal open={registerOpen} title="Đăng ký tài khoản sinh viên" formId="student-registration-form" saving={registering} saveLabel="Đăng ký" onCancel={() => setRegisterOpen(false)}>
-        <Form id="student-registration-form" form={registerForm} layout="vertical" onFinish={registerStudent}>
+        <Form name="student-registration" id="student-registration-form" form={registerForm} layout="vertical" onFinish={registerStudent}>
           <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, whitespace: true }]}><AntInput maxLength={50} autoComplete="username" /></Form.Item>
           <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, whitespace: true }]}><AntInput maxLength={100} /></Form.Item>
           <Form.Item name="email" label="Email" rules={[{ required: true, type: 'email' }]}><AntInput maxLength={120} autoComplete="email" /></Form.Item>

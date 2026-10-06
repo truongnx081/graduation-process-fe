@@ -1,23 +1,9 @@
 import type { FC, HTMLAttributes } from 'react'
+import { Card as AntCard, type CardProps as AntCardProps } from 'antd'
 import clsx from 'clsx'
-
-export interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  interactive?: boolean
-}
-
-export const Card: FC<CardProps> = ({ interactive, className, children, ...props }) => {
-  return (
-    <div
-      className={clsx(
-        'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all duration-200',
-        interactive && 'cursor-pointer hover:shadow-md hover:border-slate-300',
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  )
+export interface CardProps extends AntCardProps { interactive?: boolean }
+export function CardRoot({ interactive, hoverable, ...props }: CardProps) {
+  return <AntCard hoverable={hoverable ?? interactive} {...props} />
 }
 
 export const CardHeader: FC<HTMLAttributes<HTMLDivElement>> = ({

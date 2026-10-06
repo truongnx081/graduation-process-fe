@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons"
-import { Button, Input, Space, Tooltip } from "antd"
+import { Button, Input, Space, Tooltip } from '../Controls'
 import styles from "./SimpleTableHeader.module.scss"
 
 export interface SimpleTableAction {

@@ -1,3 +1,5 @@
+@use '../TableStyles/pagination';
+
 // CustomTable.module.scss
 .customTableWrapper {
   width: 100%;
@@ -135,12 +137,14 @@
 }
 
 .footerContainer {
+  @include pagination.controls;
+  min-height:58px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-top: 1px solid var(--ds-color-border, #e2e8f0);
-  background: var(--ds-color-bg-container, #ffffff);
+  background: var(--ds-table-footer-bg);
   flex-shrink: 0;
   flex-wrap: wrap;
   gap: 12px;

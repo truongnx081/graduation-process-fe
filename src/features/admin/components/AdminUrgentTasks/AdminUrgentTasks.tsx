@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui'
 import type { FC } from 'react'
 import { AlertTriangle, BellRing, CalendarDays, FileCheck2 } from 'lucide-react'
 import styles from './AdminUrgentTasks.module.scss'
@@ -33,12 +34,12 @@ export const AdminUrgentTasks: FC = () => {
               Sinh viên K21 &amp; K22 gửi đơn gia hạn thời gian bảo lưu kỳ 1.
             </p>
             <div className={styles['task-actions']}>
-              <button type="button" className={styles['btn-secondary']}>
+              <Button action="view" type="text" className={styles['btn-secondary']}>
                 Xem chi tiết
-              </button>
-              <button type="button" className={styles['btn-primary']}>
+              </Button>
+              <Button action="confirm" type="text" className={styles['btn-primary']}>
                 Duyệt nhanh
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -57,12 +58,12 @@ export const AdminUrgentTasks: FC = () => {
               Học phần Giải tích 2 &amp; Cơ sở dữ liệu cần phòng máy dung lượng 90 chỗ.
             </p>
             <div className={styles['task-actions']}>
-              <button type="button" className={styles['btn-secondary']}>
+              <Button action="calendar" type="text" className={styles['btn-secondary']}>
                 Kiểm tra lịch
-              </button>
-              <button type="button" className={styles['btn-primary']} style={{ backgroundColor: '#00236f' }}>
+              </Button>
+              <Button action="confirm" type="text" className={styles['btn-primary']} style={{ backgroundColor: '#00236f' }}>
                 Phê duyệt
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -84,9 +85,9 @@ export const AdminUrgentTasks: FC = () => {
               <span style={{ fontSize: 11, color: '#ba1a1a', fontWeight: 500 }}>
                 Đã gửi thông báo đến 28.4k SV
               </span>
-              <button type="button" className={styles['btn-secondary']}>
+              <Button action="settings" type="text" className={styles['btn-secondary']}>
                 Cấu hình
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -95,9 +96,9 @@ export const AdminUrgentTasks: FC = () => {
       {/* Footer */}
       <div className={styles.footer}>
         <span className={styles.time}>Cập nhật lúc: 14:32 hôm nay</span>
-        <button type="button" className={styles['view-all']}>
+        <Button action="view" type="text" className={styles['view-all']}>
           Xem tất cả yêu cầu →
-        </button>
+        </Button>
       </div>
     </div>
   )

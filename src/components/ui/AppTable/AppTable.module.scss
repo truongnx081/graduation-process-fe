@@ -1,14 +1,16 @@
+@use '../TableStyles/pagination';
+
 .table {
   :global {
     .ant-table-thead > tr > th {
-      background: #e7e7e7 !important;
-      color: #122a43 !important;
-      font-size: 12px !important;
+      background: var(--ds-table-header-bg) !important;
+      color: var(--ds-table-header-text) !important;
+      font-size: 13px !important;
       font-weight: 700 !important;
       text-align: center !important;
       text-transform: none !important;
       letter-spacing: normal !important;
-      border-bottom: 1px solid #bfc3c7 !important;
+      border-bottom: 2px solid #163a5c !important;
     }
 
     .ant-table-thead .ant-table-column-sorters {
@@ -43,4 +45,14 @@
       border: 0 !important;
     }
   }
+}
+
+.table {
+  :global(.ant-table-thead > tr > th.ant-table-column-has-sorters:hover) { background:var(--ds-table-header-hover) !important; }
+  :global(.ant-table-column-sorter), :global(.ant-table-filter-trigger) { color:#c5d9ed; }
+  :global(.ant-table-column-sorter-up.active), :global(.ant-table-column-sorter-down.active), :global(.ant-table-filter-trigger.active) { color:#fff; }
+  :global(.ant-table-filter-trigger:hover) { color:#fff; background:#ffffff20; }
+  :global(.ant-table-thead > tr > th::before) { background:#ffffff25 !important; }
+  :global(.ant-table-pagination.ant-pagination) { margin:0 !important; padding:12px 16px; min-height:58px; background:var(--ds-table-footer-bg); border-top:1px solid var(--ds-table-border); border-radius:0 0 10px 10px; }
+  @include pagination.controls;
 }

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui'
 import type { FC } from 'react'
 import {
   BarChart3,
@@ -51,67 +52,67 @@ export const AdminSidebar: FC<AdminSidebarProps> = ({
         {/* Section 1: Quản trị đào tạo */}
         <div className={styles['section-label']}>Quản trị đào tạo</div>
         <nav className={styles.nav}>
-          <button
-            type="button"
+          <Button
+            type="text"
             className={clsx(styles['nav-item'], currentTab === 'tong-quan' && styles['nav-item--active'])}
             onClick={() => onTabChange?.('tong-quan')}
           >
             <LayoutDashboard size={18} />
             <span>Tổng quan (Dashboard)</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            type="text"
             className={clsx(styles['nav-item'], currentTab === 'sinh-vien-giang-vien' && styles['nav-item--active'])}
             onClick={() => onTabChange?.('sinh-vien-giang-vien')}
           >
             <Users size={18} />
             <span>Sinh viên &amp; Giảng viên</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            type="text"
             className={clsx(styles['nav-item'], currentTab === 'dao-tao-hoc-phan' && styles['nav-item--active'])}
             onClick={() => onTabChange?.('dao-tao-hoc-phan')}
           >
             <BookOpen size={18} />
             <span>Đào tạo &amp; Học phần</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            type="text"
             className={clsx(styles['nav-item'], currentTab === 'tin-chi-hoc-phi' && styles['nav-item--active'])}
             onClick={() => onTabChange?.('tin-chi-hoc-phi')}
           >
             <CreditCard size={18} />
             <span>Đăng ký Tín chỉ &amp; Học phí</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            type="text"
             className={clsx(styles['nav-item'], currentTab === 'bao-cao-thong-ke' && styles['nav-item--active'])}
             onClick={() => onTabChange?.('bao-cao-thong-ke')}
           >
             <BarChart3 size={18} />
             <span>Báo cáo &amp; Thống kê</span>
-          </button>
+          </Button>
         </nav>
 
         {/* Section 2: Hệ thống & Cấu hình */}
         <div className={styles['section-label']}>Hệ thống &amp; Cấu hình</div>
         <nav className={styles.nav}>
-          <button
-            type="button"
+          <Button
+            type="text"
             className={clsx(styles['nav-item'], currentTab === 'phan-quyen' && styles['nav-item--active'])}
             onClick={() => onTabChange?.('phan-quyen')}
           >
             <ShieldAlert size={18} />
             <span>Phân quyền &amp; Tài khoản</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            type="text"
             className={clsx(styles['nav-item'], currentTab === 'cai-dat' && styles['nav-item--active'])}
             onClick={() => onTabChange?.('cai-dat')}
           >
             <Settings size={18} />
             <span>Cài đặt hệ thống</span>
-          </button>
+          </Button>
         </nav>
       </div>
 

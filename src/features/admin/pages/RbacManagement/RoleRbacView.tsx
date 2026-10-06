@@ -1,5 +1,6 @@
+import { AccessDenied, ErrorState } from '@/components/ui'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Alert, App, Button, Checkbox, Form, Input, Modal, Popconfirm, Select, Segmented, Space, Tag, Tooltip } from 'antd'
+import { Alert, App, Button, Checkbox, Form, Input, Modal, Popconfirm, Select, Segmented, Space, Tag, Tooltip } from '@/components/ui'
 import { PlusOutlined, SaveOutlined, EditOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { SimpleDataTable } from '@/components/ui/SimpleDataTable'
@@ -160,7 +161,7 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
     } },
     { title: 'Trạng thái', dataIndex: 'status', width: 110, render: status => <StatusBadge tone={status === 'ACTIVE' ? 'success' : 'neutral'}>{status === 'ACTIVE' ? 'Hoạt động' : 'Đã khóa'}</StatusBadge> },
   ]
-  if (!loading && !error && !can(`VIEW_${tab.toUpperCase()}`)) return <Alert type="warning" showIcon title="Bạn chưa được cấp quyền truy cập màn hình này." />
+  if (!loading && !error && !can(`VIEW_${tab.toUpperCase()}`)) return <AccessDenied />
   const visibleRoles = data.roles
   const visibleUsers = data.users.filter(u => `${u.username} ${u.fullName} ${u.email} ${u.phone || ''} ${userTypeLabel(u.userType)} ${u.status === 'ACTIVE' ? 'Hoạt động' : 'Đã khóa'} ${data.memberships.filter(m => m.userId === u.id).map(m => { const assigned = data.roles.find(r => r.id === m.roleId); return assigned ? roleLabel(assigned) : '' }).join(' ')}`.toLocaleLowerCase('vi').includes(keyword))
 
@@ -183,13 +184,13 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
     <ManagementWorkspace title={titles[tab]} loading={loading} selectionLabel={tab === 'users' ? selectedUser?.fullName : undefined} onSearch={() => setSearch(query)} onReset={() => { setQuery(''); setSearch('') }} filters={<FilterField label={tab === 'users' ? 'Người dùng' : 'Tên vai trò hoặc màn hình'} htmlFor="rbac-query"><Input id="rbac-query" allowClear value={query} onChange={event => setQuery(event.target.value)} placeholder={tab === 'users' ? 'Họ tên, tên đăng nhập, vai trò...' : 'Tên vai trò hoặc màn hình...'} /></FilterField>} actions={tab === 'users' ? [
 { key: '0', content: (<Button type="primary" icon={<PlusOutlined />} disabled={!can('USERS_CREATE') || saving || loading} onClick={() => openUser(null)}>Thêm</Button>) },
 { key: '1', content: (<Button icon={<EditOutlined />} disabled={!selectedUser || !can('USERS_UPDATE') || saving || loading} onClick={() => { if (selectedUser) openUser(selectedUser) }}>Chỉnh sửa</Button>) },
-{ key: '2', content: (<Button disabled={!selectedUser || selectedUser.userType !== 'LECTURER' || !can('USERS_ASSIGN_ROLE') || saving || loading} onClick={() => { if (selectedUser) { setMemberUser(selectedUser); setMemberRoles([]); setRoundId(undefined) } }}>Gán vai trò</Button>) }
+{ key: '2', content: (<Button action="assign" disabled={!selectedUser || selectedUser.userType !== 'LECTURER' || !can('USERS_ASSIGN_ROLE') || saving || loading} onClick={() => { if (selectedUser) { setMemberUser(selectedUser); setMemberRoles([]); setRoundId(undefined) } }}>Gán vai trò</Button>) }
     ] : [
-      { key: 'cancel-changes', content: <Button disabled={!dirty || saving} onClick={() => { setDraft(role?.permissionIds || []); setDirty(false) }}>Hủy thay đổi</Button> },
+      { key: 'cancel-changes', content: <Button action="cancel" disabled={!dirty || saving} onClick={() => { setDraft(role?.permissionIds || []); setDirty(false) }}>Hủy thay đổi</Button> },
       { key: 'save-permissions', content: <Button type="primary" icon={<SaveOutlined />} loading={saving} disabled={!dirty || !canEditPermissions || stale} onClick={savePermissions}>Lưu phân quyền</Button> },
     ]}>
-      {error && <Alert type="error" showIcon title={error} action={<Button onClick={() => discard(() => void load())}>Thử lại</Button>} />}
-      {stale && <Alert type="warning" showIcon title="Phân quyền đã thay đổi. Tải lại dữ liệu trước khi lưu." action={<Button onClick={() => discard(() => void load())}>Tải lại</Button>} />}
+      {error && <ErrorState message={error} onRetry={() => discard(() => void load())} retrying={loading} />}
+      {stale && <Alert type="warning" showIcon title="Phân quyền đã thay đổi. Tải lại dữ liệu trước khi lưu." action={<Button action="refresh" onClick={() => discard(() => void load())}>Tải lại</Button>} />}
         {tab === 'users' ? <SimpleDataTable<UserItem> rowKey="id" columns={userColumns} dataSource={visibleUsers} scroll={{ x: 1040 }} {...singleRowSelection<UserItem>({ selectedKey: selectedUser?.id, disabled: loading || saving, label: user => `Chọn người dùng ${user.fullName}`, onSelect: user => setSelectedUserId(user.id) })} pagination={{ defaultPageSize: 20, onChange: () => setSelectedUserId('') }} /> : <ManagementSplitPane leftLabel="Danh sách vai trò" rightLabel="Quyền của vai trò" left={
             <SimpleDataTable<RoleItem> rowKey="id" columns={roleColumns} dataSource={visibleRoles} scroll={{ x: 410 }} {...singleRowSelection<RoleItem>({ selectedKey: role?.id, disabled: loading || saving, label: item => `Chọn vai trò ${roleLabel(item)}`, onSelect: selectRole })} pagination={{ defaultPageSize: 20 }} />
           } right={<ManagementPanel title={role ? roleLabel(role) : 'Chọn vai trò'} status={dirty ? 'Có thay đổi chưa lưu' : undefined} notice={role?.roleCode === 'ADMIN' ? <Alert type="info" showIcon title="Quản trị viên hệ thống luôn có toàn quyền. Không thể thay đổi bộ quyền này." /> : <p className={styles.note}>Chỉ hiển thị màn hình thuộc phạm vi của vai trò. Cấp quyền xem trước khi cấp quyền thao tác. Dấu —: chưa hỗ trợ thao tác.</p>} tabs={hasBusinessPermissions ? <Segmented aria-label="Nhóm quyền" value={permissionPanel} onChange={setPermissionPanel} options={[{ value: 'screens', label: 'Quyền theo màn hình' }, { value: 'business', label: 'Quyền nghiệp vụ' }]} /> : undefined}>
@@ -221,13 +222,13 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
         <p className={styles.note}>Vai trò quyết định quyền truy cập. Chọn phạm vi toàn hệ thống hoặc chỉ một đợt đồ án.</p>
         {data.memberships.filter(m => m.userId === memberUser?.id).map(m => <div key={m.id}><Space>
           <Tag>{(() => { const assigned = data.roles.find(r => r.id === m.roleId); return assigned ? roleLabel(assigned) : 'Vai trò chưa xác định' })()}</Tag><span>{scopeLabel(m.thesisRoundId)}</span>
-          <Popconfirm title="Bỏ vai trò này?" okText="Bỏ" cancelText="Hủy" onConfirm={() => run(() => rbacService.removeMember(m.id), 'Đã bỏ vai trò')}><Button size="small" danger disabled={saving || !data.roles.some(r => r.id === m.roleId && manageableRole(r) && (!['ADMIN','STUDENT','LECTURER'].includes(r.roleCode) || !!m.thesisRoundId))}>Bỏ</Button></Popconfirm>
+          <Popconfirm title="Bỏ vai trò này?" okText="Bỏ" cancelText="Hủy" onConfirm={() => run(() => rbacService.removeMember(m.id), 'Đã bỏ vai trò')}><Button action="delete" size="small" danger disabled={saving || !data.roles.some(r => r.id === m.roleId && manageableRole(r) && (!['ADMIN','STUDENT','LECTURER'].includes(r.roleCode) || !!m.thesisRoundId))}>Bỏ</Button></Popconfirm>
         </Space></div>)}
         <label>Phạm vi áp dụng</label>
         <Select aria-label="Phạm vi vai trò" allowClear placeholder="Toàn hệ thống" value={roundId} onChange={value => { setRoundId(value); setMemberRoles([]) }} style={{ width: '100%' }} options={data.rounds.filter(r => r.active).map(r => ({ value: r.id, label: r.name }))} />
         <label>Vai trò cần gán</label>
         <Select aria-label="Vai trò cần gán" mode="multiple" showSearch optionFilterProp="label" placeholder="Chọn vai trò" value={memberRoles} onChange={setMemberRoles} style={{ width: '100%' }} options={data.roles.filter(r => manageableRole(r) && memberUser?.userType === 'LECTURER' && ['FACULTY_STAFF', 'COMMITTEE'].includes(r.roleCode) && (r.roleCode !== 'ADMIN' || (admin && !roundId)) && !data.memberships.some(m => m.userId === memberUser?.id && m.roleId === r.id && (m.thesisRoundId || undefined) === roundId)).map(r => ({ value: r.id, label: roleLabel(r) }))} />
-        <Button type="primary" loading={saving} disabled={!memberRoles.length} onClick={async () => { if (!memberUser) return; if (await run(async () => { for (const id of memberRoles) await rbacService.addMember(memberUser.id, id, roundId) }, 'Đã gán vai trò')) setMemberRoles([]) }}>Gán vai trò</Button>
+        <Button action="assign" type="primary" loading={saving} disabled={!memberRoles.length} onClick={async () => { if (!memberUser) return; if (await run(async () => { for (const id of memberRoles) await rbacService.addMember(memberUser.id, id, roundId) }, 'Đã gán vai trò')) setMemberRoles([]) }}>Gán vai trò</Button>
       </Space>
     </Modal>
   </>

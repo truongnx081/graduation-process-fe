@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Result, Button, Card, Descriptions, Tag, Typography, Space } from 'antd'
+import { Result, Button, Card, Descriptions, Tag, Typography, Space } from '@/components/ui'
 import {
   CompassOutlined,
   ArrowLeftOutlined,

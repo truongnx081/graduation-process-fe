@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react'
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Input, Empty, Tag } from 'antd'
+import { Modal, Input, Empty, Tag } from '@/components/ui'
 import { MagnifyingGlass, ArrowRight, Compass } from '@phosphor-icons/react'
 import styles from './SideNav.module.scss'
 

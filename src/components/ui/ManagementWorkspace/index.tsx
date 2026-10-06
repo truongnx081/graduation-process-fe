@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Button, Spin } from 'antd'
+import { Button, Spin } from '../Controls'
 import { DownOutlined, ReloadOutlined, SearchOutlined, UpOutlined } from '@ant-design/icons'
 import { TableToolbar, type TableToolbarProps } from '../TableToolbar'
 import styles from './ManagementWorkspace.module.scss'

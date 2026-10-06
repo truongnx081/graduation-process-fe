@@ -1,0 +1,27 @@
+.ant-btn { font-weight: 500; }
+.ant-btn:focus-visible, .ant-checkbox-input:focus-visible + .ant-checkbox-inner { outline: 3px solid #93c5fd; outline-offset: 3px; }
+.ant-form-item-label > label { font-weight: 500; }
+.ant-input-number, .ant-picker { max-width: 100%; }
+.ant-modal:not(.ant-modal-confirm) {
+  max-width: calc(100vw - 32px);
+  .ant-modal-container { padding: 0; overflow: hidden; border-radius: 14px; }
+  .ant-modal-header { margin: 0; padding: 20px 24px; border-bottom: 1px solid var(--ds-color-border); }
+  .ant-modal-title { padding-right: 28px; font-weight: 650; }
+  .ant-modal-body { padding: 24px; max-height: calc(100dvh - 200px); overflow-y: auto; overscroll-behavior: contain; }
+  .ant-modal-footer { margin: 0; padding: 14px 24px; border-top: 1px solid var(--ds-color-border); background: var(--ds-color-bg-layout); }
+}
+.ant-popconfirm { max-width: calc(100vw - 24px); }
+@media (max-width: 600px) {
+  .ant-modal:not(.ant-modal-confirm) {
+    .ant-modal-header, .ant-modal-body { padding: 16px; }
+    .ant-modal-footer { padding: 12px 16px; }
+    .ant-modal-body { max-height: calc(100dvh - 180px); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ant-btn, .ant-input, .ant-select, .ant-modal { transition: none !important; }
+}
+
+.ant-popconfirm-title { text-align: start; font-weight: 600; }
+.ant-popconfirm-buttons { display: flex; justify-content: flex-end; gap: 6px; }
+.ant-modal-confirm .ant-modal-container { border-radius: 14px; }

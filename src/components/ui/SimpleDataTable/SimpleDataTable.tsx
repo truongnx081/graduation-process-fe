@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import { Empty } from 'antd'
+import { Empty } from '../Controls'
 import { AppTable as Table } from '../AppTable'
 import type { TablePaginationConfig, TableProps } from 'antd'
 import { ScrollArea } from '@/components/ui/ScrollArea'

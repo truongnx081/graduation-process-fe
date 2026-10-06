@@ -1,4 +1,4 @@
-import { Alert, Card, Descriptions, Space, Steps, Tag, Timeline } from 'antd'
+import { Alert, Card, Descriptions, Space, Steps, Tag, Timeline } from '@/components/ui'
 import type { Feedback, Thesis, ThesisMember, Round } from '@/services/api/workflowService'
 
 export const roundOptionLabel = (round: Round) => `${round.active ? 'Đang mở' : 'Đã đóng'} · ${round.name} · HK${round.semester_number}, ${round.academic_year_code}`

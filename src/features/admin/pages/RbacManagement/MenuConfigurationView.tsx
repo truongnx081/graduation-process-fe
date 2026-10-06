@@ -1,6 +1,7 @@
+import { AccessDenied, ErrorState } from '@/components/ui'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import type { Key } from 'react'
-import { Alert, App, Button, Form, Input, InputNumber, Select, Space, Switch, Tag } from 'antd'
+import { App, Button, Form, Input, InputNumber, Select, Space, Switch, Tag } from '@/components/ui'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { FilterField, FormModal, FormSection, ManagementWorkspace, singleRowSelection, TreeDataTable } from '@/components/ui'
@@ -148,7 +149,7 @@ export function MenuConfigurationView() {
   const selectedMenu = visibleMenuIds.has(selectedMenuId) ? data.menus.find(menu => menu.id === selectedMenuId) : undefined
   const selectedIsCore = !!selectedMenu && ['users', 'roles', 'permissions', 'menus', 'nguoi-dung-phan-quyen'].includes(selectedMenu.code)
 
-  if (!loading && !error && !can('VIEW_MENUS')) return <Alert type="warning" showIcon title="Bạn chưa được cấp quyền truy cập màn hình này." />
+  if (!loading && !error && !can('VIEW_MENUS')) return <AccessDenied />
 
   return <>
     <ManagementWorkspace title="Cấu hình menu" loading={loading} selectionLabel={selectedMenu?.label} onSearch={() => { setSelectedMenuId(''); setAppliedFilter({ ...filter }); setExpandedKeys(filter.query.trim() || filter.visibility !== 'all' ? branchKeys : []) }} onReset={() => { setSelectedMenuId(''); setFilter({ query: '', visibility: 'all' }); setAppliedFilter({ query: '', visibility: 'all' }); setExpandedKeys([]) }} filters={<>
@@ -159,7 +160,7 @@ export function MenuConfigurationView() {
 { key: '1', content: (<Button icon={<EditOutlined />} disabled={!selectedMenu || !can('MENUS_UPDATE') || loading || saving} onClick={() => { if (selectedMenu) openEditor(selectedMenu) }}>Chỉnh sửa</Button>) },
 { key: '2', content: (<Button danger icon={<DeleteOutlined />} disabled={!selectedMenu || !can('MENUS_DELETE') || selectedIsCore || (!!selectedMenu && hasChildren(selectedMenu.id)) || loading || saving} onClick={() => { if (selectedMenu) remove(selectedMenu) }}>Xóa</Button>) }
     ]}>
-      {error && <Alert type="error" showIcon title={error} action={<Button onClick={() => void load()}>Thử lại</Button>} />}
+      {error && <ErrorState message={error} onRetry={() => void load()} retrying={loading} />}
         <TreeDataTable<MenuItemData> key={`${appliedFilter.query}-${appliedFilter.visibility}`} flat defaultExpandAll={false} rowKey="id" columns={columns} dataSource={treeRows} {...singleRowSelection<MenuItemData>({ selectedKey: selectedMenu?.id, disabled: loading || saving, label: menu => `Chọn menu ${menu.label}`, onSelect: menu => setSelectedMenuId(menu.id) })} pagination={{ defaultPageSize: 20, onChange: () => setSelectedMenuId('') }} countLabel="menu gốc" emptyText="Không có menu phù hợp" expandable={{ expandedRowKeys: expandedKeys, onExpandedRowsChange: keys => setExpandedKeys([...keys]) }} />
     </ManagementWorkspace>
     <FormModal open={open} title={editing ? `Sửa menu: ${editing.label}` : 'Thêm menu'} formId={formId} onCancel={closeEditor} saving={saving} saveDisabled={!dirty || !(editing ? can('MENUS_UPDATE') : can('MENUS_CREATE'))} saveLabel={editing ? 'Lưu thay đổi' : 'Thêm menu'}>

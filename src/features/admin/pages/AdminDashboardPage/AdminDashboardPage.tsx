@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 import { useState } from 'react'
-import { Card, Empty } from 'antd'
+import { Card, Empty } from '@/components/ui'
 import { AppLayout } from '@/components/layout'
 import { STORAGE_KEYS } from '@/config/constants'
 import type { User } from '@/features/auth/types'

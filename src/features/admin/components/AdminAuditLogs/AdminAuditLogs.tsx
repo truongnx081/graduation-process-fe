@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui'
 import type { FC } from 'react'
 import { AlertCircle, History, RefreshCw, Shield, ShieldCheck } from 'lucide-react'
 import styles from './AdminAuditLogs.module.scss'
@@ -12,10 +13,10 @@ export const AdminAuditLogs: FC = () => {
             Nhật ký Hoạt động Hệ thống &amp; An toàn Thông tin (Audit Log)
           </h2>
         </div>
-        <button type="button" className={styles.link}>
+        <Button type="text" className={styles.link}>
           <History size={16} />
           <span>Xem toàn bộ Log bảo mật</span>
-        </button>
+        </Button>
       </div>
 
       <div className={styles.grid}>

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui'
 import type { FC } from 'react'
 import { CalendarCheck, Download, UserPlus } from 'lucide-react'
 import styles from './AdminHero.module.scss'
@@ -30,18 +31,18 @@ export const AdminHero: FC<AdminHeroProps> = ({
 
         {/* Action Buttons Right */}
         <div className={styles.actions}>
-          <button type="button" className={styles['btn-primary']}>
+          <Button type="text" className={styles['btn-primary']}>
             <UserPlus size={18} />
             <span>Thêm sinh viên mới</span>
-          </button>
-          <button type="button" className={styles['btn-glass']}>
+          </Button>
+          <Button type="text" className={styles['btn-glass']}>
             <CalendarCheck size={18} />
             <span>Mở đợt đăng ký tín chỉ</span>
-          </button>
-          <button type="button" className={styles['btn-light']}>
+          </Button>
+          <Button type="text" className={styles['btn-light']}>
             <Download size={18} />
             <span>Xuất báo cáo PDF/Excel</span>
-          </button>
+          </Button>
         </div>
       </div>
     </div>

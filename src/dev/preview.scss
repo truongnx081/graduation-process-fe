@@ -1,0 +1,7 @@
+.common-preview { height:100dvh; overflow:auto; padding:32px; background:var(--ds-color-bg-layout); display:flex; flex-direction:column; gap:24px; }
+.common-preview > * { flex-shrink:0; }
+.common-preview-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.common-preview-workspace { height:400px; overflow:hidden; border:1px solid var(--ds-color-border); border-radius:12px; }
+@media(max-width:700px) { .common-preview { padding:16px; gap:16px; } .common-preview-fields { grid-template-columns:1fr; } }
+
+@media(max-width:600px) { .common-preview-workspace { height:540px; } }

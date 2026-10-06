@@ -59,8 +59,8 @@ cho trình đọc màn hình nhưng thu gọn phần nhìn.
 ## Mẫu bảng nghiệp vụ theo ảnh tham khảo của người dùng
 
 ManagementWorkspace là khung chuẩn cho ba màn hình RBAC. Breadcrumb nhỏ, toolbar cố định,
-bộ lọc nền xanh #6097b4 có thể thu gọn, vùng bảng bên dưới tận dụng chiều cao còn lại.
-Bảng có tiêu đề xám, đường kẻ cả hàng và cột, dòng được chọn xanh nhạt #b8e7fa,
+bộ lọc nền xanh nhạt #f0f6fc có thể thu gọn, vùng bảng bên dưới tận dụng chiều cao còn lại.
+Bảng có tiêu đề xám, đường kẻ cả hàng và cột, dòng được chọn xanh nhạt #e8f2ff,
 chữ 12px và phân trang ở dưới bên trái. Menu điều hướng hiện có giữ nguyên.
 
 Màn hình Vai trò & Phân quyền dùng hai bảng: chọn vai trò bên trái và ma trận quyền bên phải.
@@ -93,3 +93,33 @@ bấm nút mở nhánh, ô nhập hoặc điều khiển trong ô không làm ch
 Đã bỏ nút Mở rộng tất cả ở Cấu hình menu. Mở từng nhánh bằng nút của dòng; lọc vẫn tự mở
 các nhánh chứa kết quả. Tên cột, trường tham số, API và quyền được giữ là cấu hình của trang.
 Phạm vi chuyển đổi là ba màn hình RBAC; các màn hình nghiệp vụ khác chưa được chuyển hết.
+
+## Chuẩn common hiện tại (06/10/2026)
+
+- Mọi control runtime trong features/layout import từ `@/components/ui`; chỉ type có thể import trực tiếp từ Ant Design.
+- `UIProvider` cung cấp theme, tiếng Việt và context thông báo. Theme ở `src/components/ui/UIProvider/theme.ts`; kiểu popup ở `ui.scss`. Không thêm ghi đè global cho padding input, chiều cao nút hay modal.
+- `Button` và `Input` sử dụng Ant Design, giữ tương thích props trang đăng nhập. `InputText` là alias của `Input`; có `Input.Password`, `Input.TextArea`, `Input.Search`, `Input.OTP`. Label tự sinh ID duy nhất; lỗi nối với trường qua aria-describedby.
+- `Select`, `DatePicker`, `InputNumber`, `Checkbox`, `Radio`, `Switch`, `Upload` và các control chuẩn khác giữ đầy đủ API gốc, nhận theme từ UIProvider. Không cần wrapper trống cho từng control.
+- `Popup` (alias `Modal`) dùng cho chi tiết hoặc popup tự cấu hình. `FormModal` dùng cho form có nút Lưu gắn với formId; các form cũ dùng `Modal` cũng đi qua cùng Popup. Popup có vùng nội dung cuộn, nút cuối cố định và không đóng khi bấm nền theo mặc định.
+- `Popconfirm` có nhãn tiếng Việt. Xác nhận bằng code dùng `App.useApp().modal` để kế thừa provider.
+- `ErrorState`, `EmptyState`, `LoadingState`, `AccessDenied` là các trạng thái tái sử dụng. `Alert`, `Toast` dùng cùng màu và kiểu thông báo.
+- `AppTable` là lớp nền của các bảng. `SimpleDataTable` cho danh sách quản trị, `TreeDataTable` cho phân cấp. `DataTable`/`CustomTable` giữ để tương thích các bố cục hiện có; không tạo thêm bảng độc lập cho màn hình mới.
+- Input/nút tiêu chuẩn cao 38px; toolbar quản trị dùng 34px. Bộ lọc có nền nhẹ, nhãn tối dễ đọc; popup bo góc 14px và khoảng cách đồng nhất.
+- Xem bộ common tại `/ui-preview.html` khi chạy dev. Đây là trang riêng dùng dữ liệu minh họa, không gọi API và không nằm trong entry bản dựng production.
+- Chạy `npm run check:ui` để phát hiện import runtime trực tiếp từ Ant Design hoặc control HTML riêng trong features/layout. Kiểm tra này cũng được chạy cùng `npm run lint`.
+
+### Xác minh đợt chuyển đổi
+
+- Build production và kiểm tra TypeScript đạt; lint không có lỗi, còn cảnh báo React ở mã cũ.
+- `check:ui` đạt: features/layout không còn import control runtime trực tiếp từ Ant Design hoặc tự khai báo button/input/select/textarea/table HTML.
+- Đã thử trên trình duyệt: đăng nhập và popup đăng ký; popup minh họa trên viewport 1280×900 và 390×844; lỗi trường bắt buộc và submit hợp lệ; tìm kiếm, đặt lại, chọn dòng, thu gọn bộ lọc; popup xác nhận; bật/tắt mật khẩu bằng bàn phím.
+- Các thao tác submit chỉ thực hiện trên trang minh họa không có API. Chưa kiểm thử toàn bộ nghiệp vụ sau đăng nhập hoặc lưu dữ liệu thật.
+`Button action="add|edit|save|cancel|view|…"` chọn icon theo chức năng từ registry dùng chung; `icon`/`leftIcon` tường minh được ưu tiên. Popup và hộp xác nhận có icon ở cả nút xác nhận và hủy. Không suy đoán icon từ nội dung nhãn khi chạy ứng dụng.
+
+Header cột dùng nền xanh đậm `--ds-table-header-bg`, chữ trắng và đường phân cách rõ. Header, thân bảng và footer nằm trong một khung viền bo góc chung. Footer dùng `--ds-table-footer-bg`, hiển thị khoảng bản ghi và trang hiện tại nền xanh. Quy tắc nút phân trang nằm tại `TableStyles/_pagination.scss`, dùng chung cho bảng phẳng, cây, AppTable và CustomTable. Đã kiểm tra chuyển trang và bố cục điện thoại.
+
+## Năm học & Học kỳ
+
+Trang `/rounds/academic-years` hiển thị hai bảng dùng common: năm học và học kỳ thuộc năm đang chọn. Cả hai dùng `pagination={false}`. Đường dẫn `/rounds/semesters` cũ cũng mở trang này. Chọn năm khác xóa lựa chọn học kỳ cũ. Thêm/sửa dùng FormModal; mã năm học tự sinh từ năm bắt đầu. Quyền ghi chỉ dành cho ADMIN, tương ứng với API backend.
+
+Giao diện sinh viên đã bỏ khối chào hỏi, hướng dẫn theo dõi đăng ký và dòng mô tả đăng ký nhóm phía trên bộ lọc; thông tin đợt, trạng thái đăng ký và hồ sơ vẫn giữ nguyên.

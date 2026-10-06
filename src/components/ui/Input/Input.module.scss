@@ -1,0 +1,5 @@
+.field { display:flex; flex-direction:column; gap:6px; min-width:0; width:100%; }
+.label { color:var(--ds-color-text-primary); font-size:13px; font-weight:600; }
+.required, .error { color:var(--ds-color-danger-main); }
+.hint, .error { font-size:12px; line-height:1.5; }
+.hint { color:var(--ds-color-text-secondary); }

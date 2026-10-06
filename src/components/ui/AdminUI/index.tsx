@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Avatar } from 'antd'
+import { Avatar } from '../Controls'
 import styles from './AdminUI.module.scss'
 
 export interface PageHeaderProps {

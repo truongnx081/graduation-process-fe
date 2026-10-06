@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui'
 import type { FC, Key } from 'react'
 import {
   cloneElement,
@@ -9,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Layout, Menu, Tooltip } from 'antd'
+import { Layout, Menu, Tooltip } from '@/components/ui'
 import type { MenuProps } from 'antd'
 import {
   MagnifyingGlass,
@@ -295,14 +296,14 @@ export const SideNav: FC<SideNavProps> = ({
               <GraduationCap size={20} weight="fill" />
             </div>
             <Tooltip title="Mở rộng menu (Sidebar)" placement="right">
-              <button
-                type="button"
+              <Button
+                type="text"
                 className={`${styles.toggleBtn} ${logoHovered ? '' : styles.hidden}`}
                 onClick={() => onCollapse(false)}
                 aria-label="Mở rộng menu"
               >
                 <SidebarSimple size={20} />
-              </button>
+              </Button>
             </Tooltip>
           </div>
         ) : (
@@ -318,15 +319,15 @@ export const SideNav: FC<SideNavProps> = ({
             </div>
 
             <Tooltip title="Thu gọn menu">
-              <button
-                type="button"
+              <Button
+                type="text"
                 className={styles.toggleBtn}
                 style={{ position: 'relative' }}
                 onClick={() => onCollapse(true)}
                 aria-label="Thu gọn menu"
               >
                 <SidebarSimple size={20} />
-              </button>
+              </Button>
             </Tooltip>
           </>
         )}
@@ -339,14 +340,14 @@ export const SideNav: FC<SideNavProps> = ({
           {/* Quick Search Button */}
           <div className={styles.searchWrap}>
             <Tooltip title="Tìm nhanh menu & URL (Ctrl+K)" placement="right">
-              <button
-                type="button"
+              <Button
+                type="text"
                 className={styles.searchBtn}
                 onClick={() => setSearchOpen(true)}
                 aria-label="Tìm kiếm menu"
               >
                 <MagnifyingGlass size={20} />
-              </button>
+              </Button>
             </Tooltip>
           </div>
 

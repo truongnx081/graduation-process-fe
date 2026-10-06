@@ -27,15 +27,22 @@
   --ds-color-brand-bg: #eff6ff;
 
   /* Semantic Feedback Colors */
-  --ds-color-success-main: #10b981;
+  --ds-color-success-main: #059669;
   --ds-color-success-bg: #ecfdf5;
-  --ds-color-warning-main: #f59e0b;
+  --ds-color-warning-main: #d97706;
   --ds-color-warning-bg: #fffbeb;
-  --ds-color-danger-main: #ef4444;
+  --ds-color-danger-main: #dc2626;
   --ds-color-danger-bg: #fef2f2;
 
   /* Palette */
   --ds-palette-gray-5: #f8fafc;
+
+  /* Shared data grid */
+  --ds-table-header-bg: #23486b;
+  --ds-table-header-hover: #2d5b85;
+  --ds-table-header-text: #ffffff;
+  --ds-table-border: #cbd9e7;
+  --ds-table-footer-bg: #edf3f9;
 
   /* Fonts */
   --ds-font-family-sans: 'Roboto Variable', Roboto, Arial, sans-serif;

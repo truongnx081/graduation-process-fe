@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Card, Row, Col, Statistic, Tag, Button, Progress, Alert, Space } from 'antd'
+import { Card, Row, Col, Statistic, Tag, Button, Progress, Alert, Space } from '@/components/ui'
 import { AppTable as Table } from '@/components/ui/AppTable'
 import {
   BookOutlined,
@@ -16,12 +16,7 @@ import { StudentProposalView } from '@/features/workflow/CoreViews'
 // ==========================================
 export const StudentDashboardContent: FC<{ currentUser?: User | null }> = ({ currentUser }) => {
   if (!currentUser) return null
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: 16, height: '100%', minHeight: 0 }}>
-    <Card size="small" title={`Xin chào, ${currentUser.fullName || currentUser.username}`}>
-      Theo dõi đăng ký và phản hồi của giảng viên hướng dẫn tại đây. Trạng thái được cập nhật tự động.
-    </Card>
-    <StudentProposalView currentUser={currentUser} />
-  </div>
+  return <StudentProposalView currentUser={currentUser} />
 }
 
 // ==========================================
@@ -104,10 +99,10 @@ export const LecturerDashboardContent: FC<{ currentUser?: User | null }> = ({ cu
       key: 'action',
       render: () => (
         <Space size="middle">
-          <Button type="link" size="small">
+          <Button action="review" type="link" size="small">
             Đánh giá
           </Button>
-          <Button type="link" size="small">
+          <Button action="history" type="link" size="small">
             Nhật ký
           </Button>
         </Space>
@@ -182,7 +177,7 @@ export const LecturerDashboardContent: FC<{ currentUser?: User | null }> = ({ cu
       <Card
         title="Danh sách sinh viên đang hướng dẫn tốt nghiệp"
         extra={
-          <Button type="primary" size="small">
+          <Button action="add" type="primary" size="small">
             + Thêm đề xuất đề tài mới
           </Button>
         }
@@ -253,7 +248,7 @@ export const CouncilDashboardContent: FC<{ currentUser?: User | null }> = ({ cur
                   title: 'Thao tác',
                   key: 'action',
                   render: () => (
-                    <Button type="primary" size="small">
+                    <Button action="edit" type="primary" size="small">
                       Nhập điểm bảo vệ
                     </Button>
                   ),

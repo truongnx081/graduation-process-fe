@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui'
 import type { FC } from 'react'
 import { Server } from 'lucide-react'
 import styles from './AdminFacultyChart.module.scss'
@@ -28,11 +29,11 @@ export const AdminFacultyChart: FC = () => {
         </div>
         <div className={styles['select-box']}>
           <span>Thời gian:</span>
-          <select defaultValue="hk1">
-            <option value="hk1">Học kỳ 1 (2024-2025)</option>
-            <option value="y2324">Năm học 2023-2024</option>
-            <option value="all">Toàn trường (Lũy kế)</option>
-          </select>
+          <Select aria-label="Kỳ thống kê" defaultValue="hk1" options={[
+            { value: 'hk1', label: 'Học kỳ 1 (2024-2025)' },
+            { value: 'y2324', label: 'Năm học 2023-2024' },
+            { value: 'all', label: 'Toàn trường (Lũy kế)' },
+          ]} />
         </div>
       </div>
 

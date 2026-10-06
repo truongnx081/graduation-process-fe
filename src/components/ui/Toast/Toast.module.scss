@@ -1,0 +1,2 @@
+.toast { position:fixed; bottom:24px; right:24px; z-index:1100; width:max-content; max-width:calc(100vw - 32px); box-shadow:0 8px 32px #0f172a1a; border-radius:8px; }
+@media(max-width:600px) { .toast { right:16px; bottom:16px; } }

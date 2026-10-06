@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "lint": "oxlint && npm run check:ui",
+    "preview": "vite preview",
+    "check:ui": "node scripts/check-ui-boundary.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

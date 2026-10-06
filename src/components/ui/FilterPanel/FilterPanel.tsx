@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Button } from 'antd'
+import { Button } from '../Controls'
 import { ReloadOutlined, SearchOutlined, UpOutlined, DownOutlined } from '@ant-design/icons'
 import styles from './FilterPanel.module.scss'
 

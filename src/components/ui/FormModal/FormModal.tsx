@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Button, Modal } from 'antd'
+import { Button, Modal } from '../Controls'
 import { SaveOutlined } from '@ant-design/icons'
 import styles from './FormModal.module.scss'
 
@@ -30,7 +30,7 @@ export function FormModal({ open, title, children, formId, onCancel, saving = fa
       mask={{ closable: false }}
       onCancel={onCancel}
       footer={[
-        <Button key="cancel" disabled={saving} onClick={onCancel}>Hủy</Button>,
+        <Button action="cancel" key="cancel" disabled={saving} onClick={onCancel}>Hủy</Button>,
         <Button key="save" form={formId} htmlType="submit" type="primary" icon={<SaveOutlined />} loading={saving} disabled={saveDisabled}>{saveLabel}</Button>,
       ]}
     >

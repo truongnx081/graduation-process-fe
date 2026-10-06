@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Pagination, Button, Progress, Space } from 'antd'
+import { Pagination, Button, Progress, Space } from '../../Controls'
 import styles from '../CustomTable.module.scss'
 
 export interface TableRecordCountFooterProps {
@@ -60,13 +60,13 @@ export const TableRecordCountFooter: FC<TableRecordCountFooterProps> = ({
           )}
 
           {isLoadingAll && onStopLoadAll && (
-            <Button size="small" onClick={onStopLoadAll}>
+            <Button action="stop" size="small" onClick={onStopLoadAll}>
               Dừng tải
             </Button>
           )}
 
           {onShowAll && !isShowAllActive && (
-            <Button
+            <Button action="download"
               size="small"
               type="link"
               loading={showAllLoading}

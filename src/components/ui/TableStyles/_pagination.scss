@@ -1,0 +1,17 @@
+@mixin controls {
+  :global(.ant-pagination) { margin:0; font-size:13px; }
+  :global(.ant-pagination-item), :global(.ant-pagination-prev), :global(.ant-pagination-next) {
+    min-width:32px !important; height:32px !important; line-height:30px !important; margin-inline-end:6px !important;
+  }
+  :global(.ant-pagination-item), :global(.ant-pagination-prev button), :global(.ant-pagination-next button) {
+    border:1px solid var(--ds-table-border) !important; border-radius:6px !important; background:#fff !important; box-shadow:none !important;
+  }
+  :global(.ant-pagination-item a) { color:#23486b; font-weight:600; }
+  :global(.ant-pagination-item:hover) { border-color:var(--ds-color-brand-main) !important; }
+  :global(.ant-pagination-item-active) { background:var(--ds-color-brand-main) !important; border-color:var(--ds-color-brand-main) !important; box-shadow:0 2px 4px #0051d526 !important; }
+  :global(.ant-pagination-item-active a) { color:#fff !important; }
+  :global(.ant-pagination-disabled button) { background:#e8eef5 !important; color:#94a3b8 !important; }
+  :global(.ant-pagination-options) { margin-inline-start:8px; }
+  :global(.ant-pagination-options .ant-select) { min-height:32px; }
+  :global(.ant-pagination-item:focus-visible), :global(.ant-pagination-item-link:focus-visible) { outline:2px solid var(--ds-color-brand-main); outline-offset:2px; }
+}

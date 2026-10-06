@@ -1,3 +1,4 @@
+import { AcademicCalendarView } from '@/features/workflow/AcademicCalendarView'
 import { useEffect, useRef, useState } from 'react'
 import { STORAGE_KEYS } from '@/config/constants'
 import { storage } from '@/utils/storage'
@@ -25,7 +26,7 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/dashboard': 'tong-quan',
   '/rounds': 'dot-do-an',
   '/rounds/academic-years': 'nam-hoc',
-  '/rounds/semesters': 'hoc-ky',
+  '/rounds/semesters': 'nam-hoc',
   '/rounds/list': 'ds-dot-do-an',
   '/directory/lecturers': 'ds-giang-vien',
   '/topics': 'quan-ly-de-tai',
@@ -67,7 +68,7 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
 
 const TAB_TO_MENU_PATH = Object.entries(MENU_PATH_TO_TAB).reduce<Record<string, string>>(
   (acc, [path, tab]) => {
-    acc[tab] = path
+    acc[tab] = path === '/rounds/semesters' ? '/rounds/academic-years' : path
     return acc
   },
   {}
@@ -75,6 +76,7 @@ const TAB_TO_MENU_PATH = Object.entries(MENU_PATH_TO_TAB).reduce<Record<string, 
 
 const normalizePath = (path: string) => {
   if (!path || path === '/') return '/dashboard'
+  if (path.replace(/\/+$/, '') === '/rounds/semesters') return '/rounds/academic-years'
   return path.length > 1 ? path.replace(/\/+$/, '') : path
 }
 
@@ -162,8 +164,7 @@ export function App() {
       if (path === '/settings/audit') return <AuditLogView currentUser={currentUser} />
       if (path === '/directory/lecturers' || path === '/directory') return <LecturerDirectoryView />
       if (path === '/student/proposal') return <StudentProposalView currentUser={currentUser} />
-      if (path === '/rounds/academic-years') return <RoundManagementView section="years" />
-      if (path === '/rounds/semesters') return <RoundManagementView section="semesters" />
+      if (path === '/rounds/academic-years') return <AcademicCalendarView currentUser={currentUser} />
       if (path === '/rounds/list' || path === '/rounds') return <RoundManagementView />
       if (path === '/workflow-config') return <WorkflowEditorView />
       if (path === '/progress/overdue') return <OverdueView />

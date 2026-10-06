@@ -54,46 +54,6 @@
       background: #f8faff !important;
     }
 
-    // Pagination styling
-    .ant-pagination {
-      margin: 18px 4px 6px 4px !important;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-    }
-
-    .ant-pagination-item {
-      border-radius: 8px !important;
-      border-color: #e2e8f0 !important;
-      font-weight: 500;
-      transition: all 0.2s ease;
-
-      &:hover {
-        border-color: #0051d5 !important;
-        a {
-          color: #0051d5 !important;
-        }
-      }
-    }
-
-    .ant-pagination-item-active {
-      border-color: #0051d5 !important;
-      background: linear-gradient(135deg, #0051d5 0%, #1e6bf2 100%) !important;
-      box-shadow: 0 2px 8px rgba(0, 81, 213, 0.25);
-      a {
-        color: #ffffff !important;
-      }
-    }
-
-    .ant-pagination-prev,
-    .ant-pagination-next {
-      .ant-pagination-item-link {
-        border-radius: 8px !important;
-        border-color: #e2e8f0 !important;
-      }
-    }
-
     .ant-select-selector {
       border-radius: 8px !important;
     }

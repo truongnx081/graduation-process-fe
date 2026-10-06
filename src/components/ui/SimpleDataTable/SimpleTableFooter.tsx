@@ -1,4 +1,4 @@
-import { Pagination } from 'antd'
+import { Pagination } from '../Controls'
 import styles from './SimpleTableFooter.module.scss'
 
 export interface SimpleTableFooterProps {
@@ -22,10 +22,13 @@ export function SimpleTableFooter({
 }: SimpleTableFooterProps) {
   if (total <= 0) return null
 
+  const first = Math.min((current - 1) * pageSize + 1, total)
+  const last = Math.min(current * pageSize, total)
+
   return (
-    <div className={styles.footer} data-table-footer>
+    <nav className={styles.footer} data-table-footer aria-label="Phân trang bảng">
       <div className={styles.summary}>
-        Tổng <strong>{total}</strong> {countLabel}
+        Hiển thị <strong>{first}–{last}</strong> / <strong>{total}</strong> {countLabel}
       </div>
       <Pagination
         className={styles.pagination}
@@ -37,6 +40,6 @@ export function SimpleTableFooter({
         size="small"
         onChange={onChange}
       />
-    </div>
+    </nav>
   )
 }
