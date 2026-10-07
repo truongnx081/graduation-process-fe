@@ -1,4 +1,5 @@
 import { AcademicCalendarView } from '@/features/workflow/AcademicCalendarView'
+import { RoundScheduleView } from '@/features/workflow/RoundScheduleView'
 import { useEffect, useRef, useState } from 'react'
 import { STORAGE_KEYS } from '@/config/constants'
 import { storage } from '@/utils/storage'
@@ -8,11 +9,6 @@ import { AdminDashboardContent } from '@/features/admin/pages/AdminDashboardPage
 import {
   AppLayout,
   StudentDashboardContent,
-  LecturerDashboardContent,
-  CouncilDashboardContent,
-  ProgressAndExceptionsView,
-  TemplatesAndNotificationView,
-  BatchManagementView,
   RouteNotFoundView,
 } from '@/components/layout'
 import { RbacSetupView } from '@/features/admin/pages/RbacManagement/RbacSetupView'
@@ -28,6 +24,7 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/rounds/academic-years': 'nam-hoc',
   '/rounds/semesters': 'nam-hoc',
   '/rounds/list': 'ds-dot-do-an',
+  '/rounds/schedule': 'moc-nop-thong-bao',
   '/directory/lecturers': 'ds-giang-vien',
   '/topics': 'quan-ly-de-tai',
   '/topics/all': 'ds-de-tai',
@@ -164,9 +161,11 @@ export function App() {
       if (path === '/settings/audit') return <AuditLogView currentUser={currentUser} />
       if (path === '/directory/lecturers' || path === '/directory') return <LecturerDirectoryView />
       if (path === '/student/proposal') return <StudentProposalView currentUser={currentUser} />
+      if (path === '/student/submit') return <TaskView currentUser={currentUser} />
       if (path === '/rounds/academic-years') return <AcademicCalendarView currentUser={currentUser} />
       if (path === '/rounds/list' || path === '/rounds') return <RoundManagementView />
-      if (path === '/workflow-config') return <WorkflowEditorView />
+      if (path === '/rounds/schedule') return <RoundScheduleView />
+      if (path === '/workflow-config' || path === '/templates') return <WorkflowEditorView />
       if (path === '/progress/overdue') return <OverdueView />
       if (['/topics/all', '/student', '/student/progress', '/student/documents', '/lecturer', '/lecturer/profile', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/students', '/lecturer/advising/history', '/progress/list', '/reports', '/reports/progress'].includes(path)) {
         return <ThesisView currentUser={currentUser} title="Hồ sơ ĐATN" />
@@ -175,6 +174,7 @@ export function App() {
       if ([ '/lecturer/advising/documents', '/progress', '/progress/outline', '/progress/similarity', '/committee/scoring', '/committee/my/list'].includes(path)) {
         return <TaskView currentUser={currentUser} />
       }
+      if (path === '/progress/exceptions') return <ThesisView currentUser={currentUser} title="Hồ sơ cần theo dõi" />
       // 1. Core Workflow & Operations Views (Admin / Faculty)
       if (currentTab === 'cau-hinh-quy-trinh') return <WorkflowEditorView />
 
@@ -185,15 +185,15 @@ export function App() {
         currentTab === 'can-thiep-ngoai-le' ||
         currentTab === 'duyet-de-cuong'
       ) {
-        return <ProgressAndExceptionsView activeSubTab={currentTab} />
+        return currentTab === 'theo-doi-tre-han' ? <OverdueView /> : <TaskView currentUser={currentUser} />
       }
 
       if (currentTab === 'bieu-mau-thong-bao') {
-        return <TemplatesAndNotificationView />
+        return <WorkflowEditorView />
       }
 
       if (currentTab === 'dot-do-an') {
-        return <BatchManagementView />
+        return <RoundManagementView />
       }
 
       const rbacTabs = ['nguoi-dung-phan-quyen', 'users', 'roles', 'menus']
@@ -227,12 +227,12 @@ export function App() {
             )
           case 'LECTURER':
           case 'TEACHER':
-            return <LecturerDashboardContent currentUser={currentUser} />
+            return <ThesisView currentUser={currentUser} title="Hồ sơ hướng dẫn" />
           case 'STUDENT':
             return <StudentDashboardContent currentUser={currentUser} />
           case 'COMMITTEE':
           case 'COUNCIL':
-            return <CouncilDashboardContent currentUser={currentUser} />
+            return <TaskView currentUser={currentUser} />
           default:
             return (
               <AdminDashboardContent

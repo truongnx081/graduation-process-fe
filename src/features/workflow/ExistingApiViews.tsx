@@ -1,10 +1,10 @@
 import { ErrorState } from '@/components/ui'
 import { useCallback, useEffect, useId, useState } from 'react'
-import { Alert, App, Button, Card, Descriptions, Form, Input, Modal, Popconfirm, Select, Tabs, Tag, Timeline } from '@/components/ui'
+import { Alert, App, Button, Card, DatePicker, Descriptions, Form, Input, Modal, Popconfirm, Select, Tabs, Tag, Timeline } from '@/components/ui'
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { EntityCell, FilterField, FormModal, ManagementWorkspace, SimpleDataTable, singleRowSelection } from '@/components/ui'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
-import { workflowService, type Activity, type AuditLog, type Department, type Feedback, type Page, type Submission, type Task, type Thesis, type ThesisMember, type Round } from '@/services/api/workflowService'
+import { workflowService, type Activity, type AuditLog, type DefenseSchedule, type Department, type Feedback, type Page, type Submission, type Task, type Thesis, type ThesisMember, type Round, type WorkflowStep } from '@/services/api/workflowService'
 import { RegistrationOverview, isPendingGuidance, thesisStatusColor, thesisStatusLabel } from './RegistrationOverview'
 import type { User } from '@/features/auth/types'
 
@@ -12,13 +12,14 @@ const errorText = (error: unknown) => friendlyError(error, 'Không thực hiện
 const dateText = (value?: string) => value ? new Date(value).toLocaleString('vi-VN') : '—'
 const emptyPage = <T,>(): Page<T> => ({ content: [], page: 1, size: 10, totalElements: 0, totalPages: 0 })
 
-type ThesisForm = { title: string; description: string; studentId: string; lecturerId: string; phaseId: string }
+type ThesisForm = { title: string; description: string; lecturerId: string }
 
 export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = false }: { currentUser: User; title?: string; pendingOnly?: boolean }) {
   const { message } = App.useApp()
   const formId = useId()
   const [form] = Form.useForm<ThesisForm>()
   const [rounds, setRounds] = useState<Round[]>([])
+  const [lecturerOptions, setLecturerOptions] = useState<{ id: string; full_name: string; email: string }[]>([])
   const [guidanceComment, setGuidanceComment] = useState('')
   useEffect(() => { void workflowService.core.rounds().then(setRounds).catch(() => {}) }, [])
   const [query, setQuery] = useState('')
@@ -33,6 +34,8 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
   const [logs, setLogs] = useState<Page<AuditLog>>(emptyPage())
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [feedbackItems, setFeedbackItems] = useState<Feedback[]>([])
+  const [defenseSchedule, setDefenseSchedule] = useState<DefenseSchedule[]>([])
+  const [workflowSteps, setWorkflowSteps] = useState<WorkflowStep[]>([])
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<Thesis | null>(null)
   const [loading, setLoading] = useState(false)
@@ -41,13 +44,14 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
   const userId = String(currentUser.id)
   const admin = currentUser.roles?.includes('ADMIN') || currentUser.userType === 'ADMIN'
   const canChange = !!admin
+  useEffect(() => { if (admin) void workflowService.core.lecturerCandidates().then(setLecturerOptions).catch(() => {}) }, [admin])
 
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
       const scope = currentUser.userType === 'STUDENT' ? { studentId: userId } : currentUser.userType === 'LECTURER' ? { lecturerId: userId } : {}
-      setData(await workflowService.theses.search({ keyword: applied || undefined, page, size: 10, status: pendingOnly ? 'PENDING_SUPERVISOR' : undefined, ...scope }))
+      setData(await workflowService.theses.search({ keyword: applied || undefined, page, size: 10, status: pendingOnly ? 'confirmGuidance' : undefined, ...scope }))
     } catch (err) { setError(errorText(err)) }
     finally { setLoading(false) }
   }, [applied, page, currentUser.userType, userId, pendingOnly])
@@ -58,13 +62,15 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
     setLoading(true)
     setError('')
     try {
-      const [item, taskItems, activityItems, memberItems, auditItems, submissionItems, reviews, currentRounds] = await Promise.all([
+      const [item, taskItems, activityItems, memberItems, auditItems, submissionItems, reviews, currentRounds, schedule] = await Promise.all([
         workflowService.theses.get(id), workflowService.theses.tasks(id), workflowService.theses.history(id),
         workflowService.theses.members(id), workflowService.theses.auditLogs(id), workflowService.theses.submissions(id), workflowService.theses.feedback(id),
-        workflowService.core.rounds(),
+        workflowService.core.rounds(), workflowService.theses.defenseSchedule(id),
       ])
       setSelected(item); setDetail(item); setTasks(taskItems); setHistory(activityItems); setMembers(memberItems); setLogs(auditItems); setSubmissions(submissionItems); setFeedbackItems(reviews)
       setRounds(currentRounds)
+      setDefenseSchedule(schedule)
+      setWorkflowSteps(await workflowService.core.roundSteps(item.phaseId))
     } catch (err) { setError(errorText(err)) }
     finally { setLoading(false) }
   }
@@ -79,13 +85,14 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
   }
   const openEditor = (item: Thesis | null) => {
     setEditing(item)
-    form.setFieldsValue(item ? { title: item.title, description: item.description, studentId: item.student?.id || '', lecturerId: item.lecturer?.id || '', phaseId: item.phaseId } : { title: '', description: '', studentId: currentUser.userType === 'STUDENT' ? userId : '', lecturerId: '', phaseId: '' })
+    form.setFieldsValue(item ? { title: item.title, description: item.description, lecturerId: item.lecturer?.id || '' } : { title: '', description: '', lecturerId: '' })
     setEditorOpen(true)
   }
   const save = async (values: ThesisForm) => {
     setSaving(true)
     try {
-      const result = editing ? await workflowService.theses.update(editing.id, { title: values.title, description: values.description, lecturerId: values.lecturerId, phaseId: values.phaseId }) : await workflowService.theses.create(values)
+      if (!editing) return
+      const result = await workflowService.theses.update(editing.id, { title: values.title, description: values.description, lecturerId: values.lecturerId })
       setEditorOpen(false); message.success(editing ? 'Đã cập nhật đề tài' : 'Đã tạo đề tài')
       await load(); await loadDetail(result.id)
     } catch (err) { message.error(errorText(err)) }
@@ -118,7 +125,7 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
       { key: 'refresh', content: <Button action="refresh" onClick={() => void loadDetail(detail.id)}>Cập nhật trạng thái</Button> },
     ]}>
       {error && <ErrorState message={error} />}
-      <RegistrationOverview thesis={detail} roundName={rounds.find(r => r.id === detail.phaseId)?.name} roundActive={rounds.find(r => r.id === detail.phaseId)?.active} members={members} decisions={feedbackItems.filter(f => f.step_key === 'confirmGuidance')} />
+      <RegistrationOverview thesis={detail} roundName={rounds.find(r => r.id === detail.phaseId)?.name} roundActive={rounds.find(r => r.id === detail.phaseId)?.active} members={members} decisions={feedbackItems.filter(f => f.step_key === 'confirmGuidance')} steps={workflowSteps} />
       {isPendingGuidance(detail) && currentUser.userType === 'LECTURER' && detail.lecturer?.id === userId && <Card size="small" title="Xác nhận nhận hướng dẫn">
         <p>Kiểm tra thông tin đề tài và nhóm sinh viên trước khi xác nhận. Đồng ý sẽ mở quy trình thực hiện đồ án cho nhóm.</p>
         <Input.TextArea aria-label="Nhận xét hoặc lý do từ chối" rows={3} maxLength={2000} showCount value={guidanceComment} onChange={e => setGuidanceComment(e.target.value)} placeholder="Nhận xét (bắt buộc khi từ chối)" />
@@ -129,10 +136,11 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
       </Card>}
       {detail.processInstanceId && <>
       <Tabs items={[
-        { key: 'submissions', label: `Lần nộp (${submissions.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Submission> rowKey="id" dataSource={submissions} columns={[{ title: 'Bước', dataIndex: 'step_key' }, { title: 'Nội dung', dataIndex: 'content' }, { title: 'Người nộp', dataIndex: 'submitted_by' }, { title: 'Thời gian', dataIndex: 'submitted_at', render: dateText }]} /></div> },
-        { key: 'feedback', label: `Phản hồi (${feedbackItems.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Feedback> rowKey="id" dataSource={feedbackItems} columns={[{ title: 'Bước', dataIndex: 'step_key' }, { title: 'Kết quả', dataIndex: 'approved', render: (v: boolean) => v ? 'Đạt' : 'Cần sửa' }, { title: 'Nhận xét', dataIndex: 'comment' }, { title: 'Người duyệt', dataIndex: 'reviewer' }, { title: 'Thời gian', dataIndex: 'reviewed_at', render: dateText }]} /></div> },
-        { key: 'tasks', label: `Tác vụ (${tasks.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Task> rowKey="id" dataSource={tasks} columns={[{ title: 'Tên', dataIndex: 'name' }, { title: 'Bước', dataIndex: 'taskDefinitionKey' }, { title: 'Người nhận', dataIndex: 'assignee' }, { title: 'Ngày tạo', dataIndex: 'createTime', render: dateText }]} /></div> },
+        { key: 'submissions', label: `Lần nộp (${submissions.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Submission> rowKey="id" dataSource={submissions} columns={[{ title: 'Bước', dataIndex: 'step_name', render: (_, row) => row.step_name || 'Bước không còn trong quy trình' }, { title: 'Nội dung', dataIndex: 'content' }, { title: 'Người nộp', dataIndex: 'submitted_by' }, { title: 'Thời gian', dataIndex: 'submitted_at', render: dateText }]} /></div> },
+        { key: 'feedback', label: `Phản hồi (${feedbackItems.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Feedback> rowKey="id" dataSource={feedbackItems} columns={[{ title: 'Bước', dataIndex: 'step_name', render: (_, row) => row.step_name || 'Bước không còn trong quy trình' }, { title: 'Kết quả', dataIndex: 'approved', render: (v: boolean) => v ? 'Đạt' : 'Cần sửa' }, { title: 'Nhận xét', dataIndex: 'comment' }, { title: 'Người duyệt', dataIndex: 'reviewer' }, { title: 'Thời gian', dataIndex: 'reviewed_at', render: dateText }]} /></div> },
+        { key: 'tasks', label: `Tác vụ (${tasks.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Task> rowKey="id" dataSource={tasks} columns={[{ title: 'Việc cần làm', dataIndex: 'name' }, { title: 'Người xử lý', dataIndex: 'assigneeName', render: (_, row) => row.assigneeName || 'Chưa có người nhận' }, { title: 'Hạn xử lý', dataIndex: 'dueDate', render: dateText }, { title: 'Ngày tạo', dataIndex: 'createTime', render: dateText }]} /></div> },
         { key: 'history', label: 'Lịch sử quy trình', children: <Timeline items={history.map(item => ({ children: <><strong>{item.activityName || item.activityId}</strong><div>{dateText(item.startTime)} → {dateText(item.endTime)}</div></> }))} /> },
+        { key: 'defense', label: 'Lịch bảo vệ', children: defenseSchedule.length ? <Descriptions column={1} items={[{ key: 'at', label: 'Thời gian', children: dateText(defenseSchedule[0].defense_at) }, { key: 'room', label: 'Phòng', children: defenseSchedule[0].room }, { key: 'council', label: 'Hội đồng', children: defenseSchedule[0].council_name }, { key: 'notes', label: 'Ghi chú', children: defenseSchedule[0].notes || '—' }]} /> : <Alert type="info" showIcon title="Chưa công bố lịch bảo vệ" /> },
         { key: 'members', label: `Thành viên (${members.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<ThesisMember> rowKey="userId" dataSource={members} columns={[{ title: 'Sinh viên trong nhóm', render: (_, item) => item.user?.fullName || item.userId }]} /></div> },
         { key: 'audit', label: 'Nhật ký', children: <div style={{ height: 300 }}><SimpleDataTable<AuditLog> rowKey="id" dataSource={logs.content} remotePagination totalCount={logs.totalElements} pagination={{ current: logs.page, pageSize: logs.size, total: logs.totalElements, onChange: async p => setLogs(await workflowService.theses.auditLogs(detail.id, p)) }} columns={[{ title: 'Thời gian', dataIndex: 'executionTime', render: dateText }, { title: 'Thao tác', dataIndex: 'actionName' }, { title: 'Bước', dataIndex: 'stepName' }]} /></div> },
       ]} /></>}
@@ -140,10 +148,9 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
     <FormModal open={editorOpen} formId={formId} title={editing ? 'Chỉnh sửa đề tài' : 'Tạo đề tài'} saving={saving} onCancel={() => setEditorOpen(false)}>
       <Form id={formId} form={form} layout="vertical" onFinish={save}>
         <Form.Item name="title" label="Tên đề tài" rules={[{ required: true, whitespace: true }]}><Input maxLength={255} /></Form.Item>
-        <Form.Item name="description" label="Mô tả" rules={[{ required: !editing, whitespace: true }]}><Input.TextArea rows={4} /></Form.Item>
-        {!editing && <Form.Item name="studentId" label="Mã sinh viên" rules={[{ required: true }]}><Input disabled={currentUser.userType === 'STUDENT'} /></Form.Item>}
-        <Form.Item name="lecturerId" label="Mã giảng viên hướng dẫn" rules={[{ required: !editing }]}><Input placeholder="ID tài khoản giảng viên" /></Form.Item>
-        <Form.Item name="phaseId" label="Mã giai đoạn/đợt" rules={[{ required: !editing }]}><Input /></Form.Item>
+        <Form.Item name="description" label="Mô tả"><Input.TextArea rows={4} /></Form.Item>
+        <Form.Item name="lecturerId" label="Giảng viên hướng dẫn"><Select showSearch optionFilterProp="label" options={lecturerOptions.map(item => ({ value: item.id, label: `${item.full_name} — ${item.email}` }))} /></Form.Item>
+        <Form.Item label="Đợt ĐATN"><Input value={rounds.find(item => item.id === editing?.phaseId)?.name || '—'} disabled /></Form.Item>
       </Form>
     </FormModal>
   </>
@@ -161,6 +168,9 @@ export function TaskView({ currentUser }: { currentUser: User }) {
   const [detail, setDetail] = useState<Task | null>(null)
   const [decision, setDecision] = useState<boolean | undefined>(undefined)
   const [feedback, setFeedback] = useState('')
+  const [defenseAt, setDefenseAt] = useState<string>()
+  const [defenseRoom, setDefenseRoom] = useState('')
+  const [councilName, setCouncilName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const load = useCallback(async () => {
@@ -177,17 +187,19 @@ export function TaskView({ currentUser }: { currentUser: User }) {
   }
   const complete = async () => {
     if (!selected) return
-    const decisionKey = selected.taskDefinitionKey === 'facultyReviewProposal' ? 'proposalApproved' : selected.taskDefinitionKey === 'plagiarismCheck' && !selected.kind ? 'plagiarismPassed' : null
+    const decisionKey = selected.kind ? null : selected.taskDefinitionKey === 'facultyReviewProposal' ? 'proposalApproved' : selected.taskDefinitionKey === 'plagiarismCheck' ? 'plagiarismPassed' : null
     if ((decisionKey || selected.kind === 'REVIEW') && decision === undefined) { message.error('Vui lòng chọn kết quả đánh giá.'); return }
     if (selected.kind === 'SUBMIT' && !feedback.trim()) { message.error('Vui lòng nhập nội dung nộp.'); return }
-    const values: Record<string, unknown> = selected.kind === 'REVIEW' ? { approved: decision, comment: feedback.trim() } : selected.kind === 'SUBMIT' ? { content: feedback.trim() } : decisionKey ? { [decisionKey]: decision, feedback: feedback.trim() } : {}
+    const values: Record<string, unknown> = selected.taskDefinitionKey === 'scheduleDefense'
+      ? { defenseAt, room: defenseRoom.trim(), councilName: councilName.trim(), notes: feedback.trim() }
+      : selected.kind === 'REVIEW' ? { approved: decision, comment: feedback.trim() } : selected.kind === 'SUBMIT' ? { content: feedback.trim() } : decisionKey ? { [decisionKey]: decision, feedback: feedback.trim() } : {}
     try { await workflowService.tasks.complete(selected.id, values); message.success('Đã hoàn thành tác vụ'); setSelected(null); setDetail(null); await load() }
     catch (err) { message.error(errorText(err)) }
   }
   return <><ManagementWorkspace title="Tác vụ quy trình" breadcrumb={['Đồ án tốt nghiệp', 'Tác vụ']} loading={loading} selectionLabel={selected?.name} filters={<><FilterField label="Người nhận" htmlFor="task-assignee"><Input id="task-assignee" value={assignee} onChange={e => setAssignee(e.target.value)} placeholder="Mã người dùng" /></FilterField><FilterField label="Nhóm xử lý" htmlFor="task-group"><Select id="task-group" value={group} onChange={setGroup} options={[{ value: '', label: 'Tất cả' }, { value: 'FACULTY_STAFF', label: 'Khoa' }, { value: 'COMMITTEE', label: 'Hội đồng' }]} /></FilterField></>} onSearch={() => setApplied({ assignee, candidateGroup: group })} onReset={() => { setAssignee(defaultFilter.assignee); setGroup(defaultFilter.candidateGroup); setApplied(defaultFilter) }} actions={[{ key: 'refresh', content: <Button icon={<ReloadOutlined />} onClick={() => void load()}>Làm mới</Button> }, { key: 'claim', content: <Button action="assign" disabled={!selected || !!selected.assignee} onClick={() => void claim()}>Nhận tác vụ</Button> }, { key: 'complete', content: <Button action="confirm" type="primary" disabled={!selected || selected.assignee !== userId} onClick={() => { setDecision(undefined); setFeedback(''); setDetail(selected) }}>Hoàn thành</Button> }]}>
     {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
-    <SimpleDataTable<Task> rowKey="id" dataSource={items} {...singleRowSelection<Task>({ selectedKey: selected?.id, label: item => `Chọn tác vụ ${item.name}`, onSelect: setSelected })} columns={[{ title: 'Tác vụ', dataIndex: 'name', render: (value: string, item) => <Button action="view" type="link" onClick={async () => { try { const task = await workflowService.tasks.get(item.id); setSelected(task); setDetail(task) } catch (err) { message.error(errorText(err)) } }}>{value}</Button> }, { title: 'Bước', dataIndex: 'taskDefinitionKey' }, { title: 'Người nhận', dataIndex: 'assignee', render: value => value || 'Chưa nhận' }, { title: 'Tạo lúc', dataIndex: 'createTime', render: dateText }]} />
-  </ManagementWorkspace><Modal title={detail?.name || 'Tác vụ'} open={!!detail} onCancel={() => setDetail(null)} onOk={() => void complete()} okText="Hoàn thành" okButtonProps={{ disabled: !detail || detail.assignee !== userId }}><Descriptions column={1} items={detail ? [{ key: 'id', label: 'Mã tác vụ', children: detail.id }, { key: 'step', label: 'Bước', children: detail.name }, { key: 'assignee', label: 'Người nhận', children: detail.assignee || 'Chưa nhận' }] : []} />{detail && (detail.kind === 'REVIEW' || ['facultyReviewProposal', 'plagiarismCheck'].includes(detail.taskDefinitionKey)) && <><label htmlFor="task-decision">Kết quả đánh giá</label><Select id="task-decision" style={{ display: 'block', margin: '8px 0 16px', width: '100%' }} value={decision} placeholder="Chọn kết quả" onChange={setDecision} options={[{ value: true, label: 'Đạt' }, { value: false, label: 'Cần chỉnh sửa' }]} /></>}{detail && (detail.kind === 'SUBMIT' || detail.kind === 'REVIEW' || ['facultyReviewProposal', 'plagiarismCheck'].includes(detail.taskDefinitionKey)) && <><label htmlFor="task-feedback">{detail.kind === 'SUBMIT' ? 'Nội dung / liên kết hồ sơ nộp' : 'Nhận xét'}</label><Input.TextArea id="task-feedback" rows={3} value={feedback} onChange={e => setFeedback(e.target.value)} /></>}</Modal></>
+    <SimpleDataTable<Task> rowKey="id" dataSource={items} {...singleRowSelection<Task>({ selectedKey: selected?.id, label: item => `Chọn tác vụ ${item.name}`, onSelect: setSelected })} columns={[{ title: 'Việc cần làm', dataIndex: 'name', render: (value: string, item) => <Button action="view" type="link" onClick={async () => { try { const task = await workflowService.tasks.get(item.id); setSelected(task); setDetail(task) } catch (err) { message.error(errorText(err)) } }}>{value}</Button> }, { title: 'Đề tài', dataIndex: 'thesisTitle' }, { title: 'Sinh viên', dataIndex: 'studentName' }, { title: 'Người xử lý', dataIndex: 'assigneeName', render: (_, row) => row.assigneeName || 'Chưa có người nhận' }, { title: 'Hạn xử lý', dataIndex: 'dueDate', render: dateText }]} />
+  </ManagementWorkspace><Modal title={detail?.name || 'Tác vụ'} open={!!detail} onCancel={() => setDetail(null)} onOk={() => void complete()} okText="Hoàn thành" okButtonProps={{ disabled: !detail || detail.assignee !== userId }}><Descriptions column={1} items={detail ? [{ key: 'thesis', label: 'Đề tài', children: detail.thesisTitle || '—' }, { key: 'student', label: 'Sinh viên', children: detail.studentName || '—' }, { key: 'step', label: 'Việc cần làm', children: detail.name }, { key: 'assignee', label: 'Người xử lý', children: detail.assigneeName || 'Chưa có người nhận' }, { key: 'due', label: 'Hạn xử lý', children: dateText(detail.dueDate) }] : []} />{detail?.taskDefinitionKey === 'scheduleDefense' && <><label htmlFor="defense-at">Thời gian bảo vệ</label><DatePicker id="defense-at" showTime style={{ width: '100%', marginBottom: 12 }} onChange={value => setDefenseAt(value?.toISOString())} /><label htmlFor="defense-room">Phòng</label><Input id="defense-room" value={defenseRoom} onChange={e => setDefenseRoom(e.target.value)} /><label htmlFor="defense-council">Tên Hội đồng</label><Input id="defense-council" value={councilName} onChange={e => setCouncilName(e.target.value)} /><label htmlFor="defense-notes">Ghi chú</label><Input.TextArea id="defense-notes" value={feedback} onChange={e => setFeedback(e.target.value)} /></>}{detail && (detail.kind === 'REVIEW' || ['facultyReviewProposal', 'plagiarismCheck'].includes(detail.taskDefinitionKey)) && <><label htmlFor="task-decision">Kết quả đánh giá</label><Select id="task-decision" style={{ display: 'block', margin: '8px 0 16px', width: '100%' }} value={decision} placeholder="Chọn kết quả" onChange={setDecision} options={[{ value: true, label: 'Đạt' }, { value: false, label: 'Cần chỉnh sửa' }]} /></>}{detail && (detail.kind === 'SUBMIT' || detail.kind === 'REVIEW' || ['facultyReviewProposal', 'plagiarismCheck'].includes(detail.taskDefinitionKey)) && <><label htmlFor="task-feedback">{detail.kind === 'SUBMIT' ? 'Nội dung / liên kết hồ sơ nộp' : 'Nhận xét'}</label><Input.TextArea id="task-feedback" rows={3} value={feedback} onChange={e => setFeedback(e.target.value)} /></>}</Modal></>
 }
 
 type DepartmentForm = { deptCode: string; deptName: string }
