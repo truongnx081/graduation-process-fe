@@ -1,34 +1,28 @@
 import { Alert, Card, Descriptions, Space, Steps, Tag, Timeline } from '@/components/ui'
-import type { Feedback, Thesis, ThesisMember, Round } from '@/services/api/workflowService'
+import type { Feedback, Thesis, ThesisMember, Round, WorkflowStep } from '@/services/api/workflowService'
 
 export const roundOptionLabel = (round: Round) => `${round.active ? 'Đang mở' : 'Đã đóng'} · ${round.name} · HK${round.semester_number}, ${round.academic_year_code}`
 
-export const isPendingGuidance = (thesis: Thesis) => !thesis.processInstanceId && ['REGISTERED', 'PENDING_SUPERVISOR'].includes(thesis.currentStatus || '')
+export const isPendingGuidance = (thesis: Thesis) => thesis.currentStatus === 'confirmGuidance' || !thesis.processInstanceId && ['REGISTERED', 'PENDING_SUPERVISOR'].includes(thesis.currentStatus || '')
 const labels: Record<string, string> = {
   REGISTERED: 'Chờ giảng viên xác nhận', PENDING_SUPERVISOR: 'Chờ giảng viên xác nhận', GUIDANCE_REJECTED: 'Giảng viên từ chối hướng dẫn',
-  COMPLETED: 'Đã hoàn thành', submitProposal: 'Chỉnh sửa đề cương', reviewProposal: 'Khoa duyệt đề cương',
-  midtermReport: 'Báo cáo giữa kỳ', reviewMidterm: 'GVHD nhận xét giữa kỳ', finalReport: 'Nộp báo cáo cuối',
-  plagiarismCheck: 'Kiểm tra trùng lắp', defense: 'Bảo vệ đồ án', finalCorrection: 'Hiệu chỉnh sau bảo vệ', finalApproval: 'GVHD xác nhận hoàn thành',
+  COMPLETED: 'Đã hoàn thành',
 }
-export const thesisStatusLabel = (thesis: Thesis) => labels[thesis.currentStatus || ''] || (thesis.processInstanceId ? 'Đang thực hiện đồ án' : 'Chưa bắt đầu')
+export const thesisStatusLabel = (thesis: Thesis) => thesis.currentStatusLabel || labels[thesis.currentStatus || ''] || (thesis.processInstanceId ? 'Đang thực hiện đồ án' : 'Chưa bắt đầu')
 export const thesisStatusColor = (thesis: Thesis) => isPendingGuidance(thesis) ? 'gold' : thesis.currentStatus === 'GUIDANCE_REJECTED' ? 'red' : 'green'
 const date = (value?: string) => value ? new Date(value).toLocaleString('vi-VN') : '—'
 
-export function RegistrationOverview({ thesis, roundName, roundActive, members = [], decisions = [] }: { thesis: Thesis; roundName?: string; roundActive?: boolean; members?: ThesisMember[]; decisions?: Feedback[] }) {
+export function RegistrationOverview({ thesis, roundName, roundActive, members = [], decisions = [], steps = [] }: { thesis: Thesis; roundName?: string; roundActive?: boolean; members?: ThesisMember[]; decisions?: Feedback[]; steps?: WorkflowStep[] }) {
   const pending = isPendingGuidance(thesis)
   const rejected = thesis.currentStatus === 'GUIDANCE_REJECTED'
   const started = !!thesis.processInstanceId
-  const confirmed = thesis.guidanceApproved === true || started
+  const currentStep = steps.findIndex(step => step.step_key === thesis.currentStatus)
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
     <Card size="small" title="Trạng thái đăng ký" extra={<Tag color={thesisStatusColor(thesis)}>{thesisStatusLabel(thesis)}</Tag>}>
-      <Steps current={pending || rejected ? 1 : 2} status={rejected ? 'error' : undefined} items={[
-        { title: 'Đã gửi đăng ký', description: date(thesis.createdDate) },
-        { title: 'Giảng viên xác nhận', description: rejected ? 'Đăng ký bị từ chối' : confirmed ? 'Đã đồng ý hướng dẫn' : 'Đang chờ phản hồi' },
-        { title: 'Thực hiện đồ án', description: started ? thesisStatusLabel(thesis) : 'Sau khi được đồng ý' },
-      ]} />
+      {steps.length > 0 && <Steps direction="vertical" size="small" current={thesis.currentStatus === 'COMPLETED' ? steps.length : Math.max(0,currentStep)} status={rejected ? 'error' : undefined} items={steps.map(step => ({ title: step.label, description: step.step_key === thesis.currentStatus ? 'Đang chờ xử lý' : undefined }))} />}
       <Alert style={{ marginTop: 20 }} showIcon type={rejected ? 'error' : pending ? 'info' : 'success'}
-        title={rejected ? 'Giảng viên đã từ chối nhận hướng dẫn' : pending ? `Đang chờ ${thesis.lecturer?.fullName || 'giảng viên'} xác nhận nhận hướng dẫn` : 'Đăng ký đã được xác nhận, nhóm có thể thực hiện đồ án'}
-        description={rejected ? thesis.guidanceComment || 'Xem phản hồi bên dưới để biết lý do.' : pending ? 'Đăng ký đã được gửi. Quy trình thực hiện chưa bắt đầu; nhóm sẽ nhận trạng thái mới sau khi giảng viên phản hồi.' : thesis.guidanceComment || undefined} />
+        title={rejected ? 'Giảng viên đã từ chối nhận hướng dẫn' : thesisStatusLabel(thesis)}
+        description={rejected ? thesis.guidanceComment || 'Xem phản hồi bên dưới để biết lý do.' : started ? 'Hồ sơ đang được xử lý theo quy trình của học kỳ.' : 'Đề cương chưa bắt đầu xử lý.'} />
     </Card>
     <Card size="small" title="Thông tin đăng ký">
       <Descriptions column={{ xs: 1, sm: 2 }} items={[

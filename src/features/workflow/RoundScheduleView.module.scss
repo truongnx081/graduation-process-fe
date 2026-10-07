@@ -1,0 +1,5 @@
+.sectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.grid { height: clamp(260px, 42vh, 440px); min-width: 0; }
+.reminderForm { gap: 12px; margin-block: 16px 20px; }
+.notice { margin-bottom: 16px; }
+.fullWidth { width: 100%; }
