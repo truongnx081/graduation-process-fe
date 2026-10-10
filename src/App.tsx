@@ -1,3 +1,5 @@
+import { UserPermissionsView } from '@/features/admin/pages/RbacManagement/UserPermissionsView'
+import { PermissionContext } from '@/features/auth/PermissionContext'
 import { AcademicCalendarView } from '@/features/workflow/AcademicCalendarView'
 import { RoundScheduleView } from '@/features/workflow/RoundScheduleView'
 import { useEffect, useRef, useState } from 'react'
@@ -53,6 +55,8 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/admin/users': 'users',
   '/admin/roles': 'roles',
   '/admin/menus': 'menus',
+  '/admin/user-permissions': 'user-permissions',
+  '/tasks': 'tac-vu-quy-trinh',
   '/reports': 'bao-cao-thong-ke',
   '/settings': 'cai-dat-he-thong',
   '/settings/audit': 'nhat-ky-thao-tac',
@@ -98,8 +102,9 @@ export function App() {
       try {
         const response = await authService.getCurrentUser()
         if (active && response.data) {
-          storage.set(STORAGE_KEYS.USER_INFO, response.data)
-          setCurrentUser(response.data)
+          const next = { ...response.data, currentRoundId: storage.get<User>(STORAGE_KEYS.USER_INFO)?.currentRoundId }
+          storage.set(STORAGE_KEYS.USER_INFO, next)
+          setCurrentUser(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next)
         }
       } catch { /* Request errors are handled by the shared client. */ }
       finally { if (active) setAuthLoading(false) }
@@ -107,8 +112,10 @@ export function App() {
     void refresh()
     const unsubscribe = subscribeRbacChanges(() => void refresh())
     const focus = () => void refresh()
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh() }, 30000)
+    window.addEventListener('auth-permissions-refresh', focus)
     window.addEventListener('focus', focus)
-    return () => { active = false; unsubscribe(); window.removeEventListener('focus', focus) }
+    return () => { active = false; unsubscribe(); window.clearInterval(timer); window.removeEventListener('auth-permissions-refresh', focus); window.removeEventListener('focus', focus) }
   }, [currentUser?.id])
 
   useEffect(() => {
@@ -157,6 +164,8 @@ export function App() {
 
     const renderRoleContent = () => {
       const path = normalizePath(window.location.pathname)
+      if (path === '/admin/user-permissions') return <UserPermissionsView />
+      if (path === '/tasks') return <TaskView currentUser={currentUser} />
       if (path === '/catalogs/departments') return <DepartmentView />
       if (path === '/settings/audit') return <AuditLogView currentUser={currentUser} />
       if (path === '/directory/lecturers' || path === '/directory') return <LecturerDirectoryView />
@@ -254,14 +263,14 @@ export function App() {
     }
 
     return (
-      <AppLayout
+      <PermissionContext.Provider value={currentUser.permissions || []}><AppLayout
         currentUser={currentUser}
         currentTab={currentTab}
         onTabChange={handleTabChange}
         onLogout={handleLogout}
       >
         {renderRoleContent()}
-      </AppLayout>
+      </AppLayout></PermissionContext.Provider>
     )
   }
 

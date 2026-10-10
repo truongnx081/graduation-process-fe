@@ -96,16 +96,12 @@ export const convertApiMenusToMasterTree = (apiMenus: MenuItemData[]): MasterMen
 
 export const filterMenusByPermissions = (
   nodes: MasterMenuItem[] = [],
-  permissions: string[] = [],
-  isAdmin = false
+  permissions: string[] = []
 ): MenuItem[] => {
-  if (isAdmin || permissions.includes('*')) {
-    return nodes as MenuItem[]
-  }
 
   return nodes.reduce<MenuItem[]>((result, node) => {
     if (node.children?.length) {
-      const children = filterMenusByPermissions(node.children, permissions, isAdmin)
+      const children = filterMenusByPermissions(node.children, permissions)
       if (children.length > 0) {
         result.push({ ...node, children } as MenuItem)
       }
