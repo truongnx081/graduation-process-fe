@@ -1,10 +1,8 @@
-import { userOverridePermissions } from '@/features/admin/pages/RbacManagement/UserPermissions.permissions'
+import { userOverridePermissions, userPermissionGroups } from '@/features/admin/pages/RbacManagement/UserPermissions.permissions'
 import { useEffect, useRef, useState } from 'react'
 import { AccessDenied, Alert, App, Button, Checkbox, ErrorState, FilterField, Input, ManagementPanel, ManagementSplitPane, ManagementWorkspace, Select, SimpleDataTable, Space, Tag, singleRowSelection } from '@/components/ui'
 import { rbacService, type MenuItemData, type RbacSetupData, type UserItem, type UserPermissionSnapshot } from '@/services/api/rbacService'
 import { usePermissions } from '@/features/auth/PermissionContext'
-
-const actions: Record<string,string> = { VIEW: 'Truy cập', CREATE: 'Thêm', UPDATE: 'Sửa', DELETE: 'Xóa', APPROVE: 'Duyệt / Công bố', ASSIGN_ROLE: 'Gán vai trò', EXPORT: 'Xuất' }
 
 export function UserPermissionsView() {
   const can = usePermissions()
@@ -43,15 +41,21 @@ export function UserPermissionsView() {
     if (!snapshot || loading || saving || !can(userOverridePermissions.update) || snapshot.protectedAdmin) return
     setSaving(true); setError('')
     try {
-      const updated = await rbacService.saveUserPermissions(userId, draft, snapshot.version, roundId)
+      const screenCodes = new Set(menus.filter(menu => !parentIds.has(menu.id) && !menu.children?.length && menu.path?.startsWith('/')).map(menu => menu.code))
+      const screenPermissionIds = new Set(catalogue.filter(p => p.menuCode && screenCodes.has(p.menuCode)).map(p => p.id))
+      const updated = await rbacService.saveUserPermissions(userId, draft.filter(id => screenPermissionIds.has(id)), snapshot.version, roundId)
       setSnapshot(updated); setDraft(updated.deniedPermissionIds); message.success('Đã lưu. API áp dụng ngay; giao diện user tự cập nhật tối đa 30 giây.')
     } catch (e) { setError((e as Error).message) }
     finally { setSaving(false) }
   }
   if (!can(userOverridePermissions.view)) return <AccessDenied />
   const catalogue = setup?.permissions.filter(p => p.enabled && p.action) || []
-  const rows = (setup?.menus || []).filter(m => catalogue.some(p => p.menuCode === m.code &&
+  const menus = setup?.menus || []
+  const parentIds = new Set(menus.map(menu => menu.parentId).filter(Boolean))
+  // A top-level leaf can be a screen; having children makes a menu a group regardless of its URL.
+  const rows = menus.filter(m => m.active && !parentIds.has(m.id) && !m.children?.length && m.path?.startsWith('/') && catalogue.some(p => p.menuCode === m.code &&
     (snapshot?.inheritedCodes.includes(p.code) || draft.includes(p.id) || snapshot?.globalDeniedPermissionIds.includes(p.id))))
+    .map(({ children: _children, ...menu }) => menu)
   const globallyDenied = (id: string) => !!roundId && !!snapshot?.globalDeniedPermissionIds.includes(id)
   const user = setup?.users.find(u => u.id === userId)
   const keyword = search.trim().toLocaleLowerCase('vi')
@@ -74,7 +78,7 @@ export function UserPermissionsView() {
         {...singleRowSelection<UserItem>({ selectedKey: userId, disabled: saving || loading, label: item => `Chọn ${item.fullName}`, onSelect: item => { if (mayLeave()) { setUserId(item.id); void load(item.id, roundId) } } })}
         pagination={{ defaultPageSize: 20 }} />
     } right={<ManagementPanel title={user ? `${user.fullName} · ${user.username}` : 'Chọn người dùng'} status={dirty ? 'Có thay đổi chưa lưu' : undefined}
-      notice="Vai trò cấp quyền nền. Tích để cho phép; bỏ tích để chặn riêng thao tác của user."
+      notice="Bật Xem trước khi chọn Thêm, Xóa, Sửa. Tắt Xem sẽ vô hiệu các thao tác; bật lại sẽ giữ cấu hình trước đó. Sửa gồm duyệt, công bố và gán vai trò; Xem gồm xuất dữ liệu."
       tabs={<Space wrap>
       <Select aria-label="Phạm vi giới hạn" allowClear placeholder="Toàn hệ thống" style={{ minWidth: 240 }} value={roundId} disabled={saving}
         options={setup?.rounds.map(r => ({ value: r.id, label: r.name }))}
@@ -82,23 +86,25 @@ export function UserPermissionsView() {
     </Space>}>
     {snapshot?.protectedAdmin && <Alert type="info" title="ADMIN hệ thống luôn toàn quyền và không thể bị giới hạn riêng." />}
     {roundId && <Alert type="info" title="Giới hạn toàn hệ thống luôn được ưu tiên. Khôi phục ở đợt này không bỏ giới hạn toàn hệ thống." />}
-    <SimpleDataTable<MenuItemData> rowKey="id" dataSource={rows} scroll={{ x: 1100 }} columns={[
+    <SimpleDataTable<MenuItemData> rowKey="id" dataSource={rows} scroll={{ x: 630 }} columns={[
       { title: 'Màn hình', dataIndex: 'label', width: 230 },
-      ...Object.entries(actions).filter(([action]) => catalogue.some(p => p.action === action)).map(([action,label]) => ({
+      ...userPermissionGroups.map(({ key: action, label, actions }) => ({
         title: label, key: action, width: 100, align: 'center' as const,
         render: (_: unknown, menu: MenuItemData) => {
-          const permission = catalogue.find(p => p.menuCode === menu.code && p.action === action)
-          if (!permission) return '—'
-          const view = catalogue.find(p => p.code === menu.permissionCode)
-          const inherited = !!snapshot?.inheritedCodes.includes(permission.code)
-          const noView = !!view && (!snapshot?.inheritedCodes.includes(view.code) || draft.includes(view.id) || globallyDenied(view.id))
-          const denied = draft.includes(permission.id)
-          const blocked = globallyDenied(permission.id)
-          const effective = inherited && !denied && !blocked && (action === 'VIEW' || !noView)
-          return <Checkbox aria-label={`Cho phép ${label}: ${menu.label}`} checked={effective}
-            title={blocked ? 'Bị chặn toàn hệ thống' : !inherited ? 'Vai trò chưa cấp quyền này' : noView && action !== 'VIEW' ? 'Cần cho phép truy cập trước' : undefined}
-            disabled={!can(userOverridePermissions.update) || saving || loading || snapshot?.protectedAdmin || blocked || !inherited || (action !== 'VIEW' && noView)}
-            onChange={e => setDraft(previous => e.target.checked ? previous.filter(id => id !== permission.id) : [...new Set([...previous, permission.id])])} />
+          const group = catalogue.filter(p => p.menuCode === menu.code && actions.some(value => value === p.action))
+          if (!group.length) return '—'
+          const view = catalogue.find(p => p.code === menu.permissionCode && p.action === 'VIEW')
+          const inherited = group.filter(p => snapshot?.inheritedCodes.includes(p.code))
+          const canView = !!view && !!snapshot?.inheritedCodes.includes(view.code) && !draft.includes(view.id) && !globallyDenied(view.id)
+          const requiresView = action !== 'VIEW' && !canView
+          const editable = inherited.filter(p => !globallyDenied(p.id))
+          const effective = inherited.filter(p => !draft.includes(p.id) && !globallyDenied(p.id) && (p.action === 'VIEW' || canView))
+          const groupIds = new Set(group.map(p => p.id))
+          return <Checkbox aria-label={`Cho phép ${label}: ${menu.label}`} checked={inherited.length > 0 && effective.length === inherited.length}
+            indeterminate={effective.length > 0 && effective.length < inherited.length}
+            title={requiresView ? 'Cần bật quyền Xem trước khi cấp quyền thao tác' : !inherited.length ? 'Vai trò chưa cấp quyền này' : !editable.length ? 'Bị chặn toàn hệ thống' : undefined}
+            disabled={!can(userOverridePermissions.update) || saving || loading || snapshot?.protectedAdmin || !editable.length || requiresView}
+            onChange={e => { if (requiresView) return; setDraft(previous => e.target.checked ? previous.filter(id => !groupIds.has(id)) : [...new Set([...previous, ...groupIds])]) }} />
         },
       })),
     ]} pagination={{ defaultPageSize: 15 }} />
