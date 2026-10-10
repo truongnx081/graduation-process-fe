@@ -34,6 +34,7 @@ export interface PermissionItem {
   action?: string | null
   enabled?: boolean
 }
+export interface UserPermissionSnapshot { version: number; inheritedCodes: string[]; effectiveCodes: string[]; deniedPermissionIds: string[]; globalDeniedPermissionIds: string[]; protectedAdmin: boolean }
 
 export interface RoleMembership { id: string; userId: string; roleId: string; thesisRoundId?: string | null }
 export interface ThesisRoundItem { id: string; name: string; active: boolean }
@@ -220,7 +221,14 @@ export const rbacService = {
     await apiClient.post(`/roles/${roleId}/permissions`, { permissionIds, expectedVersion })
     notifyChanges()
   },
-
+  async getUserPermissions(userId: string, thesisRoundId?: string): Promise<UserPermissionSnapshot> {
+    return unwrapApiData<UserPermissionSnapshot>(await apiClient.get(`/rbac/users/${userId}/permissions`, { params: { thesisRoundId } }))
+  },
+  async saveUserPermissions(userId: string, permissionIds: string[], expectedVersion: number, thesisRoundId?: string): Promise<UserPermissionSnapshot> {
+    const result = unwrapApiData<UserPermissionSnapshot>(await apiClient.put(`/rbac/users/${userId}/permissions`, { permissionIds, expectedVersion, thesisRoundId: thesisRoundId || null }))
+    notifyChanges()
+    return result
+  },
   async getPermissions(): Promise<PermissionItem[]> {
     const response = await apiClient.get('/permissions')
     return toArray<PermissionItem>(unwrapApiData(response))

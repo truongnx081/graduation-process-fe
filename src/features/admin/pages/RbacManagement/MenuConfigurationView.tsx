@@ -1,3 +1,5 @@
+import { usePermissions } from '@/features/auth/PermissionContext'
+import { menuPermissions } from '@/features/admin/pages/RbacManagement/MenuConfiguration.permissions'
 import { AccessDenied, ErrorState } from '@/components/ui'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import type { Key } from 'react'
@@ -44,7 +46,7 @@ export function MenuConfigurationView() {
   const [editing, setEditing] = useState<MenuItemData | null>(null)
   const [open, setOpen] = useState(false)
   const [dirty, setDirty] = useState(false)
-  const can = (permission: string) => data.ownPermissions.includes(permission)
+  const can = usePermissions()
   const hasChildren = (id: string) => data.menus.some(menu => menu.parentId === id)
 
   const load = useCallback(async () => {
@@ -105,7 +107,7 @@ export function MenuConfigurationView() {
   const editingIsCore = !!editing && ['users','roles','permissions','menus','nguoi-dung-phan-quyen'].includes(editing.code)
 
   const save = async (values: MenuValues) => {
-    if (saving || !(editing ? can('MENUS_UPDATE') : can('MENUS_CREATE'))) return
+    if (saving || !(editing ? can(menuPermissions.update) : can(menuPermissions.create))) return
     setSaving(true)
     try {
       const payload = { ...values, code: editing?.code || `menu-${crypto.randomUUID()}`, parentId: values.parentId || null }
@@ -149,22 +151,22 @@ export function MenuConfigurationView() {
   const selectedMenu = visibleMenuIds.has(selectedMenuId) ? data.menus.find(menu => menu.id === selectedMenuId) : undefined
   const selectedIsCore = !!selectedMenu && ['users', 'roles', 'permissions', 'menus', 'nguoi-dung-phan-quyen'].includes(selectedMenu.code)
 
-  if (!loading && !error && !can('VIEW_MENUS')) return <AccessDenied />
+  if (!loading && !error && !can(menuPermissions.view)) return <AccessDenied />
 
   return <>
     <ManagementWorkspace title="Cấu hình menu" loading={loading} selectionLabel={selectedMenu?.label} onSearch={() => { setSelectedMenuId(''); setAppliedFilter({ ...filter }); setExpandedKeys(filter.query.trim() || filter.visibility !== 'all' ? branchKeys : []) }} onReset={() => { setSelectedMenuId(''); setFilter({ query: '', visibility: 'all' }); setAppliedFilter({ query: '', visibility: 'all' }); setExpandedKeys([]) }} filters={<>
       <FilterField label="Tìm menu" htmlFor="menu-query"><Input id="menu-query" allowClear placeholder="Tên màn hình hoặc nhóm menu..." value={filter.query} onChange={event => setFilter(previous => ({ ...previous, query: event.target.value }))} /></FilterField>
       <FilterField label="Trạng thái" htmlFor="menu-visibility"><Select id="menu-visibility" value={filter.visibility} onChange={visibility => setFilter(previous => ({ ...previous, visibility }))} options={[{ value: 'all', label: 'Tất cả' }, { value: 'active', label: 'Hiển thị' }, { value: 'hidden', label: 'Đang ẩn' }]} /></FilterField>
     </>} actions={[
-{ key: '0', content: (<Button type="primary" icon={<PlusOutlined />} disabled={!can('MENUS_CREATE') || loading || saving} onClick={() => openEditor(null)}>Thêm menu</Button>) },
-{ key: '1', content: (<Button icon={<EditOutlined />} disabled={!selectedMenu || !can('MENUS_UPDATE') || loading || saving} onClick={() => { if (selectedMenu) openEditor(selectedMenu) }}>Chỉnh sửa</Button>) },
-{ key: '2', content: (<Button danger icon={<DeleteOutlined />} disabled={!selectedMenu || !can('MENUS_DELETE') || selectedIsCore || (!!selectedMenu && hasChildren(selectedMenu.id)) || loading || saving} onClick={() => { if (selectedMenu) remove(selectedMenu) }}>Xóa</Button>) }
+{ key: '0', content: (<Button type="primary" icon={<PlusOutlined />} disabled={!can(menuPermissions.create) || loading || saving} onClick={() => openEditor(null)}>Thêm menu</Button>) },
+{ key: '1', content: (<Button icon={<EditOutlined />} disabled={!selectedMenu || !can(menuPermissions.update) || loading || saving} onClick={() => { if (selectedMenu) openEditor(selectedMenu) }}>Chỉnh sửa</Button>) },
+{ key: '2', content: (<Button danger icon={<DeleteOutlined />} disabled={!selectedMenu || !can(menuPermissions.delete) || selectedIsCore || (!!selectedMenu && hasChildren(selectedMenu.id)) || loading || saving} onClick={() => { if (selectedMenu) remove(selectedMenu) }}>Xóa</Button>) }
     ]}>
       {error && <ErrorState message={error} onRetry={() => void load()} retrying={loading} />}
         <TreeDataTable<MenuItemData> key={`${appliedFilter.query}-${appliedFilter.visibility}`} flat defaultExpandAll={false} rowKey="id" columns={columns} dataSource={treeRows} {...singleRowSelection<MenuItemData>({ selectedKey: selectedMenu?.id, disabled: loading || saving, label: menu => `Chọn menu ${menu.label}`, onSelect: menu => setSelectedMenuId(menu.id) })} pagination={{ defaultPageSize: 20, onChange: () => setSelectedMenuId('') }} countLabel="menu gốc" emptyText="Không có menu phù hợp" expandable={{ expandedRowKeys: expandedKeys, onExpandedRowsChange: keys => setExpandedKeys([...keys]) }} />
     </ManagementWorkspace>
-    <FormModal open={open} title={editing ? `Sửa menu: ${editing.label}` : 'Thêm menu'} formId={formId} onCancel={closeEditor} saving={saving} saveDisabled={!dirty || !(editing ? can('MENUS_UPDATE') : can('MENUS_CREATE'))} saveLabel={editing ? 'Lưu thay đổi' : 'Thêm menu'}>
-      <Form validateMessages={vietnameseValidation} id={formId} form={form} layout="vertical" onFinish={save} onValuesChange={() => setDirty(true)} disabled={saving || !(editing ? can('MENUS_UPDATE') : can('MENUS_CREATE'))}>
+    <FormModal open={open} title={editing ? `Sửa menu: ${editing.label}` : 'Thêm menu'} formId={formId} onCancel={closeEditor} saving={saving} saveDisabled={!dirty || !(editing ? can(menuPermissions.update) : can(menuPermissions.create))} saveLabel={editing ? 'Lưu thay đổi' : 'Thêm menu'}>
+      <Form validateMessages={vietnameseValidation} id={formId} form={form} layout="vertical" onFinish={save} onValuesChange={() => setDirty(true)} disabled={saving || !(editing ? can(menuPermissions.update) : can(menuPermissions.create))}>
         <FormSection title="Thông tin menu">
         <div className={styles.formGrid}>
           <Form.Item name="label" label="Tên menu" rules={[{ required: true, whitespace: true, message: 'Nhập tên menu' }, { max: 120, message: 'Tối đa 120 ký tự' }]}><Input placeholder="Ví dụ: Danh sách đề tài" /></Form.Item>

@@ -100,8 +100,7 @@ export const AppLayout: FC<AppLayoutProps> = ({
   // Filter menu tree dynamically by permissions!
   const filteredTree = filterMenusByPermissions(
     activeTree,
-    userPermissions,
-    currentUser?.roles?.includes('ADMIN') || false
+    userPermissions
   )
 
   const navItems = convertMasterTreeToNavItems(filteredTree as any)

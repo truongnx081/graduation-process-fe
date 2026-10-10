@@ -52,6 +52,8 @@ apiClient.interceptors.response.use(
       message: errorData?.message || error.message || 'Đã xảy ra lỗi không xác định. Vui lòng thử lại!',
     }
 
+    if (status === 403 && !error.config?.url?.includes('/auth/me')) window.dispatchEvent(new Event('auth-permissions-refresh'))
+
     // Auto logout / clear session on 401 Unauthorized
     if (status === 401) {
       storage.remove(STORAGE_KEYS.ACCESS_TOKEN)
