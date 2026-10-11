@@ -18,7 +18,11 @@ import { MenuConfigurationView } from '@/features/admin/pages/RbacManagement/Men
 import type { User } from '@/features/auth/types'
 import { subscribeRbacChanges } from '@/services/api/rbacService'
 import { AuditLogView, DepartmentView, TaskView, ThesisView } from '@/features/workflow/ExistingApiViews'
+import { DocumentTemplatesView } from '@/features/workflow/DocumentTemplatesView'
 import { LecturerDirectoryView, OverdueView, RoundManagementView, StudentProposalView, WorkflowEditorView } from '@/features/workflow/CoreViews'
+
+const PROPOSAL_REVIEW_STEPS = ['reviewProposal', 'facultyFinalApproval']
+const LECTURER_PROPOSAL_STEPS = ['advisorSignature']
 
 const MENU_PATH_TO_TAB: Record<string, string> = {
   '/dashboard': 'tong-quan',
@@ -42,6 +46,9 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/progress': 'ho-so-tien-do',
   '/progress/list': 'ds-ho-so-tien-do',
   '/progress/outline': 'duyet-de-cuong',
+  '/progress/proposals': 'duyet-de-cuong-khoa',
+  '/lecturer/advising/proposals': 'duyet-de-cuong-gvhd',
+  '/document-templates': 'mau-van-ban',
   '/progress/overdue': 'theo-doi-tre-han',
   '/progress/similarity': 'trung-lap',
   '/progress/exceptions': 'can-thiep-ngoai-le',
@@ -176,6 +183,9 @@ export function App() {
       if (path === '/rounds/schedule') return <RoundScheduleView />
       if (path === '/workflow-config' || path === '/templates') return <WorkflowEditorView />
       if (path === '/progress/overdue') return <OverdueView />
+      if (path === '/document-templates') return <DocumentTemplatesView />
+      if (path === '/lecturer/advising/proposals') return <TaskView currentUser={currentUser} title="Duyệt đề cương" stepKeys={LECTURER_PROPOSAL_STEPS} />
+      if (path === '/progress/proposals') return <TaskView currentUser={currentUser} title="Duyệt đề cương" stepKeys={PROPOSAL_REVIEW_STEPS} />
       if (['/topics/all', '/student', '/student/progress', '/student/documents', '/lecturer', '/lecturer/profile', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/students', '/lecturer/advising/history', '/progress/list', '/reports', '/reports/progress'].includes(path)) {
         return <ThesisView currentUser={currentUser} title="Hồ sơ ĐATN" />
       }
