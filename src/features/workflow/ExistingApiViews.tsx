@@ -5,11 +5,13 @@ import { auditPermissions } from '@/features/workflow/AuditLog.permissions'
 import { usePermissions } from '@/features/auth/PermissionContext'
 import { ErrorState } from '@/components/ui'
 import { useCallback, useEffect, useId, useState } from 'react'
-import { Alert, App, Button, Card, DatePicker, Descriptions, Form, Input, Modal, Popconfirm, Select, Tabs, Tag, Timeline } from '@/components/ui'
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { EntityCell, FilterField, FormModal, ManagementWorkspace, SimpleDataTable, singleRowSelection } from '@/components/ui'
+import { Alert, App, Button, Card, DatePicker, Descriptions, Form, Input, Modal, Popconfirm, Select, Space, Tabs, Tag, Timeline } from '@/components/ui'
+import { DeleteOutlined, EditOutlined, FileTextOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { EntityCell, FilterField, FormModal, ManagementWorkspace, ProposalReader, RichTextEditor, RichTextView, SignaturePad, SimpleDataTable, singleRowSelection, type ProposalSignature, type ProposalVersion } from '@/components/ui'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
-import { workflowService, type Activity, type AuditLog, type DefenseSchedule, type Department, type Feedback, type Page, type Submission, type Task, type Thesis, type ThesisMember, type Round, type WorkflowStep } from '@/services/api/workflowService'
+import { workflowService, type Activity, type AuditLog, type DefenseSchedule, type Department, type Feedback, type Page, type ReviewRecord, type Submission, type Task, type Thesis, type ThesisMember, type Round, type WorkflowStep } from '@/services/api/workflowService'
+import { loadLatestSubmission, loadProposalVersions, loadSignatures, passLabel } from './ProposalWorkspace'
+import { exportThesisDocument } from './documentExport'
 import { RegistrationOverview, isPendingGuidance, thesisStatusColor, thesisStatusLabel } from './RegistrationOverview'
 import type { User } from '@/features/auth/types'
 
@@ -142,7 +144,7 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
       {detail.processInstanceId && <>
       <Tabs items={[
         { key: 'submissions', label: `Lần nộp (${submissions.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Submission> rowKey="id" dataSource={submissions} columns={[{ title: 'Bước', dataIndex: 'step_name', render: (_, row) => row.step_name || 'Bước không còn trong quy trình' }, { title: 'Nội dung', dataIndex: 'content' }, { title: 'Người nộp', dataIndex: 'submitted_by' }, { title: 'Thời gian', dataIndex: 'submitted_at', render: dateText }]} /></div> },
-        { key: 'feedback', label: `Phản hồi (${feedbackItems.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Feedback> rowKey="id" dataSource={feedbackItems} columns={[{ title: 'Bước', dataIndex: 'step_name', render: (_, row) => row.step_name || 'Bước không còn trong quy trình' }, { title: 'Kết quả', dataIndex: 'approved', render: (v: boolean) => v ? 'Đạt' : 'Cần sửa' }, { title: 'Nhận xét', dataIndex: 'comment' }, { title: 'Người duyệt', dataIndex: 'reviewer' }, { title: 'Thời gian', dataIndex: 'reviewed_at', render: dateText }]} /></div> },
+        { key: 'feedback', label: `Phản hồi (${feedbackItems.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Feedback> rowKey="id" dataSource={feedbackItems} columns={[{ title: 'Bước', dataIndex: 'step_name', render: (_, row) => row.step_name || 'Bước không còn trong quy trình' }, { title: 'Kết quả', dataIndex: 'approved', render: (v: boolean, item) => v ? passLabel(item.step_key) : 'Cần sửa' }, { title: 'Nhận xét', dataIndex: 'comment', render: (v: string) => <RichTextView html={v} /> }, { title: 'Người duyệt', dataIndex: 'reviewer' }, { title: 'Thời gian', dataIndex: 'reviewed_at', render: dateText }]} /></div> },
         { key: 'tasks', label: `Tác vụ (${tasks.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<Task> rowKey="id" dataSource={tasks} columns={[{ title: 'Việc cần làm', dataIndex: 'name' }, { title: 'Người xử lý', dataIndex: 'assigneeName', render: (_, row) => row.assigneeName || 'Chưa có người nhận' }, { title: 'Hạn xử lý', dataIndex: 'dueDate', render: dateText }, { title: 'Ngày tạo', dataIndex: 'createTime', render: dateText }]} /></div> },
         { key: 'history', label: 'Lịch sử quy trình', children: <Timeline items={history.map(item => ({ children: <><strong>{item.activityName || item.activityId}</strong><div>{dateText(item.startTime)} → {dateText(item.endTime)}</div></> }))} /> },
         { key: 'defense', label: 'Lịch bảo vệ', children: defenseSchedule.length ? <Descriptions column={1} items={[{ key: 'at', label: 'Thời gian', children: dateText(defenseSchedule[0].defense_at) }, { key: 'room', label: 'Phòng', children: defenseSchedule[0].room }, { key: 'council', label: 'Hội đồng', children: defenseSchedule[0].council_name }, { key: 'notes', label: 'Ghi chú', children: defenseSchedule[0].notes || '—' }]} /> : <Alert type="info" showIcon title="Chưa công bố lịch bảo vệ" /> },
@@ -161,7 +163,67 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
   </>
 }
 
-export function TaskView({ currentUser }: { currentUser: User }) {
+const REVIEW_STEP_LABELS: Record<string, string> = { reviewProposal: 'Khoa kiểm tra đề cương', facultyFinalApproval: 'Khoa duyệt chính thức', advisorSignature: 'Giảng viên xác nhận đề cương' }
+
+/** Proposals Faculty has already reviewed: who reviewed, the result and the written comment. */
+function ReviewedProposals({ stepKeys }: { stepKeys: string[] }) {
+  const { message } = App.useApp()
+  const [rows, setRows] = useState<ReviewRecord[]>([])
+  const [loading, setLoading] = useState(false)
+  const [viewing, setViewing] = useState<ReviewRecord | null>(null)
+  const [reading, setReading] = useState<ReviewRecord | null>(null)
+  const [proposal, setProposal] = useState<Thesis | null>(null)
+  const [versions, setVersions] = useState<ProposalVersion[]>([])
+  const [signatures, setSignatures] = useState<ProposalSignature[]>([])
+  const [query, setQuery] = useState('')
+  const load = useCallback(async () => {
+    setLoading(true)
+    try { setRows(await workflowService.theses.reviews(stepKeys)) }
+    catch (err) { message.error(errorText(err)) }
+    finally { setLoading(false) }
+  }, [stepKeys, message])
+  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    setProposal(null); setVersions([]); setSignatures([])
+    if (!reading) return
+    let active = true
+    workflowService.theses.get(reading.thesis_id).then(async t => { const [latest, history, lecturerSigns] = await Promise.all([loadLatestSubmission(t), loadProposalVersions(t), loadSignatures(t.id)]); if (active) { setSignatures(lecturerSigns); setProposal({ ...t, description: latest.content, explanation: latest.explanation }); setVersions(history) } }).catch(err => message.error(errorText(err)))
+    return () => { active = false }
+  }, [reading, message])
+  const keyword = query.trim().toLowerCase()
+  const shown = keyword ? rows.filter(r => `${r.thesis_title} ${r.student_name} ${r.reviewer}`.toLowerCase().includes(keyword)) : rows
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 360 }}>
+    <Space>
+      <Input allowClear style={{ width: 320 }} placeholder="Tìm theo đề tài, sinh viên, người duyệt" value={query} onChange={e => setQuery(e.target.value)} />
+      <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>Làm mới</Button>
+    </Space>
+    <SimpleDataTable<ReviewRecord> rowKey="id" dataSource={shown} columns={[
+      { title: 'Đề tài', dataIndex: 'thesis_title' },
+      { title: 'Sinh viên', dataIndex: 'student_name' },
+      { title: 'Bước', dataIndex: 'step_key', render: (v: string) => REVIEW_STEP_LABELS[v] || v },
+      { title: 'Người duyệt', dataIndex: 'reviewer' },
+      { title: 'Kết quả', dataIndex: 'approved', render: (v: boolean, item) => <Tag color={v ? 'green' : 'red'}>{v ? passLabel(item.step_key) : 'Cần chỉnh sửa'}</Tag> },
+      { title: 'Thời gian duyệt', dataIndex: 'reviewed_at', render: dateText },
+      { title: '', key: 'actions', render: (_: unknown, item) => <Space><Button type="link" size="small" onClick={() => setViewing(item)}>Xem nhận xét</Button><Button type="link" size="small" onClick={() => setReading(item)}>Đọc đề cương</Button></Space> },
+    ]} />
+    <Modal open={!!viewing} title={`Nhận xét: ${viewing?.thesis_title || ''}`} width={720} onCancel={() => setViewing(null)} footer={<Button onClick={() => setViewing(null)}>Đóng</Button>} destroyOnHidden>
+      {viewing && <>
+        <Descriptions column={1} size="small" items={[
+          { key: 'student', label: 'Sinh viên', children: viewing.student_name },
+          { key: 'step', label: 'Bước', children: REVIEW_STEP_LABELS[viewing.step_key] || viewing.step_key },
+          { key: 'reviewer', label: 'Người duyệt', children: viewing.reviewer },
+          { key: 'result', label: 'Kết quả', children: <Tag color={viewing.approved ? 'green' : 'red'}>{viewing.approved ? passLabel(viewing.step_key) : 'Cần chỉnh sửa'}</Tag> },
+          { key: 'time', label: 'Thời gian', children: dateText(viewing.reviewed_at) },
+        ]} />
+        <div style={{ marginTop: 12, padding: '8px 12px', border: '1px solid #e5e5e5', borderRadius: 4, maxHeight: '50vh', overflow: 'auto' }}><RichTextView html={viewing.comment} /></div>
+        {viewing.signature && <div style={{ marginTop: 12 }}><div style={{ fontWeight: 600, marginBottom: 4 }}>Chữ ký xác nhận</div><img src={viewing.signature} alt={`Chữ ký của ${viewing.reviewer}`} style={{ maxWidth: 280, border: '1px solid #e5e5e5', borderRadius: 4, background: '#fff' }} /></div>}
+      </>}
+    </Modal>
+    <ProposalReader open={!!reading} onClose={() => setReading(null)} title={`Đề cương: ${reading?.thesis_title || ''}`} subtitle={reading ? `Sinh viên: ${reading.student_name}` : undefined} html={proposal?.description} explanation={proposal?.explanation} versions={versions} signatures={signatures} onExport={(kind, format, version) => exportThesisDocument(reading?.thesis_id ?? '', kind, format, version?.id)} />
+  </div>
+}
+
+export function TaskView({ currentUser, title = 'Tác vụ quy trình', stepKeys }: { currentUser: User; title?: string; stepKeys?: string[] }) {
   const can = usePermissions()
   const { message } = App.useApp()
   const userId = String(currentUser.id)
@@ -177,14 +239,30 @@ export function TaskView({ currentUser }: { currentUser: User }) {
   const [defenseAt, setDefenseAt] = useState<string>()
   const [defenseRoom, setDefenseRoom] = useState('')
   const [councilName, setCouncilName] = useState('')
+  const [proposal, setProposal] = useState<Thesis | null>(null)
+  const [versions, setVersions] = useState<ProposalVersion[]>([])
+  const [signatures, setSignatures] = useState<ProposalSignature[]>([])
+  const [reading, setReading] = useState(false)
+  const [signature, setSignature] = useState('')
+  useEffect(() => { setSignature('') }, [detail?.id])
+  useEffect(() => { if (decision !== true) setSignature('') }, [decision])
+  const reviewInReader = detail?.kind === 'REVIEW' && !!detail.thesisId
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  useEffect(() => {
+    setProposal(null); setVersions([]); setSignatures([])
+    const thesisId = detail?.thesisId
+    if (!thesisId) return
+    let active = true
+    workflowService.theses.get(thesisId).then(async t => { const [latest, history, lecturerSigns] = await Promise.all([loadLatestSubmission(t), loadProposalVersions(t), loadSignatures(t.id)]); if (active) { setSignatures(lecturerSigns); setProposal({ ...t, description: latest.content, explanation: latest.explanation }); setVersions(history) } }).catch(() => undefined)
+    return () => { active = false }
+  }, [detail?.thesisId])
   const load = useCallback(async () => {
     setLoading(true); setError('')
-    try { setItems(await workflowService.tasks.search({ assignee: applied.assignee || undefined, candidateGroup: applied.candidateGroup || undefined })) }
+    try { const tasks = await workflowService.tasks.search({ assignee: applied.assignee || undefined, candidateGroup: applied.candidateGroup || undefined }); setItems(stepKeys ? tasks.filter(t => stepKeys.includes(t.taskDefinitionKey)) : tasks) }
     catch (err) { setError(errorText(err)) }
     finally { setLoading(false) }
-  }, [applied, currentUser.permissions])
+  }, [applied, currentUser.permissions, stepKeys])
   useEffect(() => { void load() }, [load])
   const claim = async () => {
     if (!selected) return
@@ -195,17 +273,19 @@ export function TaskView({ currentUser }: { currentUser: User }) {
     if (!selected) return
     const decisionKey = selected.kind ? null : selected.taskDefinitionKey === 'facultyReviewProposal' ? 'proposalApproved' : selected.taskDefinitionKey === 'plagiarismCheck' ? 'plagiarismPassed' : null
     if ((decisionKey || selected.kind === 'REVIEW') && decision === undefined) { message.error('Vui lòng chọn kết quả đánh giá.'); return }
+    const needsSignature = selected.taskDefinitionKey === 'advisorSignature' && decision === true
+    if (needsSignature && !signature) { message.error('Vui lòng ký xác nhận trước khi hoàn thành.'); return }
     if (selected.kind === 'SUBMIT' && !feedback.trim()) { message.error('Vui lòng nhập nội dung nộp.'); return }
     const values: Record<string, unknown> = selected.taskDefinitionKey === 'scheduleDefense'
       ? { defenseAt, room: defenseRoom.trim(), councilName: councilName.trim(), notes: feedback.trim() }
-      : selected.kind === 'REVIEW' ? { approved: decision, comment: feedback.trim() } : selected.kind === 'SUBMIT' ? { content: feedback.trim() } : decisionKey ? { [decisionKey]: decision, feedback: feedback.trim() } : {}
+      : selected.kind === 'REVIEW' ? { approved: decision, comment: feedback.trim(), ...(needsSignature ? { signature } : {}) } : selected.kind === 'SUBMIT' ? { content: feedback.trim() } : decisionKey ? { [decisionKey]: decision, feedback: feedback.trim() } : {}
     try { await workflowService.tasks.complete(selected.id, values); message.success('Đã hoàn thành tác vụ'); setSelected(null); setDetail(null); await load() }
     catch (err) { message.error(errorText(err)) }
   }
-  return <><ManagementWorkspace title="Tác vụ quy trình" breadcrumb={['Đồ án tốt nghiệp', 'Tác vụ']} loading={loading} selectionLabel={selected?.name} filters={<><FilterField label="Người nhận" htmlFor="task-assignee"><Input id="task-assignee" value={assignee} onChange={e => setAssignee(e.target.value)} placeholder="Mã người dùng" /></FilterField><FilterField label="Nhóm xử lý" htmlFor="task-group"><Select id="task-group" value={group} onChange={setGroup} options={[{ value: '', label: 'Tất cả' }, { value: 'FACULTY_STAFF', label: 'Khoa' }, { value: 'COMMITTEE', label: 'Hội đồng' }]} /></FilterField></>} onSearch={() => setApplied({ assignee, candidateGroup: group })} onReset={() => { setAssignee(defaultFilter.assignee); setGroup(defaultFilter.candidateGroup); setApplied(defaultFilter) }} actions={[{ key: 'refresh', content: <Button icon={<ReloadOutlined />} onClick={() => void load()}>Làm mới</Button> }, { key: 'claim', content: <Button action="assign" disabled={!selected?.canClaim || !can(taskPermissions.update)} onClick={() => void claim()}>Nhận tác vụ</Button> }, { key: 'complete', content: <Button action="confirm" type="primary" disabled={!selected?.canComplete || !can(taskPermissions.update) || (selected.kind === 'REVIEW' && !can(taskPermissions.approve))} onClick={() => { setDecision(undefined); setFeedback(''); setDetail(selected) }}>Hoàn thành</Button> }]}>
+  return <><ManagementWorkspace title={title} breadcrumb={['Đồ án tốt nghiệp', title]} loading={loading} selectionLabel={selected?.name} filters={<><FilterField label="Người duyệt" htmlFor="task-assignee"><Input id="task-assignee" value={assignee} onChange={e => setAssignee(e.target.value)} placeholder="Mã người dùng" /></FilterField><FilterField label="Nhóm xử lý" htmlFor="task-group"><Select id="task-group" value={group} onChange={setGroup} options={[{ value: '', label: 'Tất cả' }, { value: 'FACULTY_STAFF', label: 'Khoa' }, { value: 'COMMITTEE', label: 'Hội đồng' }]} /></FilterField></>} onSearch={() => setApplied({ assignee, candidateGroup: group })} onReset={() => { setAssignee(defaultFilter.assignee); setGroup(defaultFilter.candidateGroup); setApplied(defaultFilter) }} actions={[{ key: 'refresh', content: <Button icon={<ReloadOutlined />} onClick={() => void load()}>Làm mới</Button> }, { key: 'claim', content: <Button action="assign" disabled={!selected?.canClaim || !can(taskPermissions.update)} onClick={() => void claim()}>Nhận tác vụ</Button> }, { key: 'complete', content: <Button action="confirm" type="primary" disabled={!selected?.canComplete || !can(taskPermissions.update) || (selected.kind === 'REVIEW' && !can(taskPermissions.approve))} onClick={() => { setDecision(undefined); setFeedback(''); setDetail(selected) }}>Hoàn thành</Button> }]}>
     {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 12 }} />}
-    <SimpleDataTable<Task> rowKey="id" dataSource={items} {...singleRowSelection<Task>({ selectedKey: selected?.id, label: item => `Chọn tác vụ ${item.name}`, onSelect: setSelected })} columns={[{ title: 'Việc cần làm', dataIndex: 'name', render: (value: string, item) => <Button action="view" type="link" onClick={async () => { try { const task = await workflowService.tasks.get(item.id); setSelected(task); setDetail(task) } catch (err) { message.error(errorText(err)) } }}>{value}</Button> }, { title: 'Đề tài', dataIndex: 'thesisTitle' }, { title: 'Sinh viên', dataIndex: 'studentName' }, { title: 'Người xử lý', dataIndex: 'assigneeName', render: (_, row) => row.assigneeName || 'Chưa có người nhận' }, { title: 'Hạn xử lý', dataIndex: 'dueDate', render: dateText }]} />
-  </ManagementWorkspace><Modal title={detail?.name || 'Tác vụ'} open={!!detail} onCancel={() => setDetail(null)} onOk={() => void complete()} okText="Hoàn thành" okButtonProps={{ disabled: !detail?.canComplete || !can(taskPermissions.update) || (detail.kind === 'REVIEW' && !can(taskPermissions.approve)) }}><Descriptions column={1} items={detail ? [{ key: 'thesis', label: 'Đề tài', children: detail.thesisTitle || '—' }, { key: 'student', label: 'Sinh viên', children: detail.studentName || '—' }, { key: 'step', label: 'Việc cần làm', children: detail.name }, { key: 'assignee', label: 'Người xử lý', children: detail.assigneeName || 'Chưa có người nhận' }, { key: 'due', label: 'Hạn xử lý', children: dateText(detail.dueDate) }] : []} />{detail?.taskDefinitionKey === 'scheduleDefense' && <><label htmlFor="defense-at">Thời gian bảo vệ</label><DatePicker id="defense-at" showTime style={{ width: '100%', marginBottom: 12 }} onChange={value => setDefenseAt(value?.toISOString())} /><label htmlFor="defense-room">Phòng</label><Input id="defense-room" value={defenseRoom} onChange={e => setDefenseRoom(e.target.value)} /><label htmlFor="defense-council">Tên Hội đồng</label><Input id="defense-council" value={councilName} onChange={e => setCouncilName(e.target.value)} /><label htmlFor="defense-notes">Ghi chú</label><Input.TextArea id="defense-notes" value={feedback} onChange={e => setFeedback(e.target.value)} /></>}{detail && (detail.kind === 'REVIEW' || ['facultyReviewProposal', 'plagiarismCheck'].includes(detail.taskDefinitionKey)) && <><label htmlFor="task-decision">Kết quả đánh giá</label><Select id="task-decision" style={{ display: 'block', margin: '8px 0 16px', width: '100%' }} value={decision} placeholder="Chọn kết quả" onChange={setDecision} options={[{ value: true, label: 'Đạt' }, { value: false, label: 'Cần chỉnh sửa' }]} /></>}{detail && (detail.kind === 'SUBMIT' || detail.kind === 'REVIEW' || ['facultyReviewProposal', 'plagiarismCheck'].includes(detail.taskDefinitionKey)) && <><label htmlFor="task-feedback">{detail.kind === 'SUBMIT' ? 'Nội dung / liên kết hồ sơ nộp' : 'Nhận xét'}</label><Input.TextArea id="task-feedback" rows={3} value={feedback} onChange={e => setFeedback(e.target.value)} /></>}</Modal></>
+    {(() => { const pending = <SimpleDataTable<Task> rowKey="id" dataSource={items} {...singleRowSelection<Task>({ selectedKey: selected?.id, label: item => `Chọn tác vụ ${item.name}`, onSelect: setSelected })} columns={[{ title: 'Đề tài', dataIndex: 'thesisTitle', render: (value?: string) => value || '—' }, { title: 'Sinh viên', dataIndex: 'studentName', render: (value?: string) => value || '—' }, { title: 'Việc cần làm', dataIndex: 'name', render: (value: string, item) => <Button action="view" type="link" onClick={async () => { try { const task = await workflowService.tasks.get(item.id); setSelected(task); setDetail(task) } catch (err) { message.error(errorText(err)) } }}>{value}</Button> }, { title: 'Người xử lý', dataIndex: 'assigneeName', render: (_: unknown, row: Task) => row.assigneeName ? `${row.assigneeName}${row.assignee === userId ? ' (Bạn)' : ''}` : 'Chưa có người nhận' }, { title: 'Trạng thái', key: 'status', render: () => <Tag color="gold">Chưa duyệt</Tag> }, { title: 'Hạn xử lý', dataIndex: 'dueDate', render: dateText }]} />; return stepKeys ? <Tabs defaultActiveKey="pending" destroyOnHidden items={[{ key: 'pending', label: `Chưa duyệt (${items.length})`, children: pending }, { key: 'done', label: 'Đã duyệt', children: <ReviewedProposals stepKeys={stepKeys} /> }]} /> : pending })()}
+  </ManagementWorkspace><Modal title={detail?.name || 'Tác vụ'} width={760} open={!!detail} onCancel={() => setDetail(null)} footer={reviewInReader ? <Space><Button onClick={() => setDetail(null)}>Đóng</Button>{detail?.canClaim && can(taskPermissions.update) && <Button onClick={() => void claim()}>Nhận tác vụ</Button>}<Button type="primary" disabled={!proposal} onClick={() => setReading(true)}>Đọc đề cương & đánh giá</Button></Space> : undefined} onOk={() => reviewInReader ? setReading(true) : void complete()} okText={reviewInReader ? 'Đọc đề cương & đánh giá' : 'Hoàn thành'} okButtonProps={{ disabled: reviewInReader ? !proposal : !detail?.canComplete || !can(taskPermissions.update) || (detail.kind === 'REVIEW' && !can(taskPermissions.approve)) }}><Descriptions column={1} items={detail ? [{ key: 'thesis', label: 'Đề tài', children: detail.thesisTitle || '—' }, { key: 'student', label: 'Sinh viên', children: detail.studentName || '—' }, { key: 'step', label: 'Việc cần làm', children: detail.name }, { key: 'assignee', label: 'Người xử lý', children: detail.assigneeName || 'Chưa có người nhận' }, { key: 'due', label: 'Hạn xử lý', children: dateText(detail.dueDate) }] : []} />{detail?.taskDefinitionKey === 'scheduleDefense' && <><label htmlFor="defense-at">Thời gian bảo vệ</label><DatePicker id="defense-at" showTime style={{ width: '100%', marginBottom: 12 }} onChange={value => setDefenseAt(value?.toISOString())} /><label htmlFor="defense-room">Phòng</label><Input id="defense-room" value={defenseRoom} onChange={e => setDefenseRoom(e.target.value)} /><label htmlFor="defense-council">Tên Hội đồng</label><Input id="defense-council" value={councilName} onChange={e => setCouncilName(e.target.value)} /><label htmlFor="defense-notes">Ghi chú</label><Input.TextArea id="defense-notes" value={feedback} onChange={e => setFeedback(e.target.value)} /></>}{proposal && !reviewInReader && <Button type="primary" ghost icon={<FileTextOutlined />} style={{ margin: '12px 0 16px' }} onClick={() => setReading(true)}>Đọc toàn bộ đề cương</Button>}{detail && !reviewInReader && (detail.kind === 'REVIEW' || ['facultyReviewProposal', 'plagiarismCheck'].includes(detail.taskDefinitionKey)) && <><label htmlFor="task-decision">Kết quả đánh giá</label><Select id="task-decision" style={{ display: 'block', margin: '8px 0 16px', width: '100%' }} value={decision} placeholder="Chọn kết quả" onChange={setDecision} options={[{ value: true, label: passLabel(detail?.taskDefinitionKey) }, { value: false, label: 'Cần chỉnh sửa' }]} /></>}{detail && !reviewInReader && detail.taskDefinitionKey !== 'scheduleDefense' && (detail.kind === 'SUBMIT' || detail.kind === 'REVIEW' || ['facultyReviewProposal', 'plagiarismCheck'].includes(detail.taskDefinitionKey)) && <><label htmlFor="task-feedback">{detail.kind === 'SUBMIT' ? 'Nội dung / liên kết hồ sơ nộp' : 'Nhận xét'}</label>{detail.kind === 'SUBMIT' ? <Input.TextArea id="task-feedback" rows={3} value={feedback} onChange={e => setFeedback(e.target.value)} /> : <RichTextEditor value={feedback} onChange={setFeedback} placeholder="Nhận xét theo từng ý, có thể dùng danh sách và bảng..." />}</>}</Modal><ProposalReader open={reading} onClose={() => setReading(false)} title={`Đề cương: ${detail?.thesisTitle || proposal?.title || ''}`} subtitle={detail ? `Sinh viên: ${detail.studentName || '—'} · Bước: ${detail.name}` : undefined} html={proposal?.description} explanation={proposal?.explanation} versions={versions} signatures={signatures} onExport={(kind, format, version) => exportThesisDocument(detail?.thesisId ?? '', kind, format, version?.id)} aside={detail && detail.kind === 'REVIEW' ? <><label htmlFor="reader-decision">Kết quả đánh giá</label><Select id="reader-decision" value={decision} placeholder="Chọn kết quả" onChange={setDecision} options={[{ value: true, label: passLabel(detail?.taskDefinitionKey) }, { value: false, label: 'Cần chỉnh sửa' }]} /><label>Nhận xét</label><RichTextEditor value={feedback} onChange={setFeedback} placeholder="Nhận xét theo từng ý, có thể dùng danh sách và bảng..." />{detail.taskDefinitionKey === 'advisorSignature' && decision === true && <><label>Chữ ký xác nhận của giảng viên <span style={{ color: '#ff4d4f' }}>*</span></label><SignaturePad value={signature} onChange={setSignature} /></>}<Button type="primary" disabled={!detail.canComplete || !can(taskPermissions.update) || !can(taskPermissions.approve)} onClick={() => { setReading(false); void complete() }}>Hoàn thành</Button>{detail.canClaim && can(taskPermissions.update) && <Button onClick={() => void claim()}>Nhận tác vụ để hoàn thành</Button>}{!detail.canClaim && !detail.canComplete && detail.assigneeName && <small style={{ color: '#8a94a6' }}>Tác vụ đã được {detail.assigneeName} nhận.</small>}</> : undefined} /></>
 }
 
 type DepartmentForm = { deptCode: string; deptName: string }

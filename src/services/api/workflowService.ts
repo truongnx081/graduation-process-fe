@@ -2,7 +2,7 @@ import { apiClient } from './apiClient'
 
 export interface Page<T> { content: T[]; page: number; size: number; totalElements: number; totalPages: number }
 export interface Person { id: string; fullName: string; username: string; userType: string }
-export interface Thesis { id: string; title: string; description: string; student?: Person; lecturer?: Person; phaseId: string; processInstanceId?: string; currentStatus?: string; currentStatusLabel?: string; createdDate?: string; guidanceApproved?: boolean; guidanceRespondedAt?: string; guidanceComment?: string }
+export interface Thesis { id: string; title: string; description: string; student?: Person; lecturer?: Person; phaseId: string; processInstanceId?: string; currentStatus?: string; currentStatusLabel?: string; createdDate?: string; guidanceApproved?: boolean; guidanceRespondedAt?: string; guidanceComment?: string; explanation?: string }
 export interface Task { canClaim: boolean; canComplete: boolean; id: string; name: string; taskDefinitionKey: string; assignee?: string; assigneeName?: string; thesisId?: string; thesisTitle?: string; studentName?: string; processInstanceId: string; createTime?: string; dueDate?: string; kind?: 'SUBMIT' | 'REVIEW' | 'TASK' }
 export interface Department { id: string; deptCode: string; deptName: string }
 export interface AuditLog { id: string; processInstanceId: string; actor?: Person; actionName: string; stepName: string; payload?: string; executionTime?: string }
@@ -15,8 +15,10 @@ export interface Round { id: string; code: string; name: string; active: boolean
 export interface RoundLecturer { id: string; round_id: string; lecturer_id: string; full_name: string; email: string; phone?: string; orientation?: string; active: boolean }
 export interface WorkflowTemplate { id: string; name: string; version: number; status: 'DRAFT' | 'PUBLISHED'; process_definition_id?: string; published_at?: string }
 export interface WorkflowStep { id?: string; step_key: string; label: string; sort_order: number; kind: 'SUBMIT' | 'REVIEW' | 'TASK'; assignee_role: 'STUDENT' | 'LECTURER' | 'FACULTY_STAFF' | 'COMMITTEE'; due_days?: number; next_key?: string; reject_key?: string }
-export interface Submission { id: string; step_key: string; step_name?: string; content: string; attachment_url?: string; submitted_at: string; submitted_by: string }
-export interface Feedback { id: string; step_key: string; step_name?: string; approved: boolean; comment: string; reviewed_at: string; reviewer: string }
+export interface Submission { id: string; step_key: string; step_name?: string; content: string; explanation?: string; signature?: string; attachment_url?: string; submitted_at: string; submitted_by: string }
+export interface ReviewRecord { id: string; step_key: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; thesis_id: string; thesis_title: string; student_name: string }
+export interface DocumentTemplate { code: string; name: string; file_name: string; is_default: boolean; updated_at?: string; updated_by?: string }
+export interface Feedback { id: string; step_key: string; step_name?: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string }
 export interface OverdueTask { id: string; title: string; student_name: string; lecturer_name: string; task_id: string; task_name: string; due_date: string }
 export interface StepWindow { id: string; round_id: string; step_key: string; opens_at: string; closes_at: string }
 export interface DefenseSchedule { defense_at: string; room: string; council_name: string; notes?: string; published_at: string }
@@ -72,6 +74,7 @@ export const workflowService = {
     tasks: async (id: string) => unwrap<Task[]>(await apiClient.get(`/theses/${id}/tasks`)),
     history: async (id: string) => unwrap<Activity[]>(await apiClient.get(`/theses/${id}/history`)),
     auditLogs: async (id: string, page = 1, size = 10) => unwrap<Page<AuditLog>>(await apiClient.get(`/theses/${id}/audit-logs`, { params: { page, size } })),
+    reviews: async (stepKeys: string[]) => unwrap<ReviewRecord[]>(await apiClient.get('/theses/reviews', { params: { stepKeys: stepKeys.join(',') } })),
     members: async (id: string) => unwrap<ThesisMember[]>(await apiClient.get(`/theses/${id}/members`)),
     addMember: async (id: string, userId: string) => unwrap<ThesisMember[]>(await apiClient.post(`/theses/${id}/members/${userId}`)),
     removeMember: async (id: string, userId: string) => unwrap<ThesisMember[]>(await apiClient.delete(`/theses/${id}/members/${userId}`)),
@@ -84,6 +87,17 @@ export const workflowService = {
     get: async (id: string) => unwrap<Task>(await apiClient.get(`/tasks/${id}`)),
     claim: async (id: string, userId: string) => unwrap<Task>(await apiClient.post(`/tasks/${id}/claim`, null, { params: { userId } })),
     complete: async (id: string, variables: Record<string, unknown>) => unwrap<Thesis>(await apiClient.post(`/tasks/${id}/complete`, { variables })),
+  },
+  documents: {
+    list: async () => unwrap<DocumentTemplate[]>(await apiClient.get('/document-templates')),
+    // the response interceptor already returns the body, which for a download is the file itself
+    download: async (code: string) => (await apiClient.get(`/document-templates/${code}/file`, { responseType: 'arraybuffer' })) as unknown as ArrayBuffer,
+    upload: async (code: string, file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return unwrap<{ code: string; fileName: string }>(await apiClient.put(`/document-templates/${code}/file`, form, { headers: { 'Content-Type': 'multipart/form-data' } }))
+    },
+    reset: async (code: string) => unwrap<{ code: string }>(await apiClient.post(`/document-templates/${code}/reset`)),
   },
   departments: {
     search: async (params: { keyword?: string; page?: number; size?: number; sortBy?: string; direction?: string }) => unwrap<Page<Department>>(await apiClient.get('/departments', { params })),

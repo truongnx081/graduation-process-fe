@@ -19,6 +19,9 @@ export * from './TableToolbar'
 export * from './AdminUI'
 
 export * from './ManagementWorkspace'
-
 export * from './Controls'
 export * from './UIProvider'
+export * from './RichTextEditor'
+export * from './RichTextEditor/ProposalReader'
+export * from './RichTextEditor/explanation'
+export * from './SignaturePad'
