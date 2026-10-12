@@ -10,7 +10,7 @@ const dateText = (value?: string) => value ? new Date(value).toLocaleString('vi-
 
 const TAGS: { tag: string; meaning: string; used: string }[] = [
   { tag: '{title}', meaning: 'Tên đề tài', used: 'Cả hai mẫu' },
-  { tag: '{title_en}', meaning: 'Tên đề tài tiếng Anh (để trống nếu chưa có)', used: 'Cả hai mẫu' },
+  { tag: '{title_en}', meaning: 'Tên đề tài tiếng Anh (sinh viên nhập khi đăng ký hoặc nộp lại đề cương; để trống nếu chưa có)', used: 'Cả hai mẫu' },
   { tag: '{supervisor}', meaning: 'Họ tên giảng viên hướng dẫn', used: 'Cả hai mẫu' },
   { tag: '{major}', meaning: 'Ngành đào tạo', used: 'Giải trình' },
   { tag: '{round_name}', meaning: 'Tên đợt đồ án', used: 'Cả hai mẫu' },
@@ -24,6 +24,7 @@ const TAGS: { tag: string; meaning: string; used: string }[] = [
   { tag: '{#rows}{no} {request} {revised} {reason}{/rows}', meaning: 'Các dòng giải trình. Đặt {#rows} ở ô đầu và {/rows} ở ô cuối của một dòng bảng', used: 'Giải trình' },
   { tag: '{%sign_lecturer}', meaning: 'Hình chữ ký giảng viên hướng dẫn', used: 'Cả hai mẫu' },
   { tag: '{%sign_student}', meaning: 'Hình chữ ký sinh viên đã ký', used: 'Đề cương' },
+  { tag: '{#signers}{%sign}{name}{/signers}', meaning: 'Lặp theo từng sinh viên đã ký (1 hoặc 2 người): hình chữ ký và họ tên', used: 'Đề cương' },
   { tag: '{%sign_student1} / {%sign_student2}', meaning: 'Hình chữ ký đặt theo sinh viên thứ nhất / thứ hai', used: 'Giải trình' },
   { tag: '{#student2}...{/student2}', meaning: 'Chỉ hiện đoạn đó khi có sinh viên thứ hai (cũng dùng được với {#title_en}, {#major})', used: 'Giải trình' },
 ]
@@ -68,7 +69,7 @@ export function DocumentTemplatesView() {
   }
 
   return <ManagementWorkspace title="Mẫu văn bản" scrollBody loading={loading}
-    description="Mẫu Word dùng để xuất Đề cương và Giải trình chỉnh sửa ra PDF/Word. Tải mẫu về, chỉnh trong Word rồi tải lên lại; dữ liệu của đề tài được điền vào các thẻ {…}."
+    description="Mẫu Word dùng để xuất Đề cương và Giải trình chỉnh sửa ra PDF/Word. Giải trình có hai mẫu: 1 sinh viên và 2 sinh viên, hệ thống tự chọn theo số thành viên của đề tài. Tải mẫu về, chỉnh trong Word rồi tải lên lại; dữ liệu của đề tài được điền vào các thẻ {…}."
     actions={[{ key: 'refresh', content: <Button icon={<ReloadOutlined />} onClick={() => void load()}>Làm mới</Button> }]}>
     <SimpleDataTable<DocumentTemplate> rowKey="code" dataSource={items} columns={[
       { title: 'Mẫu', dataIndex: 'name' },

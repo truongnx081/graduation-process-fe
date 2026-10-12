@@ -19,7 +19,7 @@ const errorText = (error: unknown) => friendlyError(error, 'Không thực hiện
 const dateText = (value?: string) => value ? new Date(value).toLocaleString('vi-VN') : '—'
 const emptyPage = <T,>(): Page<T> => ({ content: [], page: 1, size: 10, totalElements: 0, totalPages: 0 })
 
-type ThesisForm = { title: string; description: string; lecturerId: string }
+type ThesisForm = { title: string; titleEn?: string; description: string; lecturerId: string }
 
 export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = false }: { currentUser: User; title?: string; pendingOnly?: boolean }) {
   const { message } = App.useApp()
@@ -92,14 +92,14 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
   }
   const openEditor = (item: Thesis | null) => {
     setEditing(item)
-    form.setFieldsValue(item ? { title: item.title, description: item.description, lecturerId: item.lecturer?.id || '' } : { title: '', description: '', lecturerId: '' })
+    form.setFieldsValue(item ? { title: item.title, titleEn: item.titleEn || '', description: item.description, lecturerId: item.lecturer?.id || '' } : { title: '', description: '', lecturerId: '' })
     setEditorOpen(true)
   }
   const save = async (values: ThesisForm) => {
     setSaving(true)
     try {
       if (!editing) return
-      const result = await workflowService.theses.update(editing.id, { title: values.title, description: values.description, lecturerId: values.lecturerId })
+      const result = await workflowService.theses.update(editing.id, { title: values.title, titleEn: values.titleEn ?? '', description: values.description, lecturerId: values.lecturerId })
       setEditorOpen(false); message.success(editing ? 'Đã cập nhật đề tài' : 'Đã tạo đề tài')
       await load(); await loadDetail(result.id)
     } catch (err) { message.error(errorText(err)) }
@@ -154,7 +154,8 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
     </ManagementWorkspace>}
     <FormModal saveDisabled={!can(thesisPermissions.update)} open={editorOpen} formId={formId} title={editing ? 'Chỉnh sửa đề tài' : 'Tạo đề tài'} saving={saving} onCancel={() => setEditorOpen(false)}>
       <Form id={formId} form={form} layout="vertical" onFinish={save}>
-        <Form.Item name="title" label="Tên đề tài" rules={[{ required: true, whitespace: true }]}><Input maxLength={255} /></Form.Item>
+        <Form.Item name="title" label="Tên đề tài (tiếng Việt)" rules={[{ required: true, whitespace: true }]}><Input maxLength={255} /></Form.Item>
+        <Form.Item name="titleEn" label="Tên đề tài (tiếng Anh)"><Input maxLength={255} /></Form.Item>
         <Form.Item name="description" label="Mô tả"><Input.TextArea rows={4} /></Form.Item>
         <Form.Item name="lecturerId" label="Giảng viên hướng dẫn"><Select showSearch optionFilterProp="label" options={lecturerOptions.map(item => ({ value: item.id, label: `${item.full_name} — ${item.email}` }))} /></Form.Item>
         <Form.Item label="Đợt ĐATN"><Input value={rounds.find(item => item.id === editing?.phaseId)?.name || '—'} disabled /></Form.Item>

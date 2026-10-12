@@ -19,7 +19,7 @@ function prepare(source?: string): { html: string; words: number } {
 
 /** One submitted version of the proposal, oldest first in the list given to the reader. */
 export interface ProposalSignature { label: string; image: string }
-export interface ProposalVersion { id: string; content: string; explanation?: string; signature?: string; submittedAt?: string; stepKey?: string }
+export interface ProposalVersion { id: string; content: string; explanation?: string; signature?: string; signature2?: string; submittedAt?: string; stepKey?: string }
 
 const versionDate = (value?: string) => value ? new Date(value).toLocaleString('vi-VN') : ''
 
@@ -61,9 +61,13 @@ export function ProposalReader({ open, onClose, title, subtitle, html, explanati
   const current = list?.[currentIndex]
   const previous = list && currentIndex > 0 ? list[currentIndex - 1] : undefined
   const sourceHtml = current ? current.content : html
-  const sourceExplanation = current ? current.explanation : explanation
+  // The explanation belongs to a revision; the final signed copy carries none, so show the latest one given up to this version.
+  const sourceExplanation = current
+    ? (list ?? []).slice(0, currentIndex + 1).reverse().find(v => v.explanation)?.explanation
+    : explanation
   const { html: plain, words } = useMemo(() => prepare(sourceHtml), [sourceHtml])
   const content = useMemo(() => compare && previous ? diffHtml(prepare(previous.content).html, plain) : plain, [compare, previous, plain])
+  // The proposal carries the registering student's signature only; the second student's one belongs to the explanation sheet.
   const allSignatures = useMemo(() => [...(signatures ?? []), ...(current?.signature ? [{ label: 'Sinh viên', image: current.signature }] : [])], [signatures, current?.signature])
   const explainRows = useMemo(() => parseExplanation(sourceExplanation)?.filter(r => r.request || r.revised || r.reason), [sourceExplanation])
   const explainedHtml = useMemo(() => explainRows ? '' : prepare(explanationToHtml(sourceExplanation)).html, [explainRows, sourceExplanation])

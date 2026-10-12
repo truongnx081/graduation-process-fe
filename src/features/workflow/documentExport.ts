@@ -10,7 +10,8 @@ import { docxBlobToPdf } from './docxToPdf'
 export type DocumentKind = 'proposal' | 'explanation'
 export type DocumentFormat = 'pdf' | 'docx'
 
-export const TEMPLATE_CODE: Record<DocumentKind, string> = { proposal: 'DECUONG', explanation: 'GIAITRINH' }
+/** The explanation has one template per group size, so a single student's sheet is not left lopsided. */
+export const templateCode = (kind: DocumentKind, studentCount: number) => kind === 'proposal' ? 'DECUONG' : studentCount >= 2 ? 'GIAITRINH_2' : 'GIAITRINH_1'
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 const PROPOSAL_STEPS = ['submitProposal', 'reviseProposal', 'submitSignedProposal']
 /** Used when the student's department is unknown; the admin can also write the text straight into the template. */
@@ -32,7 +33,7 @@ const plainText = (html: string) => new DOMParser().parseFromString(DOMPurify.sa
 export interface ExportData { [key: string]: unknown }
 
 /** Everything the templates can use. Keys are the tags available to the admin who edits the Word templates. */
-async function collect(thesisId: string, kind: DocumentKind, versionId?: string): Promise<{ data: ExportData; baseName: string }> {
+async function collect(thesisId: string, kind: DocumentKind, versionId?: string): Promise<{ data: ExportData; baseName: string; studentCount: number }> {
   const thesis: Thesis = await workflowService.theses.get(thesisId)
   const [members, submissions, feedback, rounds] = await Promise.all([
     workflowService.theses.members(thesisId).catch(() => []),
@@ -57,14 +58,15 @@ async function collect(thesisId: string, kind: DocumentKind, versionId?: string)
 
   const signedVersion = [...versions].reverse().find(v => v.signature)
   const lecturerSignature = [...feedback].reverse().find(f => f.step_key === 'advisorSignature' && f.approved && f.signature)?.signature
-  const signer = signedVersion ? ordered.findIndex(p => p.fullName === signedVersion.submitted_by) : -1
-  const signerIndex = signer >= 0 ? signer : 0
+  // The student who registered the thesis signs (first in the list); signature2 only exists on copies signed by both.
+  const signerIndex = 0
+  const signatureOf = (index: number) => (index === 0 ? signedVersion?.signature : signedVersion?.signature2) ?? BLANK_PNG
   const sheetDate = dateParts((signedVersion ?? picked)?.submitted_at)
   const round = rounds.find(r => r.id === thesis.phaseId)
 
   const data: ExportData = {
     title: thesis.title,
-    title_en: '',
+    title_en: thesis.titleEn ?? '',
     supervisor: thesis.lecturer?.fullName ?? '',
     major: DEFAULT_MAJOR,
     round_name: round?.name ?? '',
@@ -78,16 +80,17 @@ async function collect(thesisId: string, kind: DocumentKind, versionId?: string)
     student2_name: students[1]?.name ?? '',
     student_name: students[signerIndex]?.name ?? '',
     sign_lecturer: lecturerSignature ?? BLANK_PNG,
+    signers: students.slice(0, 1).map((st, i) => ({ name: st.name, sign: signatureOf(i) })),
     sign_student: signedVersion?.signature ?? BLANK_PNG,
-    sign_student1: signedVersion?.signature && signerIndex === 0 ? signedVersion.signature : BLANK_PNG,
-    sign_student2: signedVersion?.signature && signerIndex === 1 ? signedVersion.signature : BLANK_PNG,
+    sign_student1: signatureOf(0),
+    sign_student2: signatureOf(1),
     content: htmlToWordXml(DOMPurify.sanitize(/<\/?(p|ul|ol|li|table|h\d|strong|em|br)\b/i.test(content) ? content : `<p>${content.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`)),
     rows: rows
       ? rows.map((r, i) => ({ no: i + 1, request: r.request, revised: r.revised, reason: r.reason || 'Không có' }))
       : withExplanation?.explanation ? [{ no: 1, request: '', revised: plainText(withExplanation.explanation), reason: 'Không có' }] : [],
   }
   const codes = students.map(s => s.code).filter(Boolean).join('_')
-  return { data, baseName: `${kind === 'proposal' ? 'DECUONG' : 'GIAITRINH'}${codes ? `_${codes}` : ''}` }
+  return { data, baseName: `${kind === 'proposal' ? 'DECUONG' : 'GIAITRINH'}${codes ? `_${codes}` : ''}`, studentCount: students.length }
 }
 
 function pngSize(bytes: Uint8Array): [number, number] {
@@ -134,10 +137,24 @@ function download(blob: Blob, fileName: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
+/** PDF from the server when it can, otherwise rendered in the browser (flat image pages) so the button never dead-ends. */
+async function exportPdf(docx: Blob, fileName: string) {
+  try {
+    const pdf = await workflowService.documents.toPdf(docx)
+    // the server answers with a JSON error body when it fails, which would still arrive as bytes: check the PDF header
+    if (new TextDecoder().decode(pdf.slice(0, 5)) !== '%PDF-') throw new Error('Phản hồi không phải PDF')
+    download(new Blob([pdf], { type: 'application/pdf' }), fileName)
+  } catch (error) {
+    console.warn('Server PDF conversion failed, rendering in the browser instead', error)
+    await docxBlobToPdf(docx, fileName)
+  }
+}
+
 /** Builds the document for a thesis from the stored data and the admin-editable template. */
 export async function exportThesisDocument(thesisId: string, kind: DocumentKind, format: DocumentFormat, versionId?: string): Promise<void> {
-  const [{ data, baseName }, template] = await Promise.all([collect(thesisId, kind, versionId), workflowService.documents.download(TEMPLATE_CODE[kind])])
+  const { data, baseName, studentCount } = await collect(thesisId, kind, versionId)
+  const template = await workflowService.documents.download(templateCode(kind, studentCount))
   const filled = fillTemplate(template, data)
   if (format === 'docx') download(filled, `${baseName}.docx`)
-  else await docxBlobToPdf(filled, `${baseName}.pdf`)
+  else await exportPdf(filled, `${baseName}.pdf`)
 }

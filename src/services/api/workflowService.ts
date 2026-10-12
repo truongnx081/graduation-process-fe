@@ -2,11 +2,13 @@ import { apiClient } from './apiClient'
 
 export interface Page<T> { content: T[]; page: number; size: number; totalElements: number; totalPages: number }
 export interface Person { id: string; fullName: string; username: string; userType: string }
-export interface Thesis { id: string; title: string; description: string; student?: Person; lecturer?: Person; phaseId: string; processInstanceId?: string; currentStatus?: string; currentStatusLabel?: string; createdDate?: string; guidanceApproved?: boolean; guidanceRespondedAt?: string; guidanceComment?: string; explanation?: string }
+export interface Thesis { id: string; title: string; titleEn?: string; description: string; student?: Person; lecturer?: Person; phaseId: string; processInstanceId?: string; currentStatus?: string; currentStatusLabel?: string; createdDate?: string; guidanceApproved?: boolean; guidanceRespondedAt?: string; guidanceComment?: string; explanation?: string }
 export interface Task { canClaim: boolean; canComplete: boolean; id: string; name: string; taskDefinitionKey: string; assignee?: string; assigneeName?: string; thesisId?: string; thesisTitle?: string; studentName?: string; processInstanceId: string; createTime?: string; dueDate?: string; kind?: 'SUBMIT' | 'REVIEW' | 'TASK' }
 export interface Department { id: string; deptCode: string; deptName: string }
 export interface AuditLog { id: string; processInstanceId: string; actor?: Person; actionName: string; stepName: string; payload?: string; executionTime?: string }
 export interface Activity { activityId: string; activityName?: string; activityType: string; assignee?: string; startTime?: string; endTime?: string }
+/** A student of the group and whether they have signed the approved proposal; the image only comes back for the caller's own row. */
+export interface ProposalSigner { userId: string; fullName: string; signed: boolean; signature?: string | null }
 export interface ThesisMember { userId: string; thesisId: string; user?: Person }
 export interface SearchParams { keyword?: string; studentId?: string; lecturerId?: string; status?: string; phaseId?: string; page?: number; size?: number; sortBy?: string; direction?: string }
 export interface AcademicYear { id: string; code: string; start_year: number; end_year: number }
@@ -15,7 +17,7 @@ export interface Round { id: string; code: string; name: string; active: boolean
 export interface RoundLecturer { id: string; round_id: string; lecturer_id: string; full_name: string; email: string; phone?: string; orientation?: string; active: boolean }
 export interface WorkflowTemplate { id: string; name: string; version: number; status: 'DRAFT' | 'PUBLISHED'; process_definition_id?: string; published_at?: string }
 export interface WorkflowStep { id?: string; step_key: string; label: string; sort_order: number; kind: 'SUBMIT' | 'REVIEW' | 'TASK'; assignee_role: 'STUDENT' | 'LECTURER' | 'FACULTY_STAFF' | 'COMMITTEE'; due_days?: number; next_key?: string; reject_key?: string }
-export interface Submission { id: string; step_key: string; step_name?: string; content: string; explanation?: string; signature?: string; attachment_url?: string; submitted_at: string; submitted_by: string }
+export interface Submission { id: string; step_key: string; step_name?: string; content: string; explanation?: string; signature?: string; signature2?: string; attachment_url?: string; submitted_at: string; submitted_by: string }
 export interface ReviewRecord { id: string; step_key: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; thesis_id: string; thesis_title: string; student_name: string }
 export interface DocumentTemplate { code: string; name: string; file_name: string; is_default: boolean; updated_at?: string; updated_by?: string }
 export interface Feedback { id: string; step_key: string; step_name?: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string }
@@ -65,16 +67,18 @@ export const workflowService = {
   theses: {
     search: async (params: SearchParams) => unwrap<Page<Thesis>>(await apiClient.get('/theses', { params })),
     get: async (id: string) => unwrap<Thesis>(await apiClient.get(`/theses/${id}`)),
-    create: async (payload: { title: string; studentId: string; lecturerId: string; phaseId: string; proposalContent: string; partnerStudentId?: string }) => unwrap<Thesis>(await apiClient.post('/theses', payload)),
+    create: async (payload: { title: string; titleEn?: string; studentId: string; lecturerId: string; phaseId: string; proposalContent: string; partnerStudentId?: string }) => unwrap<Thesis>(await apiClient.post('/theses', payload)),
     confirmGuidance: async (id: string, approved: boolean, comment?: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/guidance-confirmation`, { approved, comment })),
     retryRegistration: async (id: string, title: string, lecturerId: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/registration-retry`, { title, lecturerId })),
     submitProposal: async (id: string, content: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/proposal`, { content })),
-    update: async (id: string, payload: { title?: string; description?: string; lecturerId?: string; phaseId?: string }) => unwrap<Thesis>(await apiClient.put(`/theses/${id}`, payload)),
+    update: async (id: string, payload: { title?: string; titleEn?: string; description?: string; lecturerId?: string; phaseId?: string }) => unwrap<Thesis>(await apiClient.put(`/theses/${id}`, payload)),
     remove: async (id: string) => { await apiClient.delete(`/theses/${id}`) },
     tasks: async (id: string) => unwrap<Task[]>(await apiClient.get(`/theses/${id}/tasks`)),
     history: async (id: string) => unwrap<Activity[]>(await apiClient.get(`/theses/${id}/history`)),
     auditLogs: async (id: string, page = 1, size = 10) => unwrap<Page<AuditLog>>(await apiClient.get(`/theses/${id}/audit-logs`, { params: { page, size } })),
     reviews: async (stepKeys: string[]) => unwrap<ReviewRecord[]>(await apiClient.get('/theses/reviews', { params: { stepKeys: stepKeys.join(',') } })),
+    proposalSignatures: async (id: string) => unwrap<ProposalSigner[]>(await apiClient.get(`/theses/${id}/proposal-signatures`)),
+    signProposal: async (id: string, signature: string) => unwrap<ProposalSigner[]>(await apiClient.post(`/theses/${id}/proposal-signature`, { signature })),
     members: async (id: string) => unwrap<ThesisMember[]>(await apiClient.get(`/theses/${id}/members`)),
     addMember: async (id: string, userId: string) => unwrap<ThesisMember[]>(await apiClient.post(`/theses/${id}/members/${userId}`)),
     removeMember: async (id: string, userId: string) => unwrap<ThesisMember[]>(await apiClient.delete(`/theses/${id}/members/${userId}`)),
@@ -97,6 +101,12 @@ export const workflowService = {
       form.append('file', file)
       return unwrap<{ code: string; fileName: string }>(await apiClient.put(`/document-templates/${code}/file`, form, { headers: { 'Content-Type': 'multipart/form-data' } }))
     },
+    /** Converts a filled Word file to PDF on the server (docx4j), keeping selectable text and the Word layout. */
+    toPdf: async (docx: Blob) => (await apiClient.post('/reports/convert', await docx.arrayBuffer(), {
+      responseType: 'arraybuffer',
+      headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+      timeout: 120_000,
+    })) as unknown as ArrayBuffer,
     reset: async (code: string) => unwrap<{ code: string }>(await apiClient.post(`/document-templates/${code}/reset`)),
   },
   departments: {

@@ -175,6 +175,7 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
   const [registeredThesis, setRegisteredThesis] = useState<import('@/services/api/workflowService').Thesis>()
   const [members, setMembers] = useState<import('@/services/api/workflowService').ThesisMember[]>([])
   const [decisions, setDecisions] = useState<import('@/services/api/workflowService').Feedback[]>([])
+  const [lastFeedback, setLastFeedback] = useState<import('@/services/api/workflowService').Feedback>()
   const [form] = Form.useForm()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -219,7 +220,7 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
         setRounds(openRounds)
         if (!openRounds.some(r => r.id === roundId)) {
           setRoundId(openRounds[0]?.id)
-          setRegisteredThesis(undefined); setMembers([]); setDecisions([]); form.resetFields()
+          setRegisteredThesis(undefined); setMembers([]); setDecisions([]); setLastFeedback(undefined); form.resetFields()
           return
         }
         const thesis = result.content[0]
@@ -230,8 +231,8 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
         })
         if (thesis) {
           const [group, feedback] = await Promise.all([workflowService.theses.members(thesis.id), workflowService.theses.feedback(thesis.id)])
-          if (active) { setMembers(group); setDecisions(feedback.filter(d => d.step_key === 'confirmGuidance')) }
-        } else { setMembers([]); setDecisions([]) }
+          if (active) { setMembers(group); setDecisions(feedback.filter(d => d.step_key === 'confirmGuidance')); setLastFeedback(feedback[feedback.length - 1]) }
+        } else { setMembers([]); setDecisions([]); setLastFeedback(undefined) }
         if (active) setError('')
       } catch (e) { if (active) setError(err(e)) }
       finally { if (active && showLoading) setLoading(false) }
@@ -251,7 +252,7 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
   const canSubmit = (canRetry || registrationOpen) && can(canRetry ? taskPermissions.update : thesisPermissions.create)
   const [step, setStep] = useState<0 | 1>(0)
   const [proposalForm] = Form.useForm<{ proposalContent: string }>()
-  const submit = async (values: { title: string; lecturerId: string; partnerStudentId?: string }, proposalContent = '') => {
+  const submit = async (values: { title: string; titleEn?: string; lecturerId: string; partnerStudentId?: string }, proposalContent = '') => {
     if (!roundId) return
     setSaving(true)
     try {
@@ -260,13 +261,13 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
       setRegisteredThesis(thesis); message.success(canRetry ? 'Đã gửi đăng ký ĐATN đến giảng viên' : 'Đã nộp đề cương, chờ Khoa kiểm tra'); form.resetFields(); proposalForm.resetFields(); setStep(0); setRefreshKey(k => k + 1)
     } catch (e) { message.error(err(e)) } finally { setSaving(false) }
   }
-  const nextStep = (values: { title: string; lecturerId: string; partnerStudentId?: string }) => { if (canRetry) void submit(values); else setStep(1) }
+  const nextStep = (values: { title: string; titleEn?: string; lecturerId: string; partnerStudentId?: string }) => { if (canRetry) void submit(values); else setStep(1) }
   return <ManagementWorkspace title="Nộp đề cương đồ án" loading={loading} scrollBody>
     {error && <ErrorState message={error} />}
     {!round && !loading && <Alert type="info" showIcon title="Hiện chưa có đợt ĐATN đang mở" description="Bạn có thể đăng ký khi admin mở đợt. Hồ sơ đã đăng ký trước đây được lưu tại Hồ sơ đồ án của tôi." />}
     {rounds.length > 1 && <Form layout="vertical" style={{ maxWidth: 400 }}><Form.Item label="Đợt ĐATN"><Select value={roundId} options={rounds.map(r => ({ value: r.id, label: roundOptionLabel(r) }))} onChange={id => { setRoundId(id); setRegisteredThesis(undefined); setLecturers([]); setCandidates([]); form.resetFields(); proposalForm.resetFields(); setStep(0) }} /></Form.Item></Form>}
     {round && <Alert showIcon type={round.active ? 'info' : 'warning'} title={round.active ? 'Đợt ĐATN đang mở' : 'Đợt ĐATN đã đóng'} description={round.active ? `Thời gian đăng ký: ${date(round.registration_opens_at)} – ${date(round.registration_closes_at)}. ${registrationOpen ? 'Đang tiếp nhận đăng ký.' : 'Hiện ngoài thời gian tiếp nhận đăng ký.'}` : 'Ngừng tiếp nhận đăng ký mới. Bạn vẫn xem được hồ sơ và theo dõi xử lý đăng ký đã gửi.'} />}
-    {registeredThesis && <RegistrationOverview thesis={registeredThesis} roundName={round?.name} roundActive={round?.active} members={members} decisions={decisions} steps={workflowSteps} />}
+    {registeredThesis && <RegistrationOverview thesis={registeredThesis} roundName={round?.name} roundActive={round?.active} members={members} decisions={decisions} lastFeedback={lastFeedback} steps={workflowSteps} proposalPanelBelow />}
     {registeredThesis && registeredThesis.processInstanceId && <ProposalWorkspace thesis={registeredThesis} userId={String(currentUser.id)} onChanged={() => setRefreshKey(k => k + 1)} />}
     {round && (!registeredThesis || canRetry) && <Card title={canRetry ? 'Gửi lại đăng ký' : 'Thông tin đăng ký'}>
       {round && <Alert type={registrationOpen ? 'info' : 'warning'} showIcon title={registrationOpen ? `Đang mở đăng ký đến ${date(round.registration_closes_at)}` : `Mốc đăng ký: ${date(round.registration_opens_at)} – ${date(round.registration_closes_at)}`} style={{ marginBottom: 16 }} />}
@@ -275,11 +276,12 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
       <Form form={form} layout="vertical" onFinish={nextStep} style={{ maxWidth: 700, display: step === 0 ? undefined : 'none' }}>
         <Form.Item name="lecturerId" label="Giảng viên hướng dẫn" rules={[{ required: true }]}><Select disabled={!canSubmit} options={lecturers.filter(l => l.active).map(l => ({ value: l.lecturer_id, label: `${l.full_name} — ${l.orientation || 'Chưa có định hướng'}` }))} /></Form.Item>
         {!canRetry && <Form.Item name="partnerStudentId" label="Sinh viên cùng nhóm (không bắt buộc)"><Select allowClear showSearch optionFilterProp="label" disabled={!registrationOpen} placeholder="Chọn thêm tối đa 1 sinh viên" options={candidates.map(c => ({ value: c.id, label: `${c.full_name} (${c.username})` }))} /></Form.Item>}
-        <Form.Item name="title" label="Tên đề tài" rules={[{ required: true, whitespace: true }]}><Input disabled={!canSubmit} maxLength={255} /></Form.Item>
+        <Form.Item name="title" label="Tên đề tài (tiếng Việt)" rules={[{ required: true, whitespace: true }]}><Input disabled={!canSubmit} maxLength={255} /></Form.Item>
+        {!canRetry && <Form.Item name="titleEn" label="Tên đề tài (tiếng Anh)" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tên đề tài tiếng Anh' }]}><Input disabled={!canSubmit} maxLength={255} /></Form.Item>}
         <Button action="send" type="primary" htmlType="submit" disabled={!canSubmit} loading={saving}>{canRetry ? 'Xác nhận đăng ký ĐATN' : 'Tiếp tục'}</Button>
       </Form>
       {!canRetry && step === 1 && <Form form={proposalForm} layout="vertical" onFinish={v => submit(form.getFieldsValue(), v.proposalContent)} style={{ maxWidth: 700 }}>
-        <Alert type="info" showIcon style={{ marginBottom: 16 }} title={`Đề tài: ${form.getFieldValue('title') ?? ''}`} />
+        <Alert type="info" showIcon style={{ marginBottom: 16 }} title={`Đề tài: ${form.getFieldValue('title') ?? ''}`} description={form.getFieldValue('titleEn') ? `Tiếng Anh: ${form.getFieldValue('titleEn')}` : undefined} />
         <Form.Item name="proposalContent" label="Nội dung đề cương" rules={[{ required: true, message: 'Vui lòng nhập nội dung đề cương' }]}><RichTextEditor disabled={!canSubmit} placeholder="Mô tả mục tiêu, phạm vi, công nghệ, kế hoạch thực hiện... Có thể dùng danh sách và bảng." /></Form.Item>
         <Space><Button onClick={() => setStep(0)}>Quay lại</Button><Button action="send" type="primary" htmlType="submit" disabled={!canSubmit} loading={saving}>Nộp đề cương</Button></Space>
       </Form>}

@@ -5,7 +5,7 @@ import { cleanExplanation, emptyExplanationRow, parseExplanation, ProposalReader
 import { ExplanationForm } from './ExplanationForm'
 import { exportThesisDocument } from './documentExport'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
-import { workflowService, type Feedback, type Task, type Thesis } from '@/services/api/workflowService'
+import { workflowService, type Feedback, type ProposalSigner, type Task, type Thesis } from '@/services/api/workflowService'
 
 const PROPOSAL_SUBMIT_STEPS = ['submitProposal', 'reviseProposal', 'submitSignedProposal']
 const PROPOSAL_REVIEW_STEPS = ['reviewProposal', 'facultyFinalApproval', 'advisorSignature']
@@ -43,7 +43,7 @@ export async function loadProposalVersions(thesis: Pick<Thesis, 'id' | 'descript
   try {
     const submissions = await workflowService.theses.submissions(thesis.id)
     const versions = submissions.filter(s => PROPOSAL_SUBMIT_STEPS.includes(s.step_key) && s.content?.trim())
-      .map(s => ({ id: s.id, content: s.content, explanation: s.explanation || undefined, submittedAt: s.submitted_at, stepKey: s.step_key, signature: s.signature || undefined }))
+      .map(s => ({ id: s.id, content: s.content, explanation: s.explanation || undefined, submittedAt: s.submitted_at, stepKey: s.step_key, signature: s.signature || undefined, signature2: s.signature2 || undefined }))
     return versions.length > 0 ? versions : [{ id: 'description', content: thesis.description }]
   } catch { return [{ id: 'description', content: thesis.description }] }
 }
@@ -71,19 +71,25 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
   const [submittedAt, setSubmittedAt] = useState<string>()
   const [versions, setVersions] = useState<ProposalVersion[]>([])
   const [studentSignature, setStudentSignature] = useState('')
+  /** Who still has to sign the approved proposal (from their own account), the thesis owner first. */
+  const [signers, setSigners] = useState<ProposalSigner[]>([])
   const [lecturerSignatures, setLecturerSignatures] = useState<ProposalSignature[]>([])
   const [explanationRows, setExplanationRows] = useState<ExplanationRow[]>([emptyExplanationRow()])
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(false)
   const seeded = useRef('')
   const [keptExplanation, setKeptExplanation] = useState(false)
+  // A thesis registered before the English title existed has to provide it now, so the name section starts open.
+  const missingTitleEn = !thesis.titleEn
   const [renaming, setRenaming] = useState(false)
   const [title, setTitle] = useState(thesis.title)
-  useEffect(() => { setTitle(thesis.title); setRenaming(false) }, [thesis.title, status])
+  const [titleEn, setTitleEn] = useState(thesis.titleEn ?? '')
+  useEffect(() => { setTitle(thesis.title); setTitleEn(thesis.titleEn ?? ''); setRenaming(false) }, [thesis.title, thesis.titleEn, status])
 
   const load = useCallback(async () => {
     try {
-      const [feedback, current, history] = await Promise.all([workflowService.theses.feedback(thesis.id), loadLatestSubmission(thesis), loadProposalVersions(thesis)])
+      const [feedback, current, history, signerList] = await Promise.all([workflowService.theses.feedback(thesis.id), loadLatestSubmission(thesis), loadProposalVersions(thesis), locked ? workflowService.theses.proposalSignatures(thesis.id).catch(() => []) : Promise.resolve([])])
+      setSigners(signerList)
       setVersions(history)
       setLecturerSignatures(await loadSignatures(thesis.id))
       setReviews(feedback.filter(f => PROPOSAL_REVIEW_STEPS.includes(f.step_key)).reverse())
@@ -103,19 +109,35 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
   }, [thesis, status, editable, message])
   useEffect(() => { void load() }, [load])
 
+  /** Signers still to sign: the student who registered the thesis, plus the other student when there is an explanation of changes. */
+  const mine = signers.find(s => s.userId === userId)
+  const pending = signers.filter(s => s.userId !== userId && !s.signed)
+  const readyToSend = signers.length > 0 && pending.length === 0 && (!mine || mine.signed || !!studentSignature)
+
+  const saveSignature = async () => {
+    if (!studentSignature) return
+    setSaving(true)
+    try { setSigners(await workflowService.theses.signProposal(thesis.id, studentSignature)); setStudentSignature(''); message.success('Đã lưu chữ ký của bạn') }
+    catch (e) { message.error(friendlyError(e, 'Không lưu được chữ ký. Vui lòng thử lại.')) }
+    finally { setSaving(false) }
+  }
+
   const submit = async () => {
     if (!task) return
-    if (locked && !studentSignature) { message.error('Vui lòng ký tên trước khi gửi.'); return }
+    if (locked && !readyToSend) { message.error(pending.length > 0 ? `Chưa thể gửi: ${pending.map(s => s.fullName).join(', ')} chưa ký xác nhận.` : 'Vui lòng ký tên trước khi gửi.'); return }
     if (!locked && !content.trim()) { message.error('Vui lòng nhập nội dung đề cương.'); return }
     const needsExplanation = !locked && REVISION_STEPS.includes(status)
     const explained = cleanExplanation(explanationRows)
     if (needsExplanation && !explained.valid) { message.error('Vui lòng giải trình: mỗi dòng cần nêu nội dung được yêu cầu và nội dung đã chỉnh sửa (hoặc lý do không chỉnh sửa).'); return }
     const newTitle = title.trim()
-    if (renaming && !newTitle) { message.error('Vui lòng nhập tên đề tài mới.'); return }
+    const newTitleEn = titleEn.trim()
+    if (renaming && !newTitle) { message.error('Vui lòng nhập tên đề tài tiếng Việt.'); return }
+    const editingTitleEn = renaming || missingTitleEn
+    if (!locked && editingTitleEn && !newTitleEn) { message.error('Vui lòng nhập tên đề tài tiếng Anh.'); return }
     setSaving(true)
     try {
       if (!task.assignee) await workflowService.tasks.claim(task.id, userId)
-      await workflowService.tasks.complete(task.id, locked ? { content: latest, signature: studentSignature } : { content, ...(needsExplanation ? { explanation: JSON.stringify(explained.rows) } : {}), ...(renaming && newTitle !== thesis.title ? { title: newTitle } : {}) })
+      await workflowService.tasks.complete(task.id, locked ? { content: latest, ...(studentSignature ? { signature: studentSignature } : {}) } : { content, ...(needsExplanation ? { explanation: JSON.stringify(explained.rows) } : {}), ...(renaming && newTitle !== thesis.title ? { title: newTitle } : {}), ...(editingTitleEn && newTitleEn !== (thesis.titleEn ?? '') ? { titleEn: newTitleEn } : {}) })
       message.success(locked ? 'Đã gửi đề cương đã ký' : 'Đã gửi lại đề cương')
       onChanged()
     } catch (e) { message.error(friendlyError(e, 'Không gửi được đề cương. Vui lòng thử lại.')) }
@@ -147,18 +169,32 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
       {task === null
         ? <Alert type="info" showIcon title="Hiện chưa có tác vụ nộp đề cương cho hồ sơ này" />
         : locked ? <>
-          <div style={{ marginBottom: 12, color: '#536579' }}>Tên đề tài: <strong>{thesis.title}</strong> <Tag>Đã khóa</Tag></div>
+          <div style={{ marginBottom: 12, color: '#536579' }}>Tên đề tài: <strong>{thesis.title}</strong> <Tag>Đã khóa</Tag>{thesis.titleEn && <div>Tiếng Anh: <strong>{thesis.titleEn}</strong></div>}</div>
           <div style={{ maxHeight: 280, overflow: 'auto', padding: '4px 12px', border: '1px solid #e5e5e5', borderRadius: 4, background: '#fafafa' }}><RichTextView html={latest} /></div>
           <Button size="small" type="link" icon={<FileTextOutlined />} onClick={() => setReading(true)}>Đọc toàn bộ đề cương</Button>
-          <div style={{ fontWeight: 600, margin: '12px 0 4px' }}>Chữ ký của sinh viên <span style={{ color: '#ff4d4f' }}>*</span></div>
-          <SignaturePad value={studentSignature} onChange={setStudentSignature} disabled={saving} />
-          <Button type="primary" icon={<SendOutlined />} loading={saving} style={{ marginTop: 12 }} onClick={() => void submit()}>Gửi đề cương đã ký</Button>
+          {mine
+            ? <>
+              <div style={{ fontWeight: 600, margin: '12px 0 4px' }}>Chữ ký của bạn <span style={{ color: '#ff4d4f' }}>*</span>{mine.signed && <Tag color="success" style={{ marginLeft: 8 }}>Đã ký</Tag>}</div>
+              {mine.signature && !studentSignature && <img src={mine.signature} alt="Chữ ký của bạn" style={{ display: 'block', maxWidth: 280, marginBottom: 8, border: '1px solid #e5e5e5', borderRadius: 4, background: '#fff' }} />}
+              <SignaturePad value={studentSignature} onChange={setStudentSignature} disabled={saving} />
+              {signers.length >= 2 && <Button style={{ marginTop: 8 }} disabled={!studentSignature} loading={saving} onClick={() => void saveSignature()}>Lưu chữ ký của tôi</Button>}
+            </>
+            : <Alert type="info" showIcon style={{ marginTop: 12 }} title={`Cần ${pending.map(s => s.fullName).join(', ') || 'sinh viên đăng ký'} đăng nhập và ký xác nhận trước khi gửi.`} />}
+          {signers.length >= 2 && <div style={{ margin: '12px 0 4px', color: '#536579' }}>Đề tài có giải trình nên cần chữ ký của cả hai sinh viên. Tình trạng ký: {signers.map(s => <Tag key={s.userId} color={s.signed ? 'success' : 'warning'}>{s.fullName}: {s.signed ? 'đã ký' : 'chưa ký'}</Tag>)}</div>}
+          {mine && pending.length > 0 && <Alert type="info" showIcon style={{ marginTop: 4 }} title={`Đang chờ ${pending.map(s => s.fullName).join(', ')} đăng nhập và ký.`} />}
+          <Button type="primary" icon={<SendOutlined />} loading={saving} style={{ marginTop: 12 }} disabled={!readyToSend} onClick={() => void submit()}>Gửi đề cương đã ký</Button>
         </> : <>
-          <div style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <Checkbox checked={renaming} onChange={e => setRenaming(e.target.checked)}>Đổi tên đề tài</Checkbox>
             {renaming
-              ? <div style={{ marginTop: 8 }}><Input value={title} maxLength={255} showCount onChange={e => setTitle(e.target.value)} placeholder="Tên đề tài mới" /><small style={{ color: '#8a94a6' }}>Tên hiện tại: {thesis.title}</small></div>
-              : <div style={{ marginTop: 4, color: '#536579' }}>Tên đề tài: <strong>{thesis.title}</strong></div>}
+              ? <div><Input value={title} maxLength={255} showCount onChange={e => setTitle(e.target.value)} placeholder="Tên đề tài (tiếng Việt)" aria-label="Tên đề tài (tiếng Việt)" /><small style={{ color: '#8a94a6' }}>Tên hiện tại: {thesis.title}</small></div>
+              : <div style={{ color: '#536579' }}>Tên đề tài: <strong>{thesis.title}</strong></div>}
+            {renaming || missingTitleEn
+              ? <div>
+                <Input value={titleEn} maxLength={255} showCount status={missingTitleEn && !titleEn.trim() ? 'warning' : undefined} onChange={e => setTitleEn(e.target.value)} placeholder="Tên đề tài (tiếng Anh) - bắt buộc" aria-label="Tên đề tài (tiếng Anh)" />
+                <small style={{ color: '#8a94a6' }}>{missingTitleEn ? 'Đề tài này chưa có tên tiếng Anh, vui lòng bổ sung trước khi gửi.' : `Tên hiện tại: ${thesis.titleEn}`}</small>
+              </div>
+              : <div style={{ color: '#536579' }}>Tiếng Anh: <strong>{thesis.titleEn}</strong></div>}
           </div>
           <RichTextEditor value={content} onChange={setContent} placeholder="Nội dung đề cương..." />
           {REVISION_STEPS.includes(status) && <div style={{ marginTop: 16 }}>
