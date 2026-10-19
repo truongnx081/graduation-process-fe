@@ -3,13 +3,13 @@ import { apiClient } from './apiClient'
 export interface Page<T> { content: T[]; page: number; size: number; totalElements: number; totalPages: number }
 export interface Person { id: string; fullName: string; username: string; userType: string }
 export interface Thesis { id: string; title: string; titleEn?: string; description: string; student?: Person; lecturer?: Person; phaseId: string; processInstanceId?: string; currentStatus?: string; currentStatusLabel?: string; createdDate?: string; guidanceApproved?: boolean; guidanceRespondedAt?: string; guidanceComment?: string; explanation?: string }
-export interface Task { canClaim: boolean; canComplete: boolean; id: string; name: string; taskDefinitionKey: string; assignee?: string; assigneeName?: string; thesisId?: string; thesisTitle?: string; studentName?: string; processInstanceId: string; createTime?: string; dueDate?: string; kind?: 'SUBMIT' | 'REVIEW' | 'TASK' }
+export interface Task { canClaim: boolean; canComplete: boolean; id: string; name: string; taskDefinitionKey: string; assignee?: string; assigneeName?: string; thesisId?: string; thesisTitle?: string; studentName?: string; lockedBy?: string; processInstanceId: string; createTime?: string; dueDate?: string; kind?: 'SUBMIT' | 'REVIEW' | 'TASK' }
 export interface Department { id: string; deptCode: string; deptName: string }
 export interface AuditLog { id: string; processInstanceId: string; actor?: Person; actionName: string; stepName: string; payload?: string; executionTime?: string }
 export interface Activity { activityId: string; activityName?: string; activityType: string; assignee?: string; startTime?: string; endTime?: string }
 /** A student of the group and whether they have signed the approved proposal; the image only comes back for the caller's own row. */
 export interface ProposalSigner { userId: string; fullName: string; signed: boolean; signature?: string | null }
-export interface ThesisMember { userId: string; thesisId: string; user?: Person }
+export interface ThesisMember { userId: string; thesisId: string; user?: Person; locked?: boolean }
 export interface SearchParams { keyword?: string; studentId?: string; lecturerId?: string; status?: string; phaseId?: string; page?: number; size?: number; sortBy?: string; direction?: string }
 export interface AcademicYear { id: string; code: string; start_year: number; end_year: number }
 export interface Semester { id: string; academic_year_id: string; academic_year_code: string; number: number }
@@ -74,12 +74,28 @@ export const workflowService = {
     update: async (id: string, payload: { title?: string; titleEn?: string; description?: string; lecturerId?: string; phaseId?: string }) => unwrap<Thesis>(await apiClient.put(`/theses/${id}`, payload)),
     remove: async (id: string) => { await apiClient.delete(`/theses/${id}`) },
     tasks: async (id: string) => unwrap<Task[]>(await apiClient.get(`/theses/${id}/tasks`)),
+    /** Uploads a PDF for a SUBMIT step; pass the returned url as `attachmentUrl` when completing the task. */
+    uploadAttachment: async (id: string, file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return unwrap<{ url: string; fileName: string }>(await apiClient.post(`/theses/${id}/attachments`, form, { headers: { 'Content-Type': 'multipart/form-data' } }))
+    },
+    /** Opens an uploaded attachment (needs the auth header, so it is fetched as a blob). */
+    attachmentBlobUrl: async (url: string) => {
+      const data = (await apiClient.get(url.replace(/^\/api/, ''), { responseType: 'blob' })) as unknown as Blob
+      return URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
+    },
+    openAttachment: async (url: string) => { window.open(await workflowService.theses.attachmentBlobUrl(url), '_blank') },
     history: async (id: string) => unwrap<Activity[]>(await apiClient.get(`/theses/${id}/history`)),
     auditLogs: async (id: string, page = 1, size = 10) => unwrap<Page<AuditLog>>(await apiClient.get(`/theses/${id}/audit-logs`, { params: { page, size } })),
     reviews: async (stepKeys: string[]) => unwrap<ReviewRecord[]>(await apiClient.get('/theses/reviews', { params: { stepKeys: stepKeys.join(',') } })),
     proposalSignatures: async (id: string) => unwrap<ProposalSigner[]>(await apiClient.get(`/theses/${id}/proposal-signatures`)),
     signProposal: async (id: string, signature: string) => unwrap<ProposalSigner[]>(await apiClient.post(`/theses/${id}/proposal-signature`, { signature })),
     members: async (id: string) => unwrap<ThesisMember[]>(await apiClient.get(`/theses/${id}/members`)),
+    /** Group leader only: locks a groupmate out of the thesis (or lets them back in). */
+    /** Advising lecturer only: makes another member of the group the leader. */
+    changeLeader: async (id: string, userId: string) => unwrap<ThesisMember[]>(await apiClient.put(`/theses/${id}/leader`, { userId })),
+    setMemberLocked: async (id: string, userId: string, locked: boolean) => unwrap<ThesisMember[]>(await apiClient.put(`/theses/${id}/members/${userId}/lock`, { locked })),
     addMember: async (id: string, userId: string) => unwrap<ThesisMember[]>(await apiClient.post(`/theses/${id}/members/${userId}`)),
     removeMember: async (id: string, userId: string) => unwrap<ThesisMember[]>(await apiClient.delete(`/theses/${id}/members/${userId}`)),
     submissions: async (id: string) => unwrap<Submission[]>(await apiClient.get(`/theses/${id}/submissions`)),

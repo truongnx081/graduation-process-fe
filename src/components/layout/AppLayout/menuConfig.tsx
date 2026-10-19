@@ -31,6 +31,7 @@ export interface MasterMenuItem {
   icon?: ReactNode
   permissionCode?: string
   path?: string
+  disabled?: boolean
   children?: MasterMenuItem[]
 }
 
@@ -40,6 +41,7 @@ export interface NavItemConfig {
   icon?: ReactNode
   to?: string
   permissionCode?: string
+  disabled?: boolean
   children?: NavItemConfig[]
 }
 
@@ -78,6 +80,7 @@ export const convertApiMenusToMasterTree = (apiMenus: MenuItemData[]): MasterMen
     icon: getMenuIcon(item.icon),
     permissionCode: item.permissionCode || undefined,
     path: item.path,
+    disabled: item.disabled || undefined,
     children: (() => {
       const children = item.children
         ?.filter(isActive)
@@ -125,6 +128,7 @@ export const convertMasterTreeToNavItems = (nodes: MasterMenuItem[]): NavItemCon
       icon: node.icon || <FileTextOutlined />,
       to: node.path || (node.key.startsWith('/') ? node.key : `/${node.key}`),
       permissionCode: node.permissionCode,
+      disabled: node.disabled,
       ...(children && children.length > 0 ? { children } : {}),
     }
   }

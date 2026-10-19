@@ -119,7 +119,7 @@ const imageModule = () => new ImageModule({
 /** Fills a Word template with the data. Throws a readable Error when the admin's template has a broken tag. */
 export function fillTemplate(template: ArrayBuffer, data: ExportData): Blob {
   try {
-    const doc = new Docxtemplater(new PizZip(template), { paragraphLoop: true, linebreaks: true, modules: [imageModule()], nullGetter: () => '' })
+    const doc = new Docxtemplater(new PizZip(template), { paragraphLoop: true, linebreaks: true, modules: [imageModule() as never], nullGetter: () => '' })
     doc.render(data)
     return doc.getZip().generate({ type: 'blob', mimeType: DOCX_MIME }) as Blob
   } catch (error) {

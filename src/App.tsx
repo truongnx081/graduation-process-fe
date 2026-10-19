@@ -70,6 +70,7 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/catalogs/departments': 'khoa-bo-mon',
   '/student/proposal': 'dang-ky-de-tai',
   '/student/progress': 'tien-trinh-do-an',
+  '/student/history': 'do-an-da-thuc-hien',
   '/student/documents': 'ho-so-da-nop',
   '/student/submit': 'nop-bao-cao',
 }
@@ -186,14 +187,16 @@ export function App() {
       if (path === '/document-templates') return <DocumentTemplatesView />
       if (path === '/lecturer/advising/proposals') return <TaskView currentUser={currentUser} title="Duyệt đề cương" stepKeys={LECTURER_PROPOSAL_STEPS} />
       if (path === '/progress/proposals') return <TaskView currentUser={currentUser} title="Duyệt đề cương" stepKeys={PROPOSAL_REVIEW_STEPS} />
-      if (['/topics/all', '/student', '/student/progress', '/student/documents', '/lecturer', '/lecturer/profile', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/students', '/lecturer/advising/history', '/progress/list', '/reports', '/reports/progress'].includes(path)) {
-        return <ThesisView currentUser={currentUser} title="Hồ sơ ĐATN" />
+      if (path === '/student/progress') return <ThesisView key="thesis-current" currentUser={currentUser} title="Đồ án đang thực hiện" view="current" />
+      if (path === '/student/history') return <ThesisView key="thesis-list" currentUser={currentUser} title="Danh sách đồ án" view="completed" />
+      if (['/topics/all', '/student', '/student/documents', '/lecturer', '/lecturer/profile', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/students', '/lecturer/advising/history', '/progress/list', '/reports', '/reports/progress'].includes(path)) {
+        return <ThesisView key="thesis-all" currentUser={currentUser} title="Hồ sơ ĐATN" />
       }
-      if (path === '/lecturer/advising/registrations') return <ThesisView currentUser={currentUser} title="Đăng ký chờ xác nhận" pendingOnly />
+      if (path === '/lecturer/advising/registrations') return <ThesisView key="thesis-pending" currentUser={currentUser} title="Đăng ký chờ xác nhận" pendingOnly />
       if ([ '/lecturer/advising/documents', '/progress', '/progress/outline', '/progress/similarity', '/committee/scoring', '/committee/my/list'].includes(path)) {
         return <TaskView currentUser={currentUser} />
       }
-      if (path === '/progress/exceptions') return <ThesisView currentUser={currentUser} title="Hồ sơ cần theo dõi" />
+      if (path === '/progress/exceptions') return <ThesisView key="thesis-watch" currentUser={currentUser} title="Hồ sơ cần theo dõi" />
       // 1. Core Workflow & Operations Views (Admin / Faculty)
       if (currentTab === 'cau-hinh-quy-trinh') return <WorkflowEditorView />
 

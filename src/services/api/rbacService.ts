@@ -58,6 +58,7 @@ export interface MenuItemData {
   sortOrder: number
   permissionCode?: string | null
   active: boolean
+  disabled?: boolean
   children?: MenuItemData[]
 }
 
