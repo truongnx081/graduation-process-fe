@@ -14,8 +14,6 @@ import {
 } from '@/components/ui'
 import type { MenuProps } from 'antd'
 import {
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
   BellOutlined,
   UserOutlined,
   LogoutOutlined,
@@ -193,16 +191,6 @@ export const AppLayout: FC<AppLayoutProps> = ({
         {/* Top Header */}
         <Header className={styles.header}>
           <div className={styles['header-left']}>
-            <Tooltip title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
-              <Button
-                type="text"
-                className={styles['trigger-btn']}
-                aria-label={collapsed ? 'Mở menu điều hướng' : 'Thu gọn menu điều hướng'}
-                onClick={() => setCollapsed(!collapsed)}
-              >
-                {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-              </Button>
-            </Tooltip>
 
 
           </div>

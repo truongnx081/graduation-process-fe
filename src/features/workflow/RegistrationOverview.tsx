@@ -29,9 +29,9 @@ const PHASES = [
   { key: 'defense', label: 'Bảo vệ', steps: ['submitCouncil', 'councilAccept', 'scheduleDefense'] },
 ]
 
-const ROLE_LABELS: Record<WorkflowStep['assignee_role'], string> = { STUDENT: 'bạn', LECTURER: 'giảng viên hướng dẫn', FACULTY_STAFF: 'Khoa', COMMITTEE: 'Hội đồng' }
+const ROLE_LABELS: Record<WorkflowStep['assignee_role'], string> = { STUDENT: 'sinh viên', LECTURER: 'giảng viên hướng dẫn', FACULTY_STAFF: 'Khoa', COMMITTEE: 'Hội đồng' }
 
-export function RegistrationOverview({ thesis, roundName, roundActive, members = [], lastFeedback, steps = [], proposalPanelBelow = false }: { thesis: Thesis; roundName?: string; roundActive?: boolean; members?: ThesisMember[]; decisions?: Feedback[]; lastFeedback?: Feedback; steps?: WorkflowStep[]; proposalPanelBelow?: boolean }) {
+export function RegistrationOverview({ thesis, roundName, roundActive, members = [], viewerRoles = ['STUDENT'], lastFeedback, steps = [], proposalPanelBelow = false }: { thesis: Thesis; roundName?: string; roundActive?: boolean; members?: ThesisMember[]; decisions?: Feedback[]; lastFeedback?: Feedback; steps?: WorkflowStep[]; proposalPanelBelow?: boolean; viewerRoles?: string[] }) {
   const [viewing, setViewing] = useState(false)
   const [proposalHtml, setProposalHtml] = useState(thesis.description)
   const [proposalExplanation, setProposalExplanation] = useState<string>()
@@ -60,19 +60,22 @@ export function RegistrationOverview({ thesis, roundName, roundActive, members =
     : steps.slice(0, completed ? steps.length : Math.max(0, currentIndex)).map(step => ({ key: step.step_key, label: step.label, at: undefined as string | undefined })),
   [activities, steps, stepLabels, completed, currentIndex])
   const loadActivities = () => { if (activities === null) void workflowService.theses.history(thesis.id).then(setActivities).catch(() => setActivities(null)) }
+  // The wording speaks to whoever is looking: "your turn" only when the current step belongs to the viewer's role.
+  const viewerIsStudent = viewerRoles.includes('STUDENT')
+  const myTurn = !!currentStep && viewerRoles.includes(currentStep.assignee_role)
   const waitingFor = currentStep ? ROLE_LABELS[currentStep.assignee_role] : undefined
   // The latest review sent the work back: the process is at a student step again because of that feedback.
   const sentBack = !!lastFeedback && !lastFeedback.approved && currentStep?.assignee_role === 'STUDENT' && currentStep.kind === 'SUBMIT'
-  const alertType = rejected ? 'error' : sentBack ? 'warning' : completed ? 'success' : currentStep?.assignee_role === 'STUDENT' ? 'warning' : 'info'
+  const alertType = rejected ? 'error' : sentBack ? (viewerIsStudent ? 'warning' : 'info') : completed ? 'success' : myTurn ? 'warning' : 'info'
   const alertTitle = rejected ? 'Giảng viên đã từ chối nhận hướng dẫn'
     : completed ? 'Đồ án đã hoàn thành'
       : sentBack ? `${lastFeedback.step_name || 'Bước duyệt'}: cần chỉnh sửa`
-        : currentStep ? (currentStep.assignee_role === 'STUDENT' ? `Đến lượt bạn: ${currentStep.label}` : `Đang chờ ${waitingFor}: ${currentStep.label}`)
+        : currentStep ? (myTurn ? `Đến lượt bạn: ${currentStep.label}` : `Đang chờ ${waitingFor}: ${currentStep.label}`)
           : thesisStatusLabel(thesis)
   const alertText = rejected ? (thesis.guidanceComment ? <RichTextView html={thesis.guidanceComment} /> : 'Xem phản hồi bên dưới để biết lý do.')
     : completed ? 'Hồ sơ đã đi hết quy trình của học kỳ.'
-      : sentBack ? `${lastFeedback.reviewer} đã xem xét và yêu cầu chỉnh sửa. Đọc phản hồi rồi gửi lại ở mục bên dưới; quy trình sẽ chạy tiếp sau khi bạn gửi.`
-        : currentStep ? (currentStep.assignee_role === 'STUDENT' ? 'Bạn cần hoàn thành bước này để hồ sơ đi tiếp.' : 'Bạn không cần làm gì thêm; trạng thái tự cập nhật khi có kết quả.')
+      : sentBack ? (viewerIsStudent ? `${lastFeedback.reviewer} đã xem xét và yêu cầu chỉnh sửa. Đọc phản hồi rồi gửi lại ở mục bên dưới; quy trình sẽ chạy tiếp sau khi bạn gửi.` : `${lastFeedback.reviewer} đã yêu cầu chỉnh sửa. Đang chờ sinh viên gửi lại.`)
+        : currentStep ? (myTurn ? 'Bạn cần hoàn thành bước này để hồ sơ đi tiếp.' : viewerIsStudent ? 'Bạn không cần làm gì thêm; trạng thái tự cập nhật khi có kết quả.' : 'Trạng thái tự cập nhật khi có kết quả.')
           : started ? 'Hồ sơ đang được xử lý theo quy trình của học kỳ.' : 'Đề cương chưa bắt đầu xử lý.'
   // Only the student page shows the proposal panel under the overview (with its own viewer); lecturers and Faculty need this button.
   const hasProposalPanel = proposalPanelBelow && started && ['submitProposal', 'reviseProposal', 'submitSignedProposal', 'reviewProposal', 'facultyFinalApproval', 'advisorSignature'].includes(thesis.currentStatus || '')

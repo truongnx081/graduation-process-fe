@@ -24,7 +24,7 @@ function useSubmittedReport(thesisId: string | undefined, stepKey: string | unde
     let active = true
     let objectUrl = ''
     setSub(undefined); setPdfUrl(''); setError(''); setFeedback([])
-    workflowService.theses.feedback(thesisId).then(rows => { if (active) setFeedback([...rows].reverse()) }).catch(() => undefined)
+    workflowService.theses.feedback(thesisId).then(rows => { if (active) setFeedback(rows.filter(row => row.step_key in REPORT_REVIEW_STEPS).reverse()) }).catch(() => undefined)
     workflowService.theses.submissions(thesisId).then(async rows => {
       const latest = [...rows].reverse().find(r => r.step_key === stepKey) ?? null
       if (!active) return

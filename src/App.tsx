@@ -7,10 +7,8 @@ import { STORAGE_KEYS } from '@/config/constants'
 import { storage } from '@/utils/storage'
 import { authService } from '@/features/auth/api/authService'
 import { LoginPage } from '@/features/auth'
-import { AdminDashboardContent } from '@/features/admin/pages/AdminDashboardPage/AdminDashboardPage'
 import {
   AppLayout,
-  StudentDashboardContent,
   RouteNotFoundView,
 } from '@/components/layout'
 import { RbacSetupView } from '@/features/admin/pages/RbacManagement/RbacSetupView'
@@ -18,11 +16,11 @@ import { MenuConfigurationView } from '@/features/admin/pages/RbacManagement/Men
 import type { User } from '@/features/auth/types'
 import { subscribeRbacChanges } from '@/services/api/rbacService'
 import { AuditLogView, DepartmentView, TaskView, ThesisView } from '@/features/workflow/ExistingApiViews'
+import { GuidanceConfirmHub, GuidedThesesHub, ProposalReviewHub } from '@/features/workflow/GuidanceHubs'
 import { DocumentTemplatesView } from '@/features/workflow/DocumentTemplatesView'
 import { LecturerDirectoryView, OverdueView, RoundManagementView, StudentProposalView, WorkflowEditorView } from '@/features/workflow/CoreViews'
 
 const PROPOSAL_REVIEW_STEPS = ['reviewProposal', 'facultyFinalApproval']
-const LECTURER_PROPOSAL_STEPS = ['advisorSignature']
 
 const MENU_PATH_TO_TAB: Record<string, string> = {
   '/dashboard': 'tong-quan',
@@ -48,6 +46,7 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/progress/outline': 'duyet-de-cuong',
   '/progress/proposals': 'duyet-de-cuong-khoa',
   '/lecturer/advising/proposals': 'duyet-de-cuong-gvhd',
+  '/lecturer/advising/guidance': 'xac-nhan-huong-dan',
   '/document-templates': 'mau-van-ban',
   '/progress/overdue': 'theo-doi-tre-han',
   '/progress/similarity': 'trung-lap',
@@ -72,7 +71,6 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/student/progress': 'tien-trinh-do-an',
   '/student/history': 'do-an-da-thuc-hien',
   '/student/documents': 'ho-so-da-nop',
-  '/student/submit': 'nop-bao-cao',
 }
 
 const TAB_TO_MENU_PATH = Object.entries(MENU_PATH_TO_TAB).reduce<Record<string, string>>(
@@ -168,7 +166,6 @@ export function App() {
 
   // If user is authenticated, wrap with common Ant Design AppLayout
   if (currentUser) {
-    const role = currentUser.role?.toUpperCase() || currentUser.userType || 'STUDENT'
 
     const renderRoleContent = () => {
       const path = normalizePath(window.location.pathname)
@@ -178,22 +175,23 @@ export function App() {
       if (path === '/settings/audit') return <AuditLogView currentUser={currentUser} />
       if (path === '/directory/lecturers' || path === '/directory') return <LecturerDirectoryView />
       if (path === '/student/proposal') return <StudentProposalView currentUser={currentUser} />
-      if (path === '/student/submit') return <TaskView currentUser={currentUser} />
       if (path === '/rounds/academic-years') return <AcademicCalendarView currentUser={currentUser} />
       if (path === '/rounds/list' || path === '/rounds') return <RoundManagementView />
       if (path === '/rounds/schedule') return <RoundScheduleView />
       if (path === '/workflow-config' || path === '/templates') return <WorkflowEditorView />
       if (path === '/progress/overdue') return <OverdueView />
       if (path === '/document-templates') return <DocumentTemplatesView />
-      if (path === '/lecturer/advising/proposals') return <TaskView currentUser={currentUser} title="Duyệt đề cương" stepKeys={LECTURER_PROPOSAL_STEPS} />
+      if (path === '/lecturer/advising/proposals' || path === '/lecturer/advising/students') return <ProposalReviewHub currentUser={currentUser} />
+      if (path === '/lecturer/advising/guidance') return <GuidanceConfirmHub currentUser={currentUser} />
+      if (path === '/lecturer/advising/documents') return <GuidedThesesHub currentUser={currentUser} />
       if (path === '/progress/proposals') return <TaskView currentUser={currentUser} title="Duyệt đề cương" stepKeys={PROPOSAL_REVIEW_STEPS} />
       if (path === '/student/progress') return <ThesisView key="thesis-current" currentUser={currentUser} title="Đồ án đang thực hiện" view="current" />
       if (path === '/student/history') return <ThesisView key="thesis-list" currentUser={currentUser} title="Danh sách đồ án" view="completed" />
-      if (['/topics/all', '/student', '/student/documents', '/lecturer', '/lecturer/profile', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/students', '/lecturer/advising/history', '/progress/list', '/reports', '/reports/progress'].includes(path)) {
+      if (['/topics/all', '/student', '/student/documents', '/lecturer', '/lecturer/profile', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/history', '/progress/list', '/reports', '/reports/progress'].includes(path)) {
         return <ThesisView key="thesis-all" currentUser={currentUser} title="Hồ sơ ĐATN" />
       }
       if (path === '/lecturer/advising/registrations') return <ThesisView key="thesis-pending" currentUser={currentUser} title="Đăng ký chờ xác nhận" pendingOnly />
-      if ([ '/lecturer/advising/documents', '/progress', '/progress/outline', '/progress/similarity', '/committee/scoring', '/committee/my/list'].includes(path)) {
+      if ([ '/progress', '/progress/outline', '/progress/similarity', '/committee/scoring', '/committee/my/list'].includes(path)) {
         return <TaskView currentUser={currentUser} />
       }
       if (path === '/progress/exceptions') return <ThesisView key="thesis-watch" currentUser={currentUser} title="Hồ sơ cần theo dõi" />
@@ -239,29 +237,8 @@ export function App() {
 
       // 2. Main Role Dashboards (Tong Quan)
       if (currentTab === 'tong-quan' || currentTab === 'dashboard' || currentTab === '/dashboard') {
-        switch (role) {
-          case 'ADMIN':
-          case 'FACULTY_STAFF':
-            return (
-              <AdminDashboardContent
-                adminName={currentUser.fullName || currentUser.username}
-              />
-            )
-          case 'LECTURER':
-          case 'TEACHER':
-            return <ThesisView currentUser={currentUser} title="Hồ sơ hướng dẫn" />
-          case 'STUDENT':
-            return <StudentDashboardContent currentUser={currentUser} />
-          case 'COMMITTEE':
-          case 'COUNCIL':
-            return <TaskView currentUser={currentUser} />
-          default:
-            return (
-              <AdminDashboardContent
-                adminName={currentUser.fullName || currentUser.username}
-              />
-            )
-        }
+        // Dashboards are intentionally blank for every role.
+        return <div aria-label="Trang tổng quan" style={{ flex: 1, minHeight: '100%', background: '#fff' }} />
       }
 
       // 3. Dynamic Menu Route Catching:

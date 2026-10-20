@@ -13,14 +13,7 @@
 }
 .workspace .body { padding:12px; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:8px; background:var(--ds-color-bg-layout);
  :global(.ant-spin-container) { height:100%; min-height:0; display:flex; flex-direction:column; }
- :global(.ant-table) { font-size:12px !important; color:#222; }
- :global(.ant-table-container) { border:0; border-radius:0 !important; }
- :global(.ant-table-thead > tr > th) { padding:10px 12px !important; border-right:1px solid #ffffff25 !important; border-radius:0 !important; }
- :global(.ant-table-tbody > tr:not(.ant-table-measure-row) > td) { padding:12px !important; font-size:12px !important; border-right:1px solid #dce3eb !important; border-bottom:1px solid #dce3eb !important; }
  :global(.ant-table-tbody > tr.ant-table-measure-row > td) { padding:0 !important; height:0 !important; border:0 !important; }
- :global(.ant-table-tbody > tr.ant-table-row-selected > td) { background:#e8f2ff !important; }
- :global(.ant-table-tbody > tr:not(.ant-table-row-selected):hover > td) { background:#f3f8fb !important; }
- :global(.ant-table-tbody > tr:last-child > td) { border-bottom:1px solid #dce3eb !important; }
  :global(.ant-tag) { font-size:11px; border-radius:3px; }
  :global(.ant-alert) { border-radius:3px; padding:8px 12px; font-size:12px; }
  :global(.ant-segmented) { border-radius:3px; font-size:12px; flex-shrink:0; }
@@ -31,7 +24,12 @@
 .filters > div { gap:5px; }
 .toolbar :global(.ant-btn-dangerous:not(:disabled)) { color:var(--ds-color-danger-main); background:#fff; border-color:#fecaca; }
 
-.workspace .body :global([data-record-grid]) { border:1px solid var(--ds-table-border); border-radius:10px; box-shadow:0 2px 6px #23486b08; }
+/* Tables run edge to edge inside the padded body, so they read as part of the page instead of a floating card. */
+.workspace .body .contentBody > :global([data-record-grid]) { width:calc(100% + 24px); margin-inline:-12px; }
+@media(max-width:600px) { .workspace .body .contentBody > :global([data-record-grid]) { width:calc(100% + 16px); margin-inline:-8px; } }
+/* No gap between the filter band and a table that starts the page; a lone table fills the whole body. */
+.workspace .body .contentBody > :global([data-record-grid]):first-child { margin-top:-12px; }
+.workspace .body .contentBody > :global([data-record-grid]):only-child { margin-block:-12px; height:calc(100% + 24px); }
 
 .content { flex:1; width:100%; height:100%; min-width:0; min-height:0; }
 .contentBody { display:flex; flex-direction:column; width:100%; height:100%; min-width:0; min-height:0; gap:8px; }

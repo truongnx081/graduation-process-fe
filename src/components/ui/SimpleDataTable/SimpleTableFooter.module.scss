@@ -3,11 +3,11 @@
 .footer {
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
   gap:12px; padding:12px 16px; min-height:58px; flex-shrink:0;
-  border-top:1px solid var(--ds-table-border); background:var(--ds-table-footer-bg);
+  border-top:1px solid var(--ds-color-border); background:var(--ds-color-bg-container);
   @include pagination.controls;
 }
-.summary { color:#475569; font-size:13px; line-height:1.5; font-variant-numeric:tabular-nums; }
-.summary strong { color:#163a5c; font-weight:700; }
+.summary { color:var(--ds-color-text-secondary); font-size:13px; line-height:1.5; font-variant-numeric:tabular-nums; }
+.summary strong { color:var(--ds-color-text-primary); font-weight:700; }
 .pagination { margin-left:auto; }
 @media(max-width:600px) {
   .footer { padding:10px 12px; gap:8px; }

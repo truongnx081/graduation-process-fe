@@ -6,7 +6,7 @@ import { roundPermissions } from '@/features/workflow/RoundManagement.permission
 import { usePermissions } from '@/features/auth/PermissionContext'
 import { ErrorState } from '@/components/ui'
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, App, Button, Card, DatePicker, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Steps, Tag } from '@/components/ui'
+import { Alert, App, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Steps, Tag } from '@/components/ui'
 import { FilterField, ManagementWorkspace, RichTextEditor, SimpleDataTable, singleRowSelection } from '@/components/ui'
 import dayjs from 'dayjs'
 import { workflowService, type AcademicYear, type OverdueTask, type Round, type RoundLecturer, type Semester, type WorkflowStep, type WorkflowTemplate } from '@/services/api/workflowService'
@@ -256,9 +256,9 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
     if (!roundId) return
     setSaving(true)
     try {
-      const thesis = canRetry && registeredThesis ? await workflowService.theses.retryRegistration(registeredThesis.id, values.title, values.lecturerId)
+      const thesis = canRetry && registeredThesis ? await workflowService.theses.retryRegistration(registeredThesis.id)
         : await workflowService.theses.create({ ...values, proposalContent, studentId: String(currentUser.id), phaseId: roundId })
-      setRegisteredThesis(thesis); message.success(canRetry ? 'Đã gửi đăng ký ĐATN đến giảng viên' : 'Đã nộp đề cương, chờ Khoa kiểm tra'); form.resetFields(); proposalForm.resetFields(); setStep(0); setRefreshKey(k => k + 1)
+      setRegisteredThesis(thesis); message.success(canRetry ? 'Đã xác nhận đăng ký giảng viên hướng dẫn' : 'Đã nộp đề cương, chờ Khoa kiểm tra'); form.resetFields(); proposalForm.resetFields(); setStep(0); setRefreshKey(k => k + 1)
     } catch (e) { message.error(err(e)) } finally { setSaving(false) }
   }
   const nextStep = (values: { title: string; titleEn?: string; lecturerId: string; partnerStudentId?: string }) => { if (canRetry) void submit(values); else setStep(1) }
@@ -269,17 +269,21 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
     {round && <Alert showIcon type={round.active ? 'info' : 'warning'} title={round.active ? 'Đợt ĐATN đang mở' : 'Đợt ĐATN đã đóng'} description={round.active ? `Thời gian đăng ký: ${date(round.registration_opens_at)} – ${date(round.registration_closes_at)}. ${registrationOpen ? 'Đang tiếp nhận đăng ký.' : 'Hiện ngoài thời gian tiếp nhận đăng ký.'}` : 'Ngừng tiếp nhận đăng ký mới. Bạn vẫn xem được hồ sơ và theo dõi xử lý đăng ký đã gửi.'} />}
     {registeredThesis && <RegistrationOverview thesis={registeredThesis} roundName={round?.name} roundActive={round?.active} members={members} decisions={decisions} lastFeedback={lastFeedback} steps={workflowSteps} proposalPanelBelow />}
     {registeredThesis && registeredThesis.processInstanceId && <ProposalWorkspace thesis={registeredThesis} userId={String(currentUser.id)} onChanged={() => setRefreshKey(k => k + 1)} />}
-    {round && (!registeredThesis || canRetry) && <Card title={canRetry ? 'Gửi lại đăng ký' : 'Thông tin đăng ký'}>
+    {round && (!registeredThesis || canRetry) && <Card title={canRetry ? 'Xác nhận đăng ký giảng viên hướng dẫn' : 'Thông tin đăng ký'}>
       {round && <Alert type={registrationOpen ? 'info' : 'warning'} showIcon title={registrationOpen ? `Đang mở đăng ký đến ${date(round.registration_closes_at)}` : `Mốc đăng ký: ${date(round.registration_opens_at)} – ${date(round.registration_closes_at)}`} style={{ marginBottom: 16 }} />}
-      {canRetry && <p>Đề cương đã được duyệt. Xác nhận đăng ký ĐATN với giảng viên và tên đề tài. Thành viên nhóm được giữ theo hồ sơ ban đầu.</p>}
+      {canRetry && <>
+        <p>Đề cương đã được duyệt. Kiểm tra thông tin bên dưới và xác nhận đăng ký giảng viên hướng dẫn. Tên đề tài, giảng viên và thành viên nhóm được giữ như hồ sơ đã duyệt, không thể thay đổi ở bước này.</p>
+        <Descriptions column={1} bordered size="small" style={{ maxWidth: 700, marginBottom: 16 }} items={[{ key: 'title', label: 'Tên đề tài', children: registeredThesis?.title || '—' }, { key: 'lecturer', label: 'Giảng viên hướng dẫn', children: registeredThesis?.lecturer?.fullName || '—' }]} />
+        <Button action="send" type="primary" disabled={!canSubmit} loading={saving} onClick={() => void submit({ title: registeredThesis?.title ?? '', lecturerId: registeredThesis?.lecturer?.id ?? '' })}>Xác nhận đăng ký giảng viên hướng dẫn</Button>
+      </>}
       {!canRetry && <Steps size="small" current={step} items={[{ title: 'Thông tin đăng ký' }, { title: 'Nội dung đề cương' }]} style={{ maxWidth: 700, marginBottom: 24 }} />}
-      <Form form={form} layout="vertical" onFinish={nextStep} style={{ maxWidth: 700, display: step === 0 ? undefined : 'none' }}>
+      {!canRetry && <Form form={form} layout="vertical" onFinish={nextStep} style={{ maxWidth: 700, display: step === 0 ? undefined : 'none' }}>
         <Form.Item name="lecturerId" label="Giảng viên hướng dẫn" rules={[{ required: true }]}><Select disabled={!canSubmit} options={lecturers.filter(l => l.active).map(l => ({ value: l.lecturer_id, label: `${l.full_name} — ${l.orientation || 'Chưa có định hướng'}` }))} /></Form.Item>
         {!canRetry && <Form.Item name="partnerStudentId" label="Sinh viên cùng nhóm (không bắt buộc)"><Select allowClear showSearch optionFilterProp="label" disabled={!registrationOpen} placeholder="Chọn thêm tối đa 1 sinh viên" options={candidates.map(c => ({ value: c.id, label: `${c.full_name} (${c.username})` }))} /></Form.Item>}
         <Form.Item name="title" label="Tên đề tài (tiếng Việt)" rules={[{ required: true, whitespace: true }]}><Input disabled={!canSubmit} maxLength={255} /></Form.Item>
         {!canRetry && <Form.Item name="titleEn" label="Tên đề tài (tiếng Anh)" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tên đề tài tiếng Anh' }]}><Input disabled={!canSubmit} maxLength={255} /></Form.Item>}
-        <Button action="send" type="primary" htmlType="submit" disabled={!canSubmit} loading={saving}>{canRetry ? 'Xác nhận đăng ký ĐATN' : 'Tiếp tục'}</Button>
-      </Form>
+        <Button action="send" type="primary" htmlType="submit" disabled={!canSubmit} loading={saving}>Tiếp tục</Button>
+      </Form>}
       {!canRetry && step === 1 && <Form form={proposalForm} layout="vertical" onFinish={v => submit(form.getFieldsValue(), v.proposalContent)} style={{ maxWidth: 700 }}>
         <Alert type="info" showIcon style={{ marginBottom: 16 }} title={`Đề tài: ${form.getFieldValue('title') ?? ''}`} description={form.getFieldValue('titleEn') ? `Tiếng Anh: ${form.getFieldValue('titleEn')}` : undefined} />
         <Form.Item name="proposalContent" label="Nội dung đề cương" rules={[{ required: true, message: 'Vui lòng nhập nội dung đề cương' }]}><RichTextEditor disabled={!canSubmit} placeholder="Mô tả mục tiêu, phạm vi, công nghệ, kế hoạch thực hiện... Có thể dùng danh sách và bảng." /></Form.Item>

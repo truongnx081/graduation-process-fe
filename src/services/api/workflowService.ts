@@ -17,10 +17,10 @@ export interface Round { id: string; code: string; name: string; active: boolean
 export interface RoundLecturer { id: string; round_id: string; lecturer_id: string; full_name: string; email: string; phone?: string; orientation?: string; active: boolean }
 export interface WorkflowTemplate { id: string; name: string; version: number; status: 'DRAFT' | 'PUBLISHED'; process_definition_id?: string; published_at?: string }
 export interface WorkflowStep { id?: string; step_key: string; label: string; sort_order: number; kind: 'SUBMIT' | 'REVIEW' | 'TASK'; assignee_role: 'STUDENT' | 'LECTURER' | 'FACULTY_STAFF' | 'COMMITTEE'; due_days?: number; next_key?: string; reject_key?: string }
-export interface Submission { id: string; step_key: string; step_name?: string; content: string; explanation?: string; signature?: string; signature2?: string; attachment_url?: string; submitted_at: string; submitted_by: string }
+export interface Submission { id: string; step_key: string; step_name?: string; content: string; explanation?: string; signature?: string; signature2?: string; attachment_url?: string; submitted_at: string; submitted_by: string; submitted_by_id?: string }
 export interface ReviewRecord { id: string; step_key: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; thesis_id: string; thesis_title: string; student_name: string }
 export interface DocumentTemplate { code: string; name: string; file_name: string; is_default: boolean; updated_at?: string; updated_by?: string }
-export interface Feedback { id: string; step_key: string; step_name?: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string }
+export interface Feedback { id: string; step_key: string; step_name?: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; reviewer_id?: string }
 export interface OverdueTask { id: string; title: string; student_name: string; lecturer_name: string; task_id: string; task_name: string; due_date: string }
 export interface StepWindow { id: string; round_id: string; step_key: string; opens_at: string; closes_at: string }
 export interface DefenseSchedule { defense_at: string; room: string; council_name: string; notes?: string; published_at: string }
@@ -69,7 +69,7 @@ export const workflowService = {
     get: async (id: string) => unwrap<Thesis>(await apiClient.get(`/theses/${id}`)),
     create: async (payload: { title: string; titleEn?: string; studentId: string; lecturerId: string; phaseId: string; proposalContent: string; partnerStudentId?: string }) => unwrap<Thesis>(await apiClient.post('/theses', payload)),
     confirmGuidance: async (id: string, approved: boolean, comment?: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/guidance-confirmation`, { approved, comment })),
-    retryRegistration: async (id: string, title: string, lecturerId: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/registration-retry`, { title, lecturerId })),
+    retryRegistration: async (id: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/registration-retry`)),
     submitProposal: async (id: string, content: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/proposal`, { content })),
     update: async (id: string, payload: { title?: string; titleEn?: string; description?: string; lecturerId?: string; phaseId?: string }) => unwrap<Thesis>(await apiClient.put(`/theses/${id}`, payload)),
     remove: async (id: string) => { await apiClient.delete(`/theses/${id}`) },
