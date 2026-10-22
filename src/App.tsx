@@ -82,7 +82,7 @@ const TAB_TO_MENU_PATH = Object.entries(MENU_PATH_TO_TAB).reduce<Record<string, 
 )
 
 const normalizePath = (path: string) => {
-  if (!path || path === '/') return '/dashboard'
+  if (!path || path === '/' || path.replace(/\/+$/, '') === '/login') return '/dashboard'
   if (path.replace(/\/+$/, '') === '/rounds/semesters') return '/rounds/academic-years'
   return path.length > 1 ? path.replace(/\/+$/, '') : path
 }
@@ -141,7 +141,8 @@ export function App() {
   const handleTabChange = (tabKey: string, to?: string) => {
     if (dirtyNavigation.current && !window.confirm('Bỏ thay đổi phân quyền chưa lưu?')) return
     dirtyNavigation.current = false
-    const nextPath = normalizePath(to || TAB_TO_MENU_PATH[tabKey] || tabKey)
+    const rawPath = to || TAB_TO_MENU_PATH[tabKey] || tabKey
+    const nextPath = normalizePath(rawPath.startsWith('/') ? rawPath : `/${rawPath}`)
     const nextTab = MENU_PATH_TO_TAB[nextPath] || tabKey
 
     setCurrentTab(nextTab)
@@ -178,14 +179,20 @@ export function App() {
       if (path === '/rounds/academic-years') return <AcademicCalendarView currentUser={currentUser} />
       if (path === '/rounds/list' || path === '/rounds') return <RoundManagementView />
       if (path === '/rounds/schedule') return <RoundScheduleView />
-      if (path === '/workflow-config' || path === '/templates') return <WorkflowEditorView />
+      if (path === '/workflow-config' || path.startsWith('/workflow-config/')) return <WorkflowEditorView />
+      if (path === '/templates/documents') return <DocumentTemplatesView />
+      if (path === '/templates' || path.startsWith('/templates/')) return <WorkflowEditorView />
       if (path === '/progress/overdue') return <OverdueView />
       if (path === '/document-templates') return <DocumentTemplatesView />
+      if (path.startsWith('/committee/my/')) return <TaskView currentUser={currentUser} />
       if (path === '/lecturer/advising/proposals' || path === '/lecturer/advising/students') return <ProposalReviewHub currentUser={currentUser} />
       if (path === '/lecturer/advising/guidance') return <GuidanceConfirmHub currentUser={currentUser} />
       if (path === '/lecturer/advising/documents') return <GuidedThesesHub currentUser={currentUser} />
       if (path === '/progress/proposals') return <TaskView currentUser={currentUser} title="Duyệt đề cương" stepKeys={PROPOSAL_REVIEW_STEPS} />
       if (path === '/student/progress') return <ThesisView key="thesis-current" currentUser={currentUser} title="Đồ án đang thực hiện" view="current" />
+      if (path === '/student/submit') return <ThesisView key="thesis-submit" currentUser={currentUser} title="Nộp báo cáo" view="current" />
+      if (path === '/student/defense' || path.startsWith('/student/defense/')) return <ThesisView key="thesis-defense" currentUser={currentUser} title="Bảo vệ đồ án" view="current" />
+      if (path === '/reports/results') return <ThesisView key="thesis-results" currentUser={currentUser} title="Kết quả đồ án" view="completed" />
       if (path === '/student/history') return <ThesisView key="thesis-list" currentUser={currentUser} title="Danh sách đồ án" view="completed" />
       if (['/topics/all', '/student', '/student/documents', '/lecturer', '/lecturer/profile', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/history', '/progress/list', '/reports', '/reports/progress'].includes(path)) {
         return <ThesisView key="thesis-all" currentUser={currentUser} title="Hồ sơ ĐATN" />
@@ -245,7 +252,7 @@ export function App() {
       // If a route/URL has no existing component, gracefully catch and display 404 Route Not Found!
       return (
         <RouteNotFoundView
-          path={currentTab}
+          path={path}
           onBackToDashboard={() => handleTabChange('tong-quan', '/dashboard')}
           onGoToMenuConfig={() => handleTabChange('nguoi-dung-phan-quyen', '/users')}
         />

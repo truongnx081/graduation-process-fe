@@ -104,7 +104,16 @@ export const AppLayout: FC<AppLayoutProps> = ({
   const navItems = convertMasterTreeToNavItems(filteredTree as any)
   const flatten = (menus: MenuItemData[]): MenuItemData[] => menus.flatMap(menu => [menu, ...flatten(menu.children || [])])
   const routeKey = currentTab === 'nguoi-dung-phan-quyen' ? 'users' : currentTab
-  const routeAllowed = flatten(dynamicMenus).some(menu => menu.code === routeKey || menu.path === currentTab || menu.path === window.location.pathname)
+  const normalize = (p?: string) => {
+    const trimmed = (p || '').replace(/\/+$/, '') || '/'
+    if (trimmed === '/rounds/semesters') return '/rounds/academic-years'
+    if (trimmed === '/' || trimmed === '/login') return '/dashboard'
+    return trimmed
+  }
+  const currentPath = normalize(window.location.pathname)
+  const routeAllowed =
+    currentPath === '/dashboard' ||
+    flatten(dynamicMenus).some(menu => menu.code === routeKey || normalize(menu.path) === normalize(currentTab) || normalize(menu.path) === currentPath)
 
   const getRoleDisplayName = (r: string) => {
     switch (r) {
