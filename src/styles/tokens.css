@@ -1,55 +1,5 @@
-/* ─── Design Tokens ─────────────────────────────────────────────── */
-:root {
-  /* Layout & Canvas */
-  --ds-color-bg-layout: #f8fafc;
-  --ds-color-bg-container: #ffffff;
-  --ds-color-bg-elevated: #ffffff;
-
-  /* Typography / Text */
-  --ds-color-text-primary: #0f172a;
-  --ds-color-text-secondary: #475569;
-  --ds-color-text-tertiary: #94a3b8;
-  --ds-color-text-disabled: #cbd5e1;
-  --ds-color-text-inverse: #ffffff;
-
-  /* Borders & Lines */
-  --ds-color-icon: #64748b;
-  --ds-color-border: #e2e8f0;
-  --ds-color-border-secondary: #f1f5f9;
-
-  /* Fills & Controls */
-  --ds-color-fill: #f1f5f9;
-  --ds-color-control-bg: #f8fafc;
-
-  /* Brand / Primary */
-  --ds-color-brand-main: #0051d5;
-  --ds-color-brand-hover: #1e6bf2;
-  --ds-color-brand-bg: #eff6ff;
-
-  /* Semantic Feedback Colors */
-  --ds-color-success-main: #059669;
-  --ds-color-success-bg: #ecfdf5;
-  --ds-color-warning-main: #d97706;
-  --ds-color-warning-bg: #fffbeb;
-  --ds-color-danger-main: #dc2626;
-  --ds-color-danger-bg: #fef2f2;
-
-  /* Palette */
-  --ds-palette-gray-5: #f8fafc;
-
-  /* Shared data grid */
-  --ds-table-header-bg: #23486b;
-  --ds-table-header-hover: #2d5b85;
-  --ds-table-header-text: #ffffff;
-  --ds-table-border: #cbd9e7;
-  --ds-table-footer-bg: #edf3f9;
-
-  /* Fonts */
-  --ds-font-family-sans: 'Roboto Variable', Roboto, Arial, sans-serif;
-  --ds-font-family-mono: 'Roboto Variable', Roboto, Arial, sans-serif;
-  --ds-font-size-body-sm: 0.8125rem;
-  --ds-line-height-body-sm: 1.25rem;
-}
+/* Design variables are defined in components/ui/UIProvider/tokens.ts.
+   UIProvider installs them on :root so dialogs and dropdown portals inherit them. */
 
 /* Dark mode overrides if .dark class is on <html> or <body> */
 .dark {

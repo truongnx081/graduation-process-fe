@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Descriptions, Divider, Empty, Modal, Select, Skeleton, Space, Tag } from 'antd'
+import { Alert, Button, Descriptions, Divider, Empty, Modal, Select, Skeleton, Space, Tag } from '@/components/ui'
 import { EditOutlined, ExportOutlined, FileTextOutlined, InfoCircleOutlined } from '@ant-design/icons'
-import { RichTextEditor, RichTextView } from '@/components/ui'
+import { RichTextEditor, RichTextView, ReviewLayout, DeadlineIndicator } from '@/components/ui'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
 import { workflowService, type Feedback, type Submission, type Task } from '@/services/api/workflowService'
 import { passLabel } from './ProposalWorkspace'
@@ -63,25 +63,25 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
   const isFile = !!sub?.attachment_url?.startsWith('/api/theses/')
 
   return (
-    <Modal open={!!task} onCancel={onClose} footer={null} width="min(98vw, 1600px)" centered destroyOnHidden
+    <Modal variant="workspace" open={!!task} onCancel={onClose} footer={null} width="min(98vw, 1600px)" centered destroyOnHidden
       styles={{ container: { padding: 0, overflow: 'hidden', background: '#eef0f3' }, header: { padding: '12px 20px', margin: 0, background: '#fff' } }}
       title={<div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingRight: 40 }}>
         <FileTextOutlined /><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{task?.name}{task?.studentName ? ` · ${task.studentName}` : ''}</span>
-        <Space>
+        <Space wrap>
           <Button size="small" icon={<ExportOutlined />} disabled={!pdfUrl} onClick={() => window.open(`${pdfUrl}${PDF_VIEW}`, '_blank')}>Mở trong tab mới</Button>
           <Button size="small" type={infoOpen ? 'primary' : 'default'} icon={<InfoCircleOutlined />} aria-pressed={infoOpen} onClick={() => setInfoOpen(v => !v)}>{infoOpen ? 'Ẩn thông tin' : 'Hiện thông tin'}</Button>
           <Button size="small" type={feedbackOpen ? 'primary' : 'default'} icon={<EditOutlined />} aria-pressed={feedbackOpen} onClick={() => setFeedbackOpen(v => !v)}>{feedbackOpen ? 'Ẩn phản hồi' : 'Hiện phản hồi'}</Button>
         </Space>
       </div>}>
-      <div style={{ display: 'flex', height: 'calc(100vh - 140px)', minHeight: 420 }}>
-        {infoOpen && <aside aria-label="Thông tin báo cáo" style={{ width: 320, flex: 'none', overflow: 'auto', padding: 16, background: '#fff', borderRight: '1px solid #e5e7eb' }}>
+      <ReviewLayout
+        information={infoOpen && <>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>Thông tin</div>
           <Descriptions column={1} size="small" items={task ? [
             { key: 'thesis', label: 'Đề tài', children: task.thesisTitle || '—' },
             { key: 'student', label: 'Sinh viên', children: task.studentName || '—' },
             { key: 'step', label: 'Việc cần làm', children: task.name },
             { key: 'assignee', label: 'Người xử lý', children: task.assigneeName || 'Chưa có người nhận' },
-            { key: 'due', label: 'Hạn xử lý', children: dateText(task.dueDate) },
+            { key: 'due', label: 'Hạn xử lý', children: <DeadlineIndicator value={task.dueDate} /> },
           ] : []} />
           <div style={{ fontWeight: 600, margin: '16px 0 8px' }}>Bài nộp của sinh viên</div>
           {sub === undefined && !error ? <Skeleton active paragraph={{ rows: 3 }} /> : <>
@@ -106,18 +106,8 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
               {item.comment?.trim() ? <RichTextView html={item.comment} /> : <span style={{ color: '#8a94a6' }}>Không có nhận xét.</span>}
             </div>)}
           </>}
-        </aside>}
-
-        <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-          {isFile && pdfUrl
-            ? <iframe title="Báo cáo PDF" src={`${pdfUrl}${PDF_VIEW}`} style={{ flex: 1, width: '100%', border: 0, background: '#525659' }} />
-            : <div style={{ flex: 1, display: 'grid', placeItems: 'center', padding: 24 }}>
-              {isFile ? <Skeleton active style={{ width: 360 }} />
-                : <Empty description={sub === undefined && !error ? 'Đang tải báo cáo...' : 'Không có file PDF để hiển thị'} />}
-            </div>}
-        </main>
-
-        {feedbackOpen && <aside aria-label="Phản hồi" style={{ width: 400, flex: 'none', overflow: 'auto', padding: 16, background: '#fff', borderLeft: '1px solid #e5e7eb' }}>
+        </>}
+        feedback={feedbackOpen && <>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>Phản hồi báo cáo</div>
           {task && <Tag style={{ marginBottom: 12 }}>{task.name}</Tag>}
           <label htmlFor="report-decision" style={{ display: 'block', marginBottom: 6 }}>Kết quả đánh giá</label>
@@ -129,8 +119,15 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
             {canClaim && <Button onClick={onClaim}>Nhận tác vụ</Button>}
             <Button type="primary" disabled={completeDisabled} onClick={onComplete}>Hoàn thành</Button>
           </Space>
-        </aside>}
-      </div>
+        </>}
+      >
+          {isFile && pdfUrl
+            ? <iframe title="Báo cáo PDF" src={`${pdfUrl}${PDF_VIEW}`} style={{ flex: 1, width: '100%', border: 0, background: '#525659' }} />
+            : <div style={{ flex: 1, display: 'grid', placeItems: 'center', padding: 24 }}>
+              {isFile ? <Skeleton active style={{ width: 360 }} />
+                : <Empty description={sub === undefined && !error ? 'Đang tải báo cáo...' : 'Không có file PDF để hiển thị'} />}
+            </div>}
+      </ReviewLayout>
     </Modal>
   )
 }

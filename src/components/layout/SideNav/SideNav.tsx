@@ -399,6 +399,7 @@ export const SideNav: FC<SideNavProps> = ({
         </div>
 
         {/* 2. Right Sub-Panel Navigation (248px) */}
+        {activeChildren.length > 0 && (
         <div className={`sidenav-panel ${styles.subPanel} ${collapsed ? styles.collapsed : styles.expanded}`}>
           <div style={{ width: 248, padding: 12 }}>
             {activeLabel && (
@@ -425,6 +426,7 @@ export const SideNav: FC<SideNavProps> = ({
             />
           </div>
         </div>
+        )}
       </div>
 
       {/* Quick Search Modal */}

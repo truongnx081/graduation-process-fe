@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { App, Alert, Button, Card, Checkbox, DatePicker, EmptyState, ErrorState, FilterField, Form, FormModal, Input, InputNumber, ManagementWorkspace, PageHeader, Popup, Popconfirm, Select, SimpleDataTable, Space, StatusBadge, Switch, TreeDataTable, singleRowSelection } from '@/components/ui'
+import { App, Alert, Button, DeadlineIndicator, ReviewLayout, Card, Checkbox, DatePicker, EmptyState, ErrorState, FilterField, Form, FormModal, Input, InputNumber, ManagementWorkspace, PageHeader, Popup, Popconfirm, Select, SimpleDataTable, Space, StatusBadge, Switch, TreeDataTable, singleRowSelection } from '@/components/ui'
 import './preview.scss'
 
 const records = [
@@ -11,6 +11,7 @@ export function Preview() {
   const { message, modal } = App.useApp()
   const [formOpen, setFormOpen] = useState(false)
   const [detailOpen, setDetailOpen] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [applied, setApplied] = useState('')
   const [selected, setSelected] = useState<string>()
@@ -22,6 +23,7 @@ export function Preview() {
       <Space wrap>
         <Button action="add" type="primary" onClick={() => setFormOpen(true)}>Mở biểu mẫu</Button>
         <Button action="view" onClick={() => setDetailOpen(true)}>Xem chi tiết</Button>
+        <Button action="review" onClick={() => setReviewOpen(true)}>Xét duyệt tài liệu</Button>
         <Button action="more" type="text">Nút phụ</Button><Button action="lock" disabled>Chưa khả dụng</Button><Button action="save" loading>Đang lưu</Button>
         <Popconfirm title="Xác nhận thao tác minh họa?" onConfirm={() => void message.success('Đã xác nhận trên bản xem thử')}><Button action="confirm" danger>Xác nhận</Button></Popconfirm>
         <Button action="save" onClick={() => modal.confirm({ title: 'Bỏ thay đổi chưa lưu?', content: 'Đây là hộp xác nhận dùng chung.', okText: 'Bỏ thay đổi', cancelText: 'Tiếp tục chỉnh' })}>Thay đổi chưa lưu</Button>
@@ -49,6 +51,7 @@ export function Preview() {
       </ManagementWorkspace>
     </section>
     <Card title="Bảng phân cấp"><div style={{ height: 300 }}><TreeDataTable rowKey="id" pagination={false} dataSource={[{ id: 'root', name: 'Quản lý đồ án', children: [{ id: 'child', name: 'Danh sách đề tài' }] }]} columns={[{ title: 'Tên menu', dataIndex: 'name' }]} /></div></Card>
+    <Card title="Hạn xử lý"><Space wrap><DeadlineIndicator value="2026-10-21T09:00:00+07:00" now={Date.parse("2026-10-23T09:00:00+07:00")} /><DeadlineIndicator value="2026-10-24T09:00:00+07:00" now={Date.parse("2026-10-23T09:00:00+07:00")} /><DeadlineIndicator /></Space></Card>
     <Card title="Thông báo và trạng thái"><Space orientation="vertical" style={{ width: '100%' }}>
       <Alert type="success" title="Đã lưu thay đổi" /><ErrorState message="Không thể tải dữ liệu" onRetry={() => void message.info('Đã thử lại trên bản xem thử')} /><EmptyState />
     </Space></Card>
@@ -59,6 +62,9 @@ export function Preview() {
         <Form.Item name="status" label="Trạng thái"><Select options={[{ value: 'open', label: 'Đang thực hiện' }, { value: 'pending', label: 'Chờ xét duyệt' }]} /></Form.Item>
       </Form>
     </FormModal>
+    <Popup variant="workspace" title="Xét duyệt tài liệu" open={reviewOpen} width={1200} onCancel={() => setReviewOpen(false)} footer={<Button action="cancel" onClick={() => setReviewOpen(false)}>Đóng</Button>}>
+      <ReviewLayout information={<><h3>Thông tin hồ sơ</h3><p>Đề cương đồ án tốt nghiệp</p><StatusBadge tone="warning">Chờ xét duyệt</StatusBadge></>} feedback={<><h3>Phản hồi</h3><Input.TextArea aria-label="Nhận xét" placeholder="Nhập nhận xét cho sinh viên" rows={5} /><Button type="primary" style={{ marginTop: 16 }} onClick={() => { setReviewOpen(false); void message.success('Đã kiểm tra bố cục xét duyệt — không ghi dữ liệu') }}>Hoàn thành</Button></>}><article style={{ background: 'white', margin: 16, padding: 24 }}><h2>Đề cương đồ án</h2><p>Vùng xem tài liệu và phản hồi dùng chung. Trên điện thoại, các cột chuyển thành từng khối để đọc và thao tác.</p></article></ReviewLayout>
+    </Popup>
     <Popup title="Chi tiết đề tài" open={detailOpen} onCancel={() => setDetailOpen(false)} footer={<Button action="cancel" onClick={() => setDetailOpen(false)}>Đóng</Button>}><p>Nội dung chi tiết dùng chung kiểu popup với biểu mẫu, có vùng nội dung cuộn và nút đóng rõ ràng.</p></Popup>
   </main>
 }

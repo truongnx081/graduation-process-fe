@@ -1,8 +1,9 @@
-import { useId, useState, type ReactNode } from 'react'
-import { Button, Spin } from '../Controls'
-import { DownOutlined, ReloadOutlined, SearchOutlined, UpOutlined } from '@ant-design/icons'
+import type { ReactNode } from 'react'
+import { Spin } from '../Controls'
+import { FilterPanel } from '../FilterPanel'
 import { TableToolbar, type TableToolbarProps } from '../TableToolbar'
 import styles from './ManagementWorkspace.module.scss'
+
 
 export interface ManagementWorkspaceProps {
   title: string
@@ -19,18 +20,11 @@ export interface ManagementWorkspaceProps {
 }
 
 /** Compact data workspace: fixed toolbar and filter band, independently scrollable grids. */
-export function ManagementWorkspace({ title, description, filters, onSearch, onReset, actions = [], selectionLabel, loading = false, scrollBody = false, children }: ManagementWorkspaceProps) {
-  const [collapsed, setCollapsed] = useState(false)
-  const filterId = useId()
+export function ManagementWorkspace({ title, filters, onSearch, onReset, actions = [], selectionLabel, loading = false, scrollBody = false, children }: ManagementWorkspaceProps) {
   return (
     <section className={styles.workspace} data-management-workspace aria-label={title}>
-      {description && <p className={styles.description}>{description}</p>}
-      {(filters || actions.length > 0) && <TableToolbar className={styles.toolbar} selectionLabel={selectionLabel} extraLeft={filters && <Button size="small" aria-label={collapsed ? 'Mở bộ lọc' : 'Thu gọn bộ lọc'} aria-expanded={!collapsed} aria-controls={filterId} icon={collapsed ? <DownOutlined /> : <UpOutlined />} onClick={() => setCollapsed(!collapsed)}>{collapsed ? 'Mở bộ lọc' : 'Thu gọn bộ lọc'}</Button>} actions={[
-        ...(onSearch ? [{ key: 'search', content: <Button size="small" type="primary" icon={<SearchOutlined />} loading={loading} onClick={onSearch}>Tìm kiếm</Button> }] : []),
-        ...(onReset ? [{ key: 'reset', content: <Button size="small" icon={<ReloadOutlined />} onClick={onReset}>Đặt lại</Button> }] : []),
-        ...actions,
-      ]} />}
-      {filters && <form id={filterId} className={styles.filters} hidden={collapsed} onSubmit={event => { event.preventDefault(); onSearch?.() }}>{filters}</form>}
+      <TableToolbar className={styles.toolbar} extraLeft={<h1 className={styles.pageTitle}>{title}</h1>} selectionLabel={selectionLabel} actions={actions} />
+      {filters && <FilterPanel embedded onSearch={onSearch} onReset={onReset} loading={loading}>{filters}</FilterPanel>}
       <div className={styles.body}><Spin spinning={loading} classNames={{ root: styles.content }}><div className={`${styles.contentBody} ${scrollBody ? styles.contentBodyScroll : ''}`}>{children}</div></Spin></div>
     </section>
   )

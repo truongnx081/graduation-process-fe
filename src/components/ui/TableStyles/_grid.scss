@@ -1,0 +1,183 @@
+// Table styling comes from the theme tokens (--ds-color-*), so it follows light/dark and the brand colour.
+// Selectors go through `.tableScrollArea` to win over the shared AppTable header skin.
+
+.wrapper {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ds-color-bg-container);
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+/* Dùng khi có toolbar riêng bên ngoài */
+.flat {
+  border-top: none;
+}
+
+.tableScrollArea {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.row {
+  color: var(--ds-color-text-primary);
+}
+
+.wrapper .tableScrollArea :global(.ant-table) {
+  color: var(--ds-color-text-primary);
+  font-size: 13px;
+  background: transparent;
+}
+
+// Every antd table part (wrapper, container, scroll holders, header cells...) is square.
+.wrapper .tableScrollArea :global([class*="ant-table"]),
+.wrapper .tableScrollArea :global(.ant-table),
+.wrapper .tableScrollArea :global(.ant-table-container),
+.wrapper .tableScrollArea :global(.ant-table-container table),
+.wrapper .tableScrollArea :global(.ant-table-container table > thead > tr > *),
+.wrapper .tableScrollArea :global(.ant-table-container table > tbody > tr > *) {
+  border-radius: 0 !important;
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
+  border-end-start-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-container) {
+  border: 0 !important;
+}
+
+/* Shared academic-blue header, aligned with the content columns. */
+.wrapper .tableScrollArea :global(.ant-table-thead > tr > th) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 11px 16px !important;
+  background: var(--ds-table-header-bg) !important;
+  color: var(--ds-table-header-text) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.4;
+  text-align: left !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ds-color-border) !important;
+  border-radius: 0 !important;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-thead > tr > th::before) {
+  display: none !important;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-thead > tr > th.ant-table-cell-align-center),
+.wrapper .tableScrollArea :global(.ant-table-thead .ant-table-selection-column) {
+  text-align: center !important;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-thead .ant-table-column-sorters) {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-thead > tr > th.ant-table-column-has-sorters:hover) {
+  background: var(--ds-table-header-hover) !important;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-column-sorter),
+.wrapper .tableScrollArea :global(.ant-table-filter-trigger) {
+  color: var(--ds-table-header-text);
+}
+
+.wrapper .tableScrollArea :global(.ant-table-column-sorter-up.active),
+.wrapper .tableScrollArea :global(.ant-table-column-sorter-down.active),
+.wrapper .tableScrollArea :global(.ant-table-filter-trigger.active) {
+  color: var(--ds-table-header-text);
+}
+
+.wrapper .tableScrollArea :global(.ant-table-filter-trigger:hover) {
+  color: var(--ds-table-header-text);
+  background: var(--ds-color-brand-bg);
+}
+
+/* Rows: horizontal rules only, no column borders */
+.wrapper .tableScrollArea :global(.ant-table-tbody > tr:not(.ant-table-measure-row) > td) {
+  padding: 13px 16px !important;
+  font-size: 13px !important;
+  color: var(--ds-color-text-primary);
+  line-height: 1.5;
+  vertical-align: middle;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ds-color-border-secondary) !important;
+}
+
+// Ant Design uses this invisible row to measure column widths when scrolling.
+// Keep cell spacing at zero so data-cell padding does not turn it into a blank row.
+.wrapper .tableScrollArea :global(.ant-table-tbody > tr.ant-table-measure-row > td) {
+  height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  line-height: 0 !important;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-tbody > tr:last-child > td) {
+  border-bottom: 0 !important;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-tbody > tr:not(.ant-table-row-selected):not(.ant-table-measure-row):hover > td) {
+  background: var(--ds-color-control-bg) !important;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-tbody > tr.ant-table-row-selected > td) {
+  background: var(--ds-color-brand-bg) !important;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-tbody > tr.ant-table-row-selected > td:first-child) {
+  box-shadow: inset 3px 0 0 var(--ds-color-brand-main);
+}
+
+.wrapper .tableScrollArea :global(.ant-table-cell) {
+  word-break: break-word;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-cell.ant-table-cell-ellipsis) {
+  white-space: nowrap;
+}
+
+.wrapper .tableScrollArea :global(.ant-table-placeholder .ant-table-cell) {
+  border-bottom: 0 !important;
+}
+
+.wrapper :global(.simple-table__number) {
+  color: var(--ds-color-text-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: left;
+}
+
+.wrapper :global(.simple-table__actions) {
+  white-space: nowrap;
+  text-align: left;
+}
+
+.wrapper :global(.simple-table__actions .ant-space) {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.wrapper :global(.ant-btn) {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.emptyState {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-color-text-tertiary);
+}

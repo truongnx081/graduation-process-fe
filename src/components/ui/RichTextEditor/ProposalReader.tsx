@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { App, Button, Dropdown, Empty, Modal, Select, Switch, Tag } from 'antd'
+import { App, Button, Dropdown, Empty, Modal, Select, Switch, Tag } from '../Controls'
 import { DownloadOutlined, EditOutlined, FileSearchOutlined, FileTextOutlined, VerticalAlignTopOutlined } from '@ant-design/icons'
 import DOMPurify from 'dompurify'
 import styles from './RichTextEditor.module.scss'
@@ -93,7 +93,7 @@ export function ProposalReader({ open, onClose, title, subtitle, html, explanati
   }
 
   return (
-    <Modal open={open} onCancel={onClose} onOk={onClose} width={`min(96vw, ${920 + (leftOpen ? 360 : 0) + (aside && asideOpen ? 400 : 0)}px)`} centered destroyOnHidden
+    <Modal variant="workspace" open={open} onCancel={onClose} onOk={onClose} width={`min(96vw, ${920 + (leftOpen ? 360 : 0) + (aside && asideOpen ? 400 : 0)}px)`} centered destroyOnHidden
       title={<div className={styles.readerTitle}><FileTextOutlined /> <span>{title}</span>{words > 0 && <Tag style={{ marginLeft: 8, fontWeight: 400 }}>{words.toLocaleString('vi-VN')} từ · khoảng {pages} trang A4</Tag>}<div style={{ marginLeft: 'auto', marginRight: 24, display: 'flex', gap: 8 }}>
           {onExport && <Dropdown trigger={['click']} menu={{
             onClick: ({ key }) => { const [kind, format] = key.split(':') as [ExportKind, ExportFormat]; void runExport(kind, format) },

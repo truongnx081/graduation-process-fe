@@ -4,12 +4,13 @@ import { rolePermissions } from '@/features/admin/pages/RbacManagement/RoleRbac.
 import { AccessDenied, ErrorState } from '@/components/ui'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Alert, App, Button, Checkbox, Form, Input, Modal, Popconfirm, Select, Segmented, Space, Tag, Tooltip } from '@/components/ui'
-import { PlusOutlined, SaveOutlined, EditOutlined } from '@ant-design/icons'
+import { PlusOutlined, SaveOutlined, EditOutlined, FileExcelOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { SimpleDataTable } from '@/components/ui/SimpleDataTable'
 import { FilterField, FormModal, ManagementPanel, ManagementSplitPane, ManagementWorkspace, singleRowSelection, StatusBadge } from '@/components/ui'
 import { rbacService, subscribeRbacChanges, type MenuItemData, type PermissionItem, type RbacSetupData, type RoleItem, type UserItem } from '@/services/api/rbacService'
 import { friendlyError, moduleLabel, permissionLabel, roleLabel, screenLabel, userTypeLabel, vietnameseValidation } from './rbacLabels'
+import { UserImportModal } from './UserImportModal'
 import styles from './RbacSetupView.module.scss'
 
 const titles: Record<string, string> = { users: 'Người dùng', roles: 'Vai trò & Phân quyền' }
@@ -35,6 +36,7 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
   const [stale, setStale] = useState(false)
   const [editingUser, setEditingUser] = useState<UserItem | null>(null)
   const [userOpen, setUserOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [memberUser, setMemberUser] = useState<UserItem | null>(null)
   const [memberRoles, setMemberRoles] = useState<string[]>([])
   const [roundId, setRoundId] = useState<string | undefined>()
@@ -189,6 +191,7 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
   return <>
     <ManagementWorkspace title={titles[tab]} loading={loading} selectionLabel={tab === 'users' ? selectedUser?.fullName : undefined} onSearch={() => setSearch(query)} onReset={() => { setQuery(''); setSearch('') }} filters={<FilterField label={tab === 'users' ? 'Người dùng' : 'Tên vai trò hoặc màn hình'} htmlFor="rbac-query"><Input id="rbac-query" allowClear value={query} onChange={event => setQuery(event.target.value)} placeholder={tab === 'users' ? 'Họ tên, tên đăng nhập, vai trò...' : 'Tên vai trò hoặc màn hình...'} /></FilterField>} actions={tab === 'users' ? [
 { key: '0', content: (<Button type="primary" icon={<PlusOutlined />} disabled={!can(userPermissions.create) || saving || loading} onClick={() => openUser(null)}>Thêm</Button>) },
+{ key: '3', content: (<Button icon={<FileExcelOutlined />} disabled={!can(userPermissions.create) || saving || loading} onClick={() => setImportOpen(true)}>Nhập Excel</Button>) },
 { key: '1', content: (<Button icon={<EditOutlined />} disabled={!selectedUser || !can(userPermissions.update) || saving || loading} onClick={() => { if (selectedUser) openUser(selectedUser) }}>Chỉnh sửa</Button>) },
 { key: '2', content: (<Button action="assign" disabled={!selectedUser || selectedUser.userType !== 'LECTURER' || !can(userPermissions.assignRole) || saving || loading} onClick={() => { if (selectedUser) { setMemberUser(selectedUser); setMemberRoles([]); setRoundId(undefined) } }}>Gán vai trò</Button>) },
     ] : [
@@ -223,6 +226,8 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
         <p className={styles.note}>Tài khoản tự nhận vai trò nền theo loại hồ sơ. Giảng viên có thể được gán thêm nhiệm vụ Khoa hoặc Hội đồng.</p>
       </Form>
     </FormModal>
+    {/* importUsers() notifies rbac listeners, so the list reloads itself after a real import. */}
+    <UserImportModal open={importOpen} onClose={() => setImportOpen(false)} />
     <Modal title={`Vai trò: ${memberUser?.fullName || ''}`} open={!!memberUser} onCancel={() => setMemberUser(null)} footer={null} destroyOnHidden>
       <Space orientation="vertical" style={{ width: '100%' }}>
         <p className={styles.note}>Vai trò quyết định quyền truy cập. Chọn phạm vi toàn hệ thống hoặc chỉ một đợt đồ án.</p>

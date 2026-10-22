@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Collapse } from 'antd'
-import { Alert, Button, Card, Descriptions, Space, Steps, Tag, Timeline } from '@/components/ui'
+import { Collapse } from '@/components/ui'
+import { ContentColumns, Alert, Button, Card, Descriptions, Space, Steps, Tag, Timeline } from '@/components/ui'
 import { FileTextOutlined } from '@ant-design/icons'
 import { ProposalReader, RichTextView, type ProposalVersion } from '@/components/ui'
 import { loadLatestSubmission, loadProposalVersions } from './ProposalWorkspace'
@@ -70,20 +70,21 @@ export function RegistrationOverview({ thesis, roundName, roundActive, members =
   const alertTitle = rejected ? 'Giảng viên đã từ chối nhận hướng dẫn'
     : completed ? 'Đồ án đã hoàn thành'
       : sentBack ? `${lastFeedback.step_name || 'Bước duyệt'}: cần chỉnh sửa`
-        : currentStep ? (myTurn ? `Đến lượt bạn: ${currentStep.label}` : `Đang chờ ${waitingFor}: ${currentStep.label}`)
+        : currentStep ? (myTurn ? `Việc cần làm: ${currentStep.label}` : `Đang chờ ${waitingFor}: ${currentStep.label}`)
           : thesisStatusLabel(thesis)
   const alertText = rejected ? (thesis.guidanceComment ? <RichTextView html={thesis.guidanceComment} /> : 'Xem phản hồi bên dưới để biết lý do.')
     : completed ? 'Hồ sơ đã đi hết quy trình của học kỳ.'
-      : sentBack ? (viewerIsStudent ? `${lastFeedback.reviewer} đã xem xét và yêu cầu chỉnh sửa. Đọc phản hồi rồi gửi lại ở mục bên dưới; quy trình sẽ chạy tiếp sau khi bạn gửi.` : `${lastFeedback.reviewer} đã yêu cầu chỉnh sửa. Đang chờ sinh viên gửi lại.`)
+      : sentBack ? (viewerIsStudent ? `${lastFeedback.reviewer} yêu cầu chỉnh sửa. Đọc phản hồi rồi gửi lại ở mục bên dưới.` : `${lastFeedback.reviewer} đã yêu cầu chỉnh sửa. Đang chờ sinh viên gửi lại.`)
         : currentStep ? (myTurn ? 'Bạn cần hoàn thành bước này để hồ sơ đi tiếp.' : viewerIsStudent ? 'Bạn không cần làm gì thêm; trạng thái tự cập nhật khi có kết quả.' : 'Trạng thái tự cập nhật khi có kết quả.')
           : started ? 'Hồ sơ đang được xử lý theo quy trình của học kỳ.' : 'Đề cương chưa bắt đầu xử lý.'
   // Only the student page shows the proposal panel under the overview (with its own viewer); lecturers and Faculty need this button.
   const hasProposalPanel = proposalPanelBelow && started && ['submitProposal', 'reviseProposal', 'submitSignedProposal', 'reviewProposal', 'facultyFinalApproval', 'advisorSignature'].includes(thesis.currentStatus || '')
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <ContentColumns>
     <Card size="small" title="Tiến độ đồ án" extra={<Tag color={thesisStatusColor(thesis)}>{currentStep && started && !completed && !rejected ? currentStep.label : thesisStatusLabel(thesis)}</Tag>}>
       {steps.length > 0 && <Steps size="small" current={Math.max(0, phaseIndex)} status={rejected || sentBack ? 'error' : undefined}
         items={PHASES.map((phase, index) => ({ title: phase.label, status: phaseIndex < 0 ? 'wait' : undefined, disabled: index > phaseIndex }))} />}
-      <Alert style={{ marginTop: 20 }} showIcon type={alertType} title={alertTitle} description={alertText} />
+      <Alert style={{ marginTop: 12 }} showIcon type={alertType} title={alertTitle} description={alertText} />
       {steps.length > 0 && started && pastSteps.length > 0 && <Collapse ghost size="small" style={{ marginTop: 8 }} onChange={loadActivities}
         items={[{ key: 'past', label: `Các bước đã qua (${pastSteps.length})`, children: <Timeline items={pastSteps.map(step => ({ color: 'green', children: <><b>{step.label}</b>{step.at && <div style={{ color: '#8a94a6' }}>{date(step.at)}</div>}</> }))} /> }]} />}
     </Card>
@@ -98,6 +99,7 @@ export function RegistrationOverview({ thesis, roundName, roundActive, members =
         { key: 'members', label: 'Thành viên nhóm', span: 2, children: <Space wrap>{(members.length ? members.map(m => m.user) : [thesis.student]).filter(Boolean).map(person => <Tag key={person!.id}>{person!.fullName} ({person!.username})</Tag>)}</Space> },
       ]} />
     </Card>
+    </ContentColumns>
     <ProposalReader open={viewing} onClose={() => setViewing(false)} title={`Đề cương: ${thesis.title}`} html={proposalHtml} explanation={proposalExplanation} versions={proposalVersions} onExport={(kind, format, version) => exportThesisDocument(thesis.id, kind, format, version?.id)} />
   </div>
 }

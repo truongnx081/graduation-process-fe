@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, App, Button, Card, Checkbox, Empty, Input, Space, Tag, Timeline } from 'antd'
+import { ContentColumns, Alert, App, Button, Card, Checkbox, Empty, Input, Space, Tag, Timeline } from '@/components/ui'
 import { FileTextOutlined, SendOutlined } from '@ant-design/icons'
 import { cleanExplanation, emptyExplanationRow, parseExplanation, ProposalReader, RichTextEditor, RichTextView, SignaturePad, type ExplanationRow, type ProposalSignature, type ProposalVersion } from '@/components/ui'
 import { ExplanationForm } from './ExplanationForm'
@@ -145,6 +145,7 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
   }
 
   return <>
+    <ContentColumns>
     {/* Faculty feedback is only relevant while the student still has to act on it. */}
     {editable && <Card size="small" title="Phản hồi của Khoa" extra={<Button size="small" icon={<FileTextOutlined />} onClick={() => setReading(true)}>Xem đề cương đã gửi</Button>}>
       {reviews.length === 0
@@ -208,6 +209,7 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
           </Space>
         </>}
     </Card>}
+    </ContentColumns>
     <ProposalReader open={reading} onClose={() => setReading(false)} title={`Đề cương: ${thesis.title}`} html={latest} explanation={latestExplanation} versions={versions} signatures={lecturerSignatures} onExport={(kind, format, version) => exportThesisDocument(thesis.id, kind, format, version?.id)} />
   </>
 }

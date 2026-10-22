@@ -7,14 +7,14 @@
       color: var(--ds-table-header-text) !important;
       font-size: 13px !important;
       font-weight: 700 !important;
-      text-align: center !important;
+      text-align: left !important;
       text-transform: none !important;
       letter-spacing: normal !important;
       border-bottom: 2px solid #163a5c !important;
     }
 
     .ant-table-thead .ant-table-column-sorters {
-      justify-content: center;
+      justify-content: flex-start;
     }
 
     col.ant-table-selection-col {
@@ -56,3 +56,9 @@
   :global(.ant-table-pagination.ant-pagination) { margin:0 !important; padding:12px 16px; min-height:58px; background:var(--ds-table-footer-bg); border-top:1px solid var(--ds-table-border); border-radius:0 0 10px 10px; }
   @include pagination.controls;
 }
+
+.table :global(.ant-table-thead > tr > th.ant-table-cell-align-center) { text-align:center !important; }
+.table :global(.ant-table-thead > tr > th.ant-table-cell-align-right) { text-align:left !important; }
+
+/* Header labels are centered; record values are always left aligned. */
+.table :global(.ant-table-tbody > tr > td:not(.ant-table-selection-column)) { text-align:left !important; }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Popconfirm, Space, Table, Tag, Upload } from 'antd'
+import { Alert, App, Button, Card, Popconfirm, Space, Table, Tag, Upload } from '@/components/ui'
 import { DownloadOutlined, ReloadOutlined, UndoOutlined, UploadOutlined } from '@ant-design/icons'
 import { ManagementWorkspace, SimpleDataTable } from '@/components/ui'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'

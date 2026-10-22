@@ -1,3 +1,37 @@
+## Bố cục nội dung ngắn và nộp đề cương
+
+- ContentColumns dành cho các khối liên quan: tiến độ/thông tin đăng ký, phản hồi/chỉnh sửa đề cương. Hai cột trên màn rộng, một cột dưới 1100px, chiều cao theo nội dung.
+- FormGrid chia các trường đăng ký thành hai cột, về một cột dưới 700px. Vùng nhập đề cương dùng toàn bộ chiều rộng thay cho giới hạn 700px.
+- Bảng dữ liệu vẫn lấp đầy vùng còn lại; biểu mẫu và card không bị ép giãn theo bảng.
+
+## Điều chỉnh bố cục theo phản hồi
+
+- Giữ tên trang ở bên trái toolbar của ManagementWorkspace, cùng hàng các nút thao tác. Không hiển thị mô tả dài bên dưới.
+- FilterPanel là khối tham số lọc dùng chung, chứa các FilterField độc lập, nhãn luôn hiện, tìm kiếm/đặt lại và thu gọn. Trường đơn không kéo dài hết màn.
+- Bảng danh sách trong workspace dùng chiều cao còn lại thay cho giới hạn 440px; màn có nội dung phụ vẫn cuộn.
+- Tiêu đề cột bảng căn trái; nội dung dữ liệu căn trái. Radio/checkbox chọn dòng giữ vị trí giữa cột.
+
+# Chuẩn UI dùng chung — 23/10/2026
+
+Phần này là chuẩn hiện hành; ghi chép bên dưới là lịch sử, không dùng các kích thước hoặc màu cũ để triển khai màn mới.
+
+- Nguồn token duy nhất: src/components/ui/UIProvider/tokens.ts. Theme Ant Design đọc cùng token; UIProvider cài biến CSS lên :root để cả portal popup kế thừa. tokens.css giữ phần tương thích dark mode.
+- Chữ nội dung 14px, bảng 13px; control thường 38px, small 34px. Roboto hỗ trợ tiếng Việt. Màu chính xanh học thuật; nền sáng; thông báo và StatusBadge dùng màu ngữ nghĩa.
+- Mọi control runtime trong features/layout đi qua @/components/ui. Type vẫn được phép import trực tiếp từ vendor. RichTextEditor, ProposalReader và SignaturePad dùng cùng Button/Popup.
+- ManagementWorkspace hiển thị PageHeader, toolbar, bộ lọc có nhãn, vùng dữ liệu cuộn. Màn ngoài workspace cuộn ở vùng nội dung AppLayout.
+- SimpleDataTable và TreeDataTable dùng chung TableStyles/_grid.scss. Header xanh đậm, chữ trắng, dữ liệu 13px, nền chọn dòng xanh nhạt. AppTable là bảng nền; alias Table được cung cấp để tương thích.
+- Input/Input.TextArea/Input.Password nhận theme chung. FormModal dùng nút submit liên kết formId. Popup/Modal dùng vùng cuộn, footer cố định, không đóng bằng nền theo mặc định.
+- Popup variant="workspace" dành cho tài liệu; không kế thừa padding của form. ReviewLayout gom vùng thông tin, tài liệu, phản hồi và tự xếp dọc ở màn <=900px. ReportReviewModal áp dụng mẫu này.
+- DeadlineIndicator hiển thị ngày giờ và nhãn sắp đến hạn/quá hạn, độc lập với trạng thái duyệt. Đã dùng trong tác vụ, hồ sơ trễ hạn và chi tiết xét duyệt báo cáo.
+- Preview độc lập: /ui-preview.html, dữ liệu minh họa không gọi API. Có bảng, form, popup chi tiết, vùng xét duyệt và hạn xử lý.
+- Kiểm tra tự động: npm run build, npm run lint, npm run check:ui. Không tạo control mới trực tiếp trong feature.
+
+## Phạm vi xác minh
+
+Đã kiểm tra preview trên trình duyệt: mở popup, báo lỗi trường bắt buộc, submit hợp lệ không ghi dữ liệu; kiểm tra bố cục màn nhỏ và desktop. Các kiểm tra này không thay thế kiểm thử API và toàn bộ luồng theo tài khoản thực tế.
+
+## Ghi chép các đợt trước
+
 # Bộ giao diện quản trị dùng chung
 
 Tham khảo nguyên tắc hiển thị dữ liệu của Ant Design và bảng dữ liệu của Carbon:

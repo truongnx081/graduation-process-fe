@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Button } from 'antd'
+import { Button } from '../Controls'
 import { ClearOutlined } from '@ant-design/icons'
 
 const WIDTH = 640

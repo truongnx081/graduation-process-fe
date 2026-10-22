@@ -7,10 +7,11 @@ import { usePermissions } from '@/features/auth/PermissionContext'
 import { ErrorState } from '@/components/ui'
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, App, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Steps, Tag } from '@/components/ui'
-import { FilterField, ManagementWorkspace, RichTextEditor, SimpleDataTable, singleRowSelection } from '@/components/ui'
+import { FormGrid, DeadlineIndicator, FilterField, ManagementWorkspace, RichTextEditor, SimpleDataTable, singleRowSelection } from '@/components/ui'
 import dayjs from 'dayjs'
 import { workflowService, type AcademicYear, type OverdueTask, type Round, type RoundLecturer, type Semester, type WorkflowStep, type WorkflowTemplate } from '@/services/api/workflowService'
 import { ProposalWorkspace } from './ProposalWorkspace'
+import { outsideCalendarDay, validateCalendarTime } from './calendarDateRange'
 import { RegistrationOverview, roundOptionLabel } from './RegistrationOverview'
 import type { User } from '@/features/auth/types'
 
@@ -24,7 +25,7 @@ export function OverdueView() {
   const [error, setError] = useState('')
   const load = async () => { try { setItems(await workflowService.core.overdue()); setError('') } catch (e) { setError(err(e)) } }
   useEffect(() => { void load() }, [])
-  return <ManagementWorkspace title="Hồ sơ trễ hạn" description="Các tác vụ Flowable đã quá hạn theo số ngày xử lý của phiên bản quy trình đang chạy." actions={[{ key: 'refresh', content: <Button action="refresh" onClick={() => void load()}>Làm mới</Button> }]}>{error && <ErrorState message={error} />}<SimpleDataTable<OverdueTask> rowKey="task_id" dataSource={items} columns={[{ title: 'Đề tài', dataIndex: 'title' }, { title: 'Sinh viên', dataIndex: 'student_name' }, { title: 'GVHD', dataIndex: 'lecturer_name' }, { title: 'Bước quá hạn', dataIndex: 'task_name' }, { title: 'Hạn xử lý', dataIndex: 'due_date', render: date }]} /></ManagementWorkspace>
+  return <ManagementWorkspace title="Hồ sơ trễ hạn" description="Các tác vụ Flowable đã quá hạn theo số ngày xử lý của phiên bản quy trình đang chạy." actions={[{ key: 'refresh', content: <Button action="refresh" onClick={() => void load()}>Làm mới</Button> }]}>{error && <ErrorState message={error} />}<SimpleDataTable<OverdueTask> rowKey="task_id" dataSource={items} columns={[{ title: 'Đề tài', dataIndex: 'title' }, { title: 'Sinh viên', dataIndex: 'student_name' }, { title: 'GVHD', dataIndex: 'lecturer_name' }, { title: 'Bước quá hạn', dataIndex: 'task_name' }, { title: 'Hạn xử lý', dataIndex: 'due_date', render: value => <DeadlineIndicator value={value} /> }]} /></ManagementWorkspace>
 }
 
 export function RoundManagementView({ section = 'rounds' }: { section?: 'years' | 'semesters' | 'rounds' }) {
@@ -84,13 +85,22 @@ export function RoundManagementView({ section = 'rounds' }: { section?: 'years' 
   const choose = (round: Round) => setSelected(round)
   const open = (next: typeof mode, round?: Round) => {
     form.resetFields(); setMode(next); setEditingRoundId(next === 'round' && round ? round.id : null)
+    if (next === 'year') {
+      const year = new Date().getFullYear()
+      form.setFieldsValue({ startsOn: dayjs(`${year}-09-01`), endsOn: dayjs(`${year + 1}-08-31`) })
+    }
+    if (next === 'semester') form.setFieldsValue({ startsOn: dayjs(`${new Date().getFullYear()}-09-01`), endsOn: dayjs(`${new Date().getFullYear() + 1}-08-31`) })
     if (round) form.setFieldsValue({ ...round, registrationOpensAt: round.registration_opens_at ? dayjs(round.registration_opens_at) : null, registrationClosesAt: round.registration_closes_at ? dayjs(round.registration_closes_at) : null, semesterId: round.semester_id })
   }
   const save = async (v: Record<string, unknown>) => {
     setSaving(true)
     try {
-      if (mode === 'year') await workflowService.core.addYear(String(v.code), Number(v.startYear))
-      if (mode === 'semester') await workflowService.core.addSemester(String(v.academicYearId), Number(v.number))
+      if (mode === 'year') {
+        const startsOn = v.startsOn as dayjs.Dayjs
+        const endsOn = v.endsOn as dayjs.Dayjs
+        await workflowService.core.addYear(`${startsOn.year()}-${startsOn.year() + 1}`, startsOn.year(), startsOn.format('YYYY-MM-DD'), endsOn.format('YYYY-MM-DD'))
+      }
+      if (mode === 'semester') await workflowService.core.addSemester(String(v.academicYearId), Number(v.number), (v.startsOn as dayjs.Dayjs).format('YYYY-MM-DD'), (v.endsOn as dayjs.Dayjs).format('YYYY-MM-DD'))
       if (mode === 'round') {
         const payload = { code: v.code, name: v.name, semesterId: v.semesterId, active: v.active ?? true, registrationOpensAt: (v.registrationOpensAt as dayjs.Dayjs).toISOString(), registrationClosesAt: (v.registrationClosesAt as dayjs.Dayjs).toISOString() }
         if (editingRoundId) await workflowService.core.updateRound(editingRoundId, payload)
@@ -124,8 +134,10 @@ export function RoundManagementView({ section = 'rounds' }: { section?: 'years' 
       await load()
     } catch (e) { message.error(err(e)) } finally { setSaving(false) }
   }
+  const watchedSemesterId = Form.useWatch('semesterId', form)
+  const selectedSemester = semesters.find(item => item.id === watchedSemesterId)
   const semesterOptions = semesters.map(s => ({ value: s.id, label: `${s.academic_year_code} - HK${s.number}`, disabled: rounds.some(r => r.semester_id === s.id && r.id !== editingRoundId) }))
-  return <ManagementWorkspace title={section === 'years' ? 'Năm học' : section === 'semesters' ? 'Học kỳ' : 'Đợt ĐATN'} description="Mỗi học kỳ chỉ có một đợt ĐATN. Đóng đợt ngừng tiếp nhận đăng ký mới; hồ sơ đã đăng ký vẫn được xử lý." loading={loading} scrollBody actions={[
+  return <ManagementWorkspace title={section === 'years' ? 'Năm học' : section === 'semesters' ? 'Học kỳ' : 'Danh sách đợt'} description="Mỗi học kỳ chỉ có một đợt ĐATN. Đóng đợt ngừng tiếp nhận đăng ký mới; hồ sơ đã đăng ký vẫn được xử lý." loading={loading} scrollBody actions={[
       { key: 'add', content: <Button permission={section === 'rounds' ? roundPermissions.create : calendarPermissions.create} action="add" type="primary" disabled={saving || loading} onClick={() => open(section === 'years' ? 'year' : section === 'semesters' ? 'semester' : 'round')}>Thêm mới</Button> },
       ...(section === 'rounds' ? [
         { key: 'edit', content: <Button permission={roundPermissions.update} action="edit" disabled={!selected || saving || loading} onClick={() => selected && open('round', selected)}>Chỉnh sửa</Button> },
@@ -145,9 +157,9 @@ export function RoundManagementView({ section = 'rounds' }: { section?: 'years' 
     </>}
     <Modal title={mode === 'year' ? 'Thêm năm học' : mode === 'semester' ? 'Thêm học kỳ' : mode === 'lecturer' ? 'Giảng viên tham gia' : 'Đợt ĐATN'} open={!!mode} okButtonProps={{ disabled: !can(mode === 'year' || mode === 'semester' ? calendarPermissions.create : editingRoundId ? roundPermissions.update : roundPermissions.create) }} confirmLoading={saving} onCancel={() => setMode(null)} onOk={() => void form.submit()} okText="Lưu" destroyOnHidden>
       <Form form={form} layout="vertical" onFinish={save}>
-        {mode === 'year' && <><Form.Item name="code" label="Mã năm học (VD: 2026-2027)" rules={[{ required: true }]}><Input /></Form.Item><Form.Item name="startYear" label="Năm bắt đầu" rules={[{ required: true }]}><InputNumber style={{ width: '100%' }} min={2020} max={2100} /></Form.Item></>}
-        {mode === 'semester' && <><Form.Item name="academicYearId" label="Năm học" rules={[{ required: true }]}><Select options={years.map(y => ({ value: y.id, label: y.code }))} /></Form.Item><Form.Item name="number" label="Học kỳ" rules={[{ required: true }]}><Select options={[1, 2, 3].map(n => ({ value: n, label: `Học kỳ ${n}` }))} /></Form.Item></>}
-        {mode === 'round' && <><Form.Item name="code" label="Mã đợt" rules={[{ required: true }]}><Input disabled={!!editingRoundId} maxLength={100} /></Form.Item><Form.Item name="name" label="Tên đợt" rules={[{ required: true, whitespace: true }]}><Input maxLength={150} /></Form.Item><Form.Item name="semesterId" label="Học kỳ" extra="Học kỳ đã có đợt ĐATN sẽ không thể chọn để tạo thêm đợt." rules={[{ required: true }]}><Select options={semesterOptions} /></Form.Item><Form.Item name="registrationOpensAt" label="Mở đăng ký" rules={[{ required: true }]}><DatePicker showTime style={{ width: '100%' }} /></Form.Item><Form.Item name="registrationClosesAt" label="Đóng đăng ký" rules={[{ required: true }]}><DatePicker showTime style={{ width: '100%' }} /></Form.Item><Form.Item name="active" label="Trạng thái" initialValue={true}><Select options={[{ value: true, label: 'Đang mở' }, { value: false, label: 'Đã đóng' }]} /></Form.Item></>}
+        {mode === 'year' && <><Form.Item name="startsOn" label="Ngày bắt đầu" rules={[{ required: true }]}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item><Form.Item name="endsOn" label="Ngày kết thúc" dependencies={['startsOn']} rules={[{ required: true }, { validator: (_, value) => !value || !form.getFieldValue('startsOn') || (form.getFieldValue('startsOn') as dayjs.Dayjs).isBefore(value, 'day') ? Promise.resolve() : Promise.reject(new Error('Ngày kết thúc phải sau ngày bắt đầu')) }]}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></>}
+        {mode === 'semester' && <><Form.Item name="academicYearId" label="Năm học" rules={[{ required: true }]}><Select options={years.map(y => ({ value: y.id, label: y.code }))} /></Form.Item><Form.Item name="number" label="Học kỳ" rules={[{ required: true }]}><Select options={[1, 2, 3].map(n => ({ value: n, label: `Học kỳ ${n}` }))} /></Form.Item><Form.Item name="startsOn" label="Ngày bắt đầu" rules={[{ required: true }]}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item><Form.Item name="endsOn" label="Ngày kết thúc" dependencies={['startsOn']} rules={[{ required: true }, { validator: (_, value) => !value || !form.getFieldValue('startsOn') || (form.getFieldValue('startsOn') as dayjs.Dayjs).isBefore(value, 'day') ? Promise.resolve() : Promise.reject(new Error('Ngày kết thúc phải sau ngày bắt đầu')) }]}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></>}
+        {mode === 'round' && <><Form.Item name="code" label="Mã đợt" rules={[{ required: true }]}><Input disabled={!!editingRoundId} maxLength={100} /></Form.Item><Form.Item name="name" label="Tên đợt" rules={[{ required: true, whitespace: true }]}><Input maxLength={150} /></Form.Item><Form.Item name="semesterId" label="Học kỳ" extra="Học kỳ đã có đợt ĐATN sẽ không thể chọn để tạo thêm đợt." rules={[{ required: true }]}><Select options={semesterOptions} /></Form.Item><Form.Item name="registrationOpensAt" label="Mở đăng ký" dependencies={['semesterId']} rules={[{ required: true }, { validator: (_, value) => validateCalendarTime(value, selectedSemester?.starts_on, selectedSemester?.ends_on) }]}><DatePicker showTime disabled={!selectedSemester} disabledDate={value => outsideCalendarDay(value, selectedSemester?.starts_on, selectedSemester?.ends_on)} style={{ width: '100%' }} /></Form.Item><Form.Item name="registrationClosesAt" label="Đóng đăng ký" dependencies={['semesterId', 'registrationOpensAt']} rules={[{ required: true }, { validator: (_, value) => validateCalendarTime(value, selectedSemester?.starts_on, selectedSemester?.ends_on) }, { validator: (_, value) => !value || !form.getFieldValue('registrationOpensAt') || value.isAfter(form.getFieldValue('registrationOpensAt')) ? Promise.resolve() : Promise.reject(new Error('Ngày giờ đóng phải sau ngày giờ mở')) }]}><DatePicker showTime disabled={!selectedSemester} disabledDate={value => outsideCalendarDay(value, selectedSemester?.starts_on, selectedSemester?.ends_on)} style={{ width: '100%' }} /></Form.Item><Form.Item name="active" label="Trạng thái" initialValue={true}><Select options={[{ value: true, label: 'Đang mở' }, { value: false, label: 'Đã đóng' }]} /></Form.Item></>}
         {mode === 'lecturer' && <><Form.Item name="lecturerId" label="Giảng viên" rules={[{ required: true }]}><Select showSearch optionFilterProp="label" options={candidates.map(c => ({ value: c.id, label: `${c.full_name} — ${c.email}` }))} /></Form.Item><Form.Item name="orientation" label="Định hướng đề tài"><Input.TextArea rows={3} /></Form.Item></>}
       </Form>
     </Modal>
@@ -276,15 +288,17 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
         <Descriptions column={1} bordered size="small" style={{ maxWidth: 700, marginBottom: 16 }} items={[{ key: 'title', label: 'Tên đề tài', children: registeredThesis?.title || '—' }, { key: 'lecturer', label: 'Giảng viên hướng dẫn', children: registeredThesis?.lecturer?.fullName || '—' }]} />
         <Button action="send" type="primary" disabled={!canSubmit} loading={saving} onClick={() => void submit({ title: registeredThesis?.title ?? '', lecturerId: registeredThesis?.lecturer?.id ?? '' })}>Xác nhận đăng ký giảng viên hướng dẫn</Button>
       </>}
-      {!canRetry && <Steps size="small" current={step} items={[{ title: 'Thông tin đăng ký' }, { title: 'Nội dung đề cương' }]} style={{ maxWidth: 700, marginBottom: 24 }} />}
-      {!canRetry && <Form form={form} layout="vertical" onFinish={nextStep} style={{ maxWidth: 700, display: step === 0 ? undefined : 'none' }}>
+      {!canRetry && <Steps size="small" current={step} items={[{ title: 'Thông tin đăng ký' }, { title: 'Nội dung đề cương' }]} style={{ marginBottom: 24 }} />}
+      {!canRetry && <Form form={form} layout="vertical" onFinish={nextStep} style={{ display: step === 0 ? undefined : 'none' }}>
+        <FormGrid>
         <Form.Item name="lecturerId" label="Giảng viên hướng dẫn" rules={[{ required: true }]}><Select disabled={!canSubmit} options={lecturers.filter(l => l.active).map(l => ({ value: l.lecturer_id, label: `${l.full_name} — ${l.orientation || 'Chưa có định hướng'}` }))} /></Form.Item>
         {!canRetry && <Form.Item name="partnerStudentId" label="Sinh viên cùng nhóm (không bắt buộc)"><Select allowClear showSearch optionFilterProp="label" disabled={!registrationOpen} placeholder="Chọn thêm tối đa 1 sinh viên" options={candidates.map(c => ({ value: c.id, label: `${c.full_name} (${c.username})` }))} /></Form.Item>}
         <Form.Item name="title" label="Tên đề tài (tiếng Việt)" rules={[{ required: true, whitespace: true }]}><Input disabled={!canSubmit} maxLength={255} /></Form.Item>
         {!canRetry && <Form.Item name="titleEn" label="Tên đề tài (tiếng Anh)" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tên đề tài tiếng Anh' }]}><Input disabled={!canSubmit} maxLength={255} /></Form.Item>}
+        </FormGrid>
         <Button action="send" type="primary" htmlType="submit" disabled={!canSubmit} loading={saving}>Tiếp tục</Button>
       </Form>}
-      {!canRetry && step === 1 && <Form form={proposalForm} layout="vertical" onFinish={v => submit(form.getFieldsValue(), v.proposalContent)} style={{ maxWidth: 700 }}>
+      {!canRetry && step === 1 && <Form form={proposalForm} layout="vertical" onFinish={v => submit(form.getFieldsValue(), v.proposalContent)} style={{ width: '100%' }}>
         <Alert type="info" showIcon style={{ marginBottom: 16 }} title={`Đề tài: ${form.getFieldValue('title') ?? ''}`} description={form.getFieldValue('titleEn') ? `Tiếng Anh: ${form.getFieldValue('titleEn')}` : undefined} />
         <Form.Item name="proposalContent" label="Nội dung đề cương" rules={[{ required: true, message: 'Vui lòng nhập nội dung đề cương' }]}><RichTextEditor disabled={!canSubmit} placeholder="Mô tả mục tiêu, phạm vi, công nghệ, kế hoạch thực hiện... Có thể dùng danh sách và bảng." /></Form.Item>
         <Space><Button onClick={() => setStep(0)}>Quay lại</Button><Button action="send" type="primary" htmlType="submit" disabled={!canSubmit} loading={saving}>Nộp đề cương</Button></Space>
