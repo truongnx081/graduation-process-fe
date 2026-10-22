@@ -1,3 +1,4 @@
+import { readPdf, savePdf } from './pdfCache'
 import PizZip from 'pizzip'
 import Docxtemplater from 'docxtemplater'
 import ImageModule from 'docxtemplater-image-module-free'
@@ -121,7 +122,10 @@ export function fillTemplate(template: ArrayBuffer, data: ExportData): Blob {
   try {
     const doc = new Docxtemplater(new PizZip(template), { paragraphLoop: true, linebreaks: true, modules: [imageModule() as never], nullGetter: () => '' })
     doc.render(data)
-    return doc.getZip().generate({ type: 'blob', mimeType: DOCX_MIME }) as Blob
+    const zip = doc.getZip()
+    // ZIP timestamps must not change the cache key when the rendered document is unchanged.
+    for (const entry of Object.values(zip.files)) entry.date = new Date('2000-01-01T00:00:00Z')
+    return zip.generate({ type: 'blob', mimeType: DOCX_MIME }) as Blob
   } catch (error) {
     const details = (error as { properties?: { errors?: { properties?: { explanation?: string } }[] } }).properties?.errors
     const reasons = details?.map(e => e.properties?.explanation).filter(Boolean).slice(0, 3).join('; ')
@@ -138,16 +142,44 @@ function download(blob: Blob, fileName: string) {
 }
 
 /** PDF from the server when it can, otherwise rendered in the browser (flat image pages) so the button never dead-ends. */
-async function exportPdf(docx: Blob, fileName: string) {
+async function convertPdfBlob(docx: Blob): Promise<Blob> {
   try {
     const pdf = await workflowService.documents.toPdf(docx)
-    // the server answers with a JSON error body when it fails, which would still arrive as bytes: check the PDF header
     if (new TextDecoder().decode(pdf.slice(0, 5)) !== '%PDF-') throw new Error('Phản hồi không phải PDF')
-    download(new Blob([pdf], { type: 'application/pdf' }), fileName)
+    return new Blob([pdf], { type: 'application/pdf' })
   } catch (error) {
     console.warn('Server PDF conversion failed, rendering in the browser instead', error)
-    await docxBlobToPdf(docx, fileName)
+    return docxBlobToPdf(docx)
   }
+}
+
+const pendingPdfs = new Map<string, Promise<Blob>>()
+async function pdfBlob(docx: Blob): Promise<Blob> {
+  const digest = await crypto.subtle.digest('SHA-256', await docx.arrayBuffer())
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+  const existing = pendingPdfs.get(hash)
+  if (existing) return existing
+  const pending = (async () => {
+    const saved = await readPdf(hash)
+    if (saved) return saved
+    const pdf = await convertPdfBlob(docx)
+    await savePdf(hash, pdf)
+    return pdf
+  })()
+  pendingPdfs.set(hash, pending)
+  try { return await pending } finally { pendingPdfs.delete(hash) }
+}
+
+/** Warm the PDF after a committed submission/signature without delaying the business action. */
+export function warmProposalPdf(thesisId: string) {
+  void previewThesisDocument(thesisId).catch(error => console.warn('Could not prepare proposal PDF', error))
+}
+
+/** Same filled template as export, returned without triggering a download. */
+export async function previewThesisDocument(thesisId: string, versionId?: string): Promise<Blob> {
+  const { data, studentCount } = await collect(thesisId, 'proposal', versionId)
+  const template = await workflowService.documents.download(templateCode('proposal', studentCount))
+  return pdfBlob(fillTemplate(template, data))
 }
 
 /** Builds the document for a thesis from the stored data and the admin-editable template. */
@@ -156,5 +188,5 @@ export async function exportThesisDocument(thesisId: string, kind: DocumentKind,
   const template = await workflowService.documents.download(templateCode(kind, studentCount))
   const filled = fillTemplate(template, data)
   if (format === 'docx') download(filled, `${baseName}.docx`)
-  else await exportPdf(filled, `${baseName}.pdf`)
+  else download(await pdfBlob(filled), `${baseName}.pdf`)
 }

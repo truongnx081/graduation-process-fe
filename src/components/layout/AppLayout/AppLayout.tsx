@@ -4,9 +4,6 @@ import {
   Layout,
   Dropdown,
   Avatar,
-  Badge,
-  Button,
-  Tooltip,
   Empty,
   Backdrop,
   Spin,
@@ -14,7 +11,6 @@ import {
 } from '@/components/ui'
 import type { MenuProps } from 'antd'
 import {
-  BellOutlined,
   UserOutlined,
   LogoutOutlined,
   CheckCircleOutlined,
@@ -27,6 +23,7 @@ import {
 } from './menuConfig'
 import { SideNav } from '../SideNav'
 import { AppBreadcrumb } from './AppBreadcrumb'
+import { NotificationBell } from './NotificationBell'
 import {
   rbacService,
   subscribeRbacChanges,
@@ -113,6 +110,7 @@ export const AppLayout: FC<AppLayoutProps> = ({
   const currentPath = normalize(window.location.pathname)
   const routeAllowed =
     currentPath === '/dashboard' ||
+    currentPath === '/notifications' ||
     flatten(dynamicMenus).some(menu => menu.code === routeKey || normalize(menu.path) === normalize(currentTab) || normalize(menu.path) === currentPath)
 
   const getRoleDisplayName = (r: string) => {
@@ -205,16 +203,7 @@ export const AppLayout: FC<AppLayoutProps> = ({
           </div>
 
           <div className={styles['header-right']}>
-            {/* Notification Bell */}
-            <Tooltip title="Thông báo">
-              <Badge count={3} offset={[-2, 4]} size="small">
-                <Button
-                  type="text"
-                  shape="circle"
-                  icon={<BellOutlined style={{ fontSize: 18, color: '#475569' }} />}
-                />
-              </Badge>
-            </Tooltip>
+            <NotificationBell onNavigate={to => onTabChange?.(to, to)} />
 
             {/* User Dropdown */}
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" arrow trigger={['click']}>

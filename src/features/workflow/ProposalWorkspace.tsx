@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, App, Button, Card, Checkbox, Empty, Input, Space, Tag, Timeline } from 'antd'
+import { ContentColumns, Alert, App, Button, Card, Checkbox, Empty, Input, Space, Tag, Timeline } from '@/components/ui'
 import { FileTextOutlined, SendOutlined } from '@ant-design/icons'
 import { cleanExplanation, emptyExplanationRow, parseExplanation, ProposalReader, RichTextEditor, RichTextView, SignaturePad, type ExplanationRow, type ProposalSignature, type ProposalVersion } from '@/components/ui'
 import { ExplanationForm } from './ExplanationForm'
-import { exportThesisDocument } from './documentExport'
+import { exportThesisDocument, previewThesisDocument, warmProposalPdf } from './documentExport'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
 import { workflowService, type Feedback, type ProposalSigner, type Task, type Thesis } from '@/services/api/workflowService'
 
@@ -16,7 +16,7 @@ const WAITING_LABELS: Record<string, string> = {
   reviewProposal: 'Khoa đang xem xét đề cương', facultyFinalApproval: 'Khoa đang xem xét đề cương', advisorSignature: 'Giảng viên đang xác nhận đề cương',
 }
 const EDIT_HINTS: Record<string, string> = {
-  submitProposal: 'Khoa yêu cầu nộp lại đề cương. Chỉnh sửa theo phản hồi bên trên rồi gửi lại.',
+  submitProposal: 'Kiểm tra nội dung đề cương rồi gửi để Khoa xem xét.',
   reviseProposal: 'Hoàn thiện đề cương theo phản hồi của Khoa rồi gửi lại.',
   submitSignedProposal: 'Giảng viên đã duyệt đề cương. Nội dung và tên đề tài đã được khóa, bạn chỉ cần ký tên rồi gửi đi.',
 }
@@ -26,7 +26,6 @@ export const passLabel = (stepKey?: string) => stepKey === 'advisorSignature' ? 
 const date = (value?: string) => value ? new Date(value).toLocaleString('vi-VN') : '—'
 
 /** Steps where Faculty has already given feedback, so the student must explain what was changed. */
-const REVISION_STEPS = ['submitProposal', 'reviseProposal']
 
 export interface LatestProposal { content: string; explanation?: string; submittedAt?: string }
 
@@ -64,6 +63,7 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
   // Once the lecturer approved, the text and title are frozen: the student only signs and sends it on.
   const locked = editable && status === 'submitSignedProposal'
   const [reviews, setReviews] = useState<Feedback[]>([])
+  const isRevision = status === 'reviseProposal' || (status === 'submitProposal' && reviews.some(review => !review.approved))
   const [task, setTask] = useState<Task | null>(null)
   const [content, setContent] = useState('')
   const [latest, setLatest] = useState('')
@@ -117,7 +117,7 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
   const saveSignature = async () => {
     if (!studentSignature) return
     setSaving(true)
-    try { setSigners(await workflowService.theses.signProposal(thesis.id, studentSignature)); setStudentSignature(''); message.success('Đã lưu chữ ký của bạn') }
+    try { setSigners(await workflowService.theses.signProposal(thesis.id, studentSignature)); setStudentSignature(''); warmProposalPdf(thesis.id); message.success('Đã lưu chữ ký của bạn') }
     catch (e) { message.error(friendlyError(e, 'Không lưu được chữ ký. Vui lòng thử lại.')) }
     finally { setSaving(false) }
   }
@@ -126,7 +126,7 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
     if (!task) return
     if (locked && !readyToSend) { message.error(pending.length > 0 ? `Chưa thể gửi: ${pending.map(s => s.fullName).join(', ')} chưa ký xác nhận.` : 'Vui lòng ký tên trước khi gửi.'); return }
     if (!locked && !content.trim()) { message.error('Vui lòng nhập nội dung đề cương.'); return }
-    const needsExplanation = !locked && REVISION_STEPS.includes(status)
+    const needsExplanation = !locked && isRevision
     const explained = cleanExplanation(explanationRows)
     if (needsExplanation && !explained.valid) { message.error('Vui lòng giải trình: mỗi dòng cần nêu nội dung được yêu cầu và nội dung đã chỉnh sửa (hoặc lý do không chỉnh sửa).'); return }
     const newTitle = title.trim()
@@ -138,15 +138,17 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
     try {
       if (!task.assignee) await workflowService.tasks.claim(task.id, userId)
       await workflowService.tasks.complete(task.id, locked ? { content: latest, ...(studentSignature ? { signature: studentSignature } : {}) } : { content, ...(needsExplanation ? { explanation: JSON.stringify(explained.rows) } : {}), ...(renaming && newTitle !== thesis.title ? { title: newTitle } : {}), ...(editingTitleEn && newTitleEn !== (thesis.titleEn ?? '') ? { titleEn: newTitleEn } : {}) })
-      message.success(locked ? 'Đã gửi đề cương đã ký' : 'Đã gửi lại đề cương')
+      warmProposalPdf(thesis.id)
+      message.success(locked ? 'Đã gửi đề cương đã ký' : isRevision ? 'Đã gửi lại đề cương' : 'Đã gửi đề cương')
       onChanged()
     } catch (e) { message.error(friendlyError(e, 'Không gửi được đề cương. Vui lòng thử lại.')) }
     finally { setSaving(false) }
   }
 
   return <>
+    <ContentColumns>
     {/* Faculty feedback is only relevant while the student still has to act on it. */}
-    {editable && <Card size="small" title="Phản hồi của Khoa" extra={<Button size="small" icon={<FileTextOutlined />} onClick={() => setReading(true)}>Xem đề cương đã gửi</Button>}>
+    {editable && <Card size="small" title="Phản hồi của Khoa" extra={<Button type="primary" size="small" icon={<FileTextOutlined />} onClick={() => setReading(true)}>Xem đề cương đã gửi</Button>}>
       {reviews.length === 0
         ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Khoa chưa có phản hồi cho đề cương này" />
         : <Timeline items={reviews.map(r => ({
@@ -162,10 +164,10 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
       <Alert type="success" showIcon
         title={reviews.length > 0 ? 'Đã gửi lại đề cương' : 'Đã gửi đề cương'}
         description={<div>{WAITING_LABELS[status]}. Bạn không cần làm gì thêm, hệ thống sẽ cập nhật khi có kết quả.{submittedAt && <div style={{ marginTop: 4, color: '#536579' }}>Gửi lúc {date(submittedAt)}</div>}</div>}
-        action={<Button size="small" icon={<FileTextOutlined />} onClick={() => setReading(true)}>Xem đề cương đã gửi</Button>} />
+        action={<Button type="primary" size="small" icon={<FileTextOutlined />} onClick={() => setReading(true)}>Xem đề cương đã gửi</Button>} />
     </Card>}
-    {editable && <Card size="small" title={locked ? 'Nộp đề cương đã được duyệt' : 'Chỉnh sửa đề cương'}>
-      <Alert type="warning" showIcon style={{ marginBottom: 12 }} title={EDIT_HINTS[status]} />
+    {editable && <Card size="small" title={locked ? 'Nộp đề cương đã được duyệt' : isRevision ? 'Chỉnh sửa đề cương' : 'Nộp đề cương'}>
+      <Alert type="warning" showIcon style={{ marginBottom: 12 }} title={status === 'submitProposal' && isRevision ? 'Khoa yêu cầu nộp lại đề cương. Chỉnh sửa theo phản hồi rồi gửi lại.' : EDIT_HINTS[status]} />
       {task === null
         ? <Alert type="info" showIcon title="Hiện chưa có tác vụ nộp đề cương cho hồ sơ này" />
         : locked ? <>
@@ -197,17 +199,18 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
               : <div style={{ color: '#536579' }}>Tiếng Anh: <strong>{thesis.titleEn}</strong></div>}
           </div>
           <RichTextEditor value={content} onChange={setContent} placeholder="Nội dung đề cương..." />
-          {REVISION_STEPS.includes(status) && <div style={{ marginTop: 16 }}>
+          {isRevision && <div style={{ marginTop: 16 }}>
             <div style={{ fontWeight: 600, marginBottom: 4 }}>Giải trình chỉnh sửa <span style={{ color: '#ff4d4f' }}>*</span></div>
             <small style={{ display: 'block', marginBottom: 8, color: '#536579' }}>Mỗi ý Khoa yêu cầu một dòng. Ghi rõ đã chỉnh sửa gì; nếu không chỉnh sửa thì nêu lý do ở cột cuối. Bấm <b>Thêm dòng</b> để thêm ý.{keptExplanation && ' Giải trình lần gửi trước được giữ lại bên dưới, bạn chỉ cần bổ sung hoặc sửa các dòng liên quan.'}</small>
             <ExplanationForm value={explanationRows} onChange={setExplanationRows} disabled={saving} />
           </div>}
           <Space style={{ marginTop: 12 }}>
-            <Button type="primary" icon={<SendOutlined />} loading={saving} onClick={() => void submit()}>Gửi lại đề cương</Button>
+            <Button type="primary" icon={<SendOutlined />} loading={saving} onClick={() => void submit()}>{isRevision ? 'Gửi lại đề cương' : 'Gửi đề cương'}</Button>
             <Button disabled={saving || content === latest} onClick={() => setContent(latest)}>Hoàn tác nội dung</Button>
           </Space>
         </>}
     </Card>}
-    <ProposalReader open={reading} onClose={() => setReading(false)} title={`Đề cương: ${thesis.title}`} html={latest} explanation={latestExplanation} versions={versions} signatures={lecturerSignatures} onExport={(kind, format, version) => exportThesisDocument(thesis.id, kind, format, version?.id)} />
+    </ContentColumns>
+    <ProposalReader open={reading} onClose={() => setReading(false)} title={`Đề cương: ${thesis.title}`} html={latest} explanation={latestExplanation} versions={versions} signatures={lecturerSignatures} onExport={(kind, format, version) => exportThesisDocument(thesis.id, kind, format, version?.id)} onPreview={version => previewThesisDocument(thesis.id, version?.id)} />
   </>
 }

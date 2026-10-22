@@ -6,9 +6,14 @@ export * from './Toast'
 export * from './DataTable'
 export * from './CustomTable'
 export * from './AppTable'
+// Compatibility alias for legacy feature imports; all grids use the shared AppTable skin.
+export { AppTable as Table } from './AppTable'
 
 export * from './SimpleDataTable'
 export * from './PageLayout'
+export * from './PageLayout/ContentColumns'
+export * from './PageLayout/ReviewLayout'
+export * from './DeadlineIndicator'
 export * from './ScrollArea'
 
 export * from './FilterPanel'
@@ -19,9 +24,13 @@ export * from './TableToolbar'
 export * from './AdminUI'
 
 export * from './ManagementWorkspace'
+export * from './EmailPreview/EmailPreview'
+export * from './ManagementWorkspace/ManagementContainers'
 export * from './Controls'
 export * from './UIProvider'
 export * from './RichTextEditor'
 export * from './RichTextEditor/ProposalReader'
 export * from './RichTextEditor/explanation'
 export * from './SignaturePad'
+
+export * from './PageLayout/DocumentReviewModal'

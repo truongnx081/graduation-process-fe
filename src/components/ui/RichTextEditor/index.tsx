@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Button, Divider, Space, Tooltip } from 'antd'
+import { Button, Divider, Space, Tooltip } from '../Controls'
 import { BoldOutlined, ItalicOutlined, OrderedListOutlined, RedoOutlined, TableOutlined, UndoOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'

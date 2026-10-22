@@ -10,10 +10,10 @@
 .description { display:block; color:var(--ds-color-text-secondary); font-size:12px; margin-top:3px; overflow-wrap:anywhere; }
 .status { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; padding:4px 9px; border-radius:6px; font-size:12px; font-weight:500; }
 .dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
-.success { color:#18734b; background:#edf8f1; }
-.warning { color:#946400; background:#fff7df; }
-.danger { color:#b42318; background:#fff0ee; }
-.neutral { color:#64748b; background:#f1f5f9; }
+.success { color:var(--ds-color-success-main); background:var(--ds-color-success-bg); }
+.warning { color:var(--ds-color-warning-main); background:var(--ds-color-warning-bg); }
+.danger { color:var(--ds-color-danger-main); background:var(--ds-color-danger-bg); }
+.neutral { color:var(--ds-color-text-secondary); background:var(--ds-color-fill); }
 .section { h2 { margin:0 0 6px; font-size:16px; color:var(--ds-color-text-primary); } p { margin:0 0 20px; color:var(--ds-color-text-secondary); } +.section { margin-top:24px; padding-top:24px; border-top:1px solid var(--ds-color-border); } }
 @media(max-width:600px) { .header { flex-direction:column; h1 { font-size:22px; } } }
 

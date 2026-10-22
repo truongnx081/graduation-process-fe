@@ -225,37 +225,6 @@ body,
   overflow-y: auto !important;
 }
 
-/* Login / Forgot Password (AuthShell): opt out of the app-wide compact
-   control sizing above. */
-.auth-shell .ant-input {
-  padding: 0px 12px;
-  height: 32px;
-  font-size: var(--text-3xs);
-  border-radius: 4px;
-}
-
-.auth-shell .ant-input-affix-wrapper {
-  padding: 0px 12px;
-  height: 32px;
-  font-size: var(--text-3xs);
-  border-radius: 4px;
-}
-
-.auth-shell .ant-input-affix-wrapper .ant-input {
-  padding: 0;
-}
-
-.auth-shell .ant-checkbox-wrapper {
-  font-size: var(--text-3xs);
-}
-
-.auth-shell .ant-btn {
-  font-size: var(--text-3xs);
-  height: 32px;
-  padding: 0 15px;
-  border-radius: 6px;
-}
-
 /* Sign in with Passkey */
 .auth-shell .ant-btn-passkey {
   border-color: var(--ds-color-brand-main);
@@ -464,23 +433,6 @@ body,
 
 .ant-table-placeholder .ant-table-cell {
   text-align: center !important;
-}
-
-/* Prevent backdrop mask darkening when opening multiple stacked modals/drawers */
-.ant-modal-root:has(.quick-add-employee-modal) .ant-modal-mask,
-.ant-modal-root:has(.quick-add-dept-modal) .ant-modal-mask,
-.ant-modal-root:has(.quick-add-unit-modal) .ant-modal-mask,
-.ant-modal-root:has(.quick-add-warehouse-modal) .ant-modal-mask,
-.ant-modal-root:has(.choose-employee-modal) .ant-modal-mask,
-.ant-modal-root:has(.common-modal-root) .ant-modal-mask,
-.ant-modal-root ~ .ant-modal-root .ant-modal-mask,
-.ant-drawer-root ~ .ant-modal-root .ant-modal-mask,
-.ant-drawer-root ~ .ant-drawer-root .ant-drawer-mask,
-.ant-modal-root ~ .ant-drawer-root .ant-drawer-mask,
-body > div:has(.ant-modal-mask, .ant-drawer-mask) ~ div .ant-modal-mask,
-body > div:has(.ant-modal-mask, .ant-drawer-mask) ~ div .ant-drawer-mask {
-  background-color: transparent !important;
-  background: transparent !important;
 }
 
 /* ─── Tenant Drawer: remove required-field blue tint ──────────────────────── */

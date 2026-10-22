@@ -1,0 +1,10 @@
+.report-review-modal {
+  .common-review-feedback .ant-tag { white-space: normal; line-height: 1.6; padding-block: 5px; }
+  .common-review-feedback .tiptap { min-height: 180px; }
+}
+.report-review-panel-title { font-size: 17px; font-weight: 650; color: #172d47; }
+.report-review-panel-hint { color: #788699; font-size: 12px; margin: 5px 0 16px; line-height: 1.6; }
+.report-review-decisions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+.report-review-decisions .ant-btn { height: 42px; }
+.report-review-submit { position: sticky; bottom: -24px; display: grid; gap: 10px; padding: 20px 0 12px; margin-top: 20px; border-top: 1px solid #e6ebf2; background: #fff; }
+.report-review-submit > span { font-size: 11px; color: #7a8798; line-height: 1.6; text-align: center; }

@@ -9,7 +9,7 @@ import { authService } from '@/features/auth/api/authService'
 import { LoginPage } from '@/features/auth'
 import {
   AppLayout,
-  RouteNotFoundView,
+  ComingSoonView,
 } from '@/components/layout'
 import { RbacSetupView } from '@/features/admin/pages/RbacManagement/RbacSetupView'
 import { MenuConfigurationView } from '@/features/admin/pages/RbacManagement/MenuConfigurationView'
@@ -18,9 +18,23 @@ import { subscribeRbacChanges } from '@/services/api/rbacService'
 import { AuditLogView, DepartmentView, TaskView, ThesisView } from '@/features/workflow/ExistingApiViews'
 import { GuidanceConfirmHub, GuidedThesesHub, ProposalReviewHub } from '@/features/workflow/GuidanceHubs'
 import { DocumentTemplatesView } from '@/features/workflow/DocumentTemplatesView'
+import { NotificationsPage } from '@/features/notifications/NotificationsPage'
+import { NotificationSettingsView } from '@/features/notifications/NotificationSettingsView'
 import { LecturerDirectoryView, OverdueView, RoundManagementView, StudentProposalView, WorkflowEditorView } from '@/features/workflow/CoreViews'
 
 const PROPOSAL_REVIEW_STEPS = ['reviewProposal', 'facultyFinalApproval']
+
+// Menus with no dedicated screen yet; showing a generic view here would duplicate another menu's UI.
+const COMING_SOON_PATHS = new Set([
+  '/committee', '/committee/list', '/committee/assignments', '/committee/schedule', '/committee/results',
+  '/committee/my', '/committee/my/list', '/committee/my/schedule', '/committee/my/documents', '/committee/scoring',
+  '/student/defense/schedule', '/student/defense/results',
+  '/progress/similarity', '/progress/topic-renames',
+  '/rounds/participants', '/notifications/list', '/directory/topics',
+  '/catalogs/training-systems', '/settings/general', '/settings/email',
+  '/account', '/account/profile', '/account/password',
+  '/templates/notifications', '/templates/delivery-history',
+])
 
 const MENU_PATH_TO_TAB: Record<string, string> = {
   '/dashboard': 'tong-quan',
@@ -48,6 +62,8 @@ const MENU_PATH_TO_TAB: Record<string, string> = {
   '/lecturer/advising/proposals': 'duyet-de-cuong-gvhd',
   '/lecturer/advising/guidance': 'xac-nhan-huong-dan',
   '/document-templates': 'mau-van-ban',
+  '/notifications': 'thong-bao',
+  '/notifications/settings': 'cau-hinh-thong-bao',
   '/progress/overdue': 'theo-doi-tre-han',
   '/progress/similarity': 'trung-lap',
   '/progress/exceptions': 'can-thiep-ngoai-le',
@@ -170,7 +186,10 @@ export function App() {
 
     const renderRoleContent = () => {
       const path = normalizePath(window.location.pathname)
+      if (COMING_SOON_PATHS.has(path)) return <ComingSoonView />
       if (path === '/admin/user-permissions') return <UserPermissionsView />
+      if (path === '/notifications') return <NotificationsPage onNavigate={to => handleTabChange(to, to)} />
+      if (path === '/notifications/settings') return <NotificationSettingsView />
       if (path === '/tasks') return <TaskView currentUser={currentUser} />
       if (path === '/catalogs/departments') return <DepartmentView />
       if (path === '/settings/audit') return <AuditLogView currentUser={currentUser} />
@@ -184,7 +203,6 @@ export function App() {
       if (path === '/templates' || path.startsWith('/templates/')) return <WorkflowEditorView />
       if (path === '/progress/overdue') return <OverdueView />
       if (path === '/document-templates') return <DocumentTemplatesView />
-      if (path.startsWith('/committee/my/')) return <TaskView currentUser={currentUser} />
       if (path === '/lecturer/advising/proposals' || path === '/lecturer/advising/students') return <ProposalReviewHub currentUser={currentUser} />
       if (path === '/lecturer/advising/guidance') return <GuidanceConfirmHub currentUser={currentUser} />
       if (path === '/lecturer/advising/documents') return <GuidedThesesHub currentUser={currentUser} />
@@ -198,7 +216,7 @@ export function App() {
         return <ThesisView key="thesis-all" currentUser={currentUser} title="Hồ sơ ĐATN" />
       }
       if (path === '/lecturer/advising/registrations') return <ThesisView key="thesis-pending" currentUser={currentUser} title="Đăng ký chờ xác nhận" pendingOnly />
-      if ([ '/progress', '/progress/outline', '/progress/similarity', '/committee/scoring', '/committee/my/list'].includes(path)) {
+      if (['/progress', '/progress/outline'].includes(path)) {
         return <TaskView currentUser={currentUser} />
       }
       if (path === '/progress/exceptions') return <ThesisView key="thesis-watch" currentUser={currentUser} title="Hồ sơ cần theo dõi" />
@@ -249,14 +267,8 @@ export function App() {
       }
 
       // 3. Dynamic Menu Route Catching:
-      // If a route/URL has no existing component, gracefully catch and display 404 Route Not Found!
-      return (
-        <RouteNotFoundView
-          path={path}
-          onBackToDashboard={() => handleTabChange('tong-quan', '/dashboard')}
-          onGoToMenuConfig={() => handleTabChange('nguoi-dung-phan-quyen', '/users')}
-        />
-      )
+      // If a route/URL has no existing component, show the "in development" placeholder.
+      return <ComingSoonView />
     }
 
     return (

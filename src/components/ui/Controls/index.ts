@@ -1,6 +1,6 @@
 // Keep the full vendor API for controls whose shared defaults live in UIProvider.
 export {
-  Avatar, Badge, Breadcrumb, Checkbox, Col, DatePicker, Descriptions, Divider,
+  Avatar, Badge, Breadcrumb, Checkbox, Col, Collapse, DatePicker, Descriptions, Divider, List,
   Drawer, Dropdown, Flex, Form, InputNumber, Layout, Menu, Pagination, Progress,
   Radio, Result, Row, Segmented, Select, Skeleton, Slider, Space, Spin, Statistic,
   Steps, Switch, Tabs, Tag, Timeline, Tooltip, Typography, Upload,

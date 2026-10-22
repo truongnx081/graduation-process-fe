@@ -47,7 +47,7 @@ function pageStarts(totalHeight: number, pageHeight: number, spans: Span[]): num
   return starts
 }
 
-export async function docxBlobToPdf(blob: Blob, fileName: string): Promise<void> {
+export async function docxBlobToPdf(blob: Blob, fileName?: string): Promise<Blob> {
   const [{ renderAsync }, { default: html2canvas }, { jsPDF }] = await Promise.all([import('docx-preview'), import('html2canvas'), import('jspdf')])
   const host = document.createElement('div')
   host.style.cssText = 'position:fixed;left:-20000px;top:0;background:#fff;'
@@ -105,7 +105,9 @@ export async function docxBlobToPdf(blob: Blob, fileName: string): Promise<void>
         pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', 0, margin.top * 0.75, pageW * 0.75, height * 0.75, undefined, 'FAST')
       }
     }
-    pdf.save(fileName)
+    const result = pdf.output('blob')
+    if (fileName) pdf.save(fileName)
+    return result
   } finally {
     host.remove()
   }

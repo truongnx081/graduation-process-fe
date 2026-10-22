@@ -1,0 +1,20 @@
+.student-thesis-summary { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px; padding:24px 28px; background:linear-gradient(110deg,#edf4ff,#f7fafc); border:1px solid #dee8f5; border-radius:12px; }
+.student-thesis-eyebrow { font-size:10px; font-weight:650; letter-spacing:1.3px; color:#527399; }
+.student-thesis-summary h2 { font-size:22px; margin:6px 0; color:#173957; }
+.student-thesis-summary p { margin:0; color:#6c7c91; font-size:13px; }
+.student-thesis-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr)); gap:20px; align-items:stretch; }
+.student-thesis-card { border-color:#e0e7f0; border-radius:12px; overflow:hidden; }
+.student-thesis-card .ant-card-body { padding:24px; display:flex; flex-direction:column; height:100%; }
+.student-thesis-card-top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; }
+.student-thesis-card-top .ant-tag { white-space:normal; text-align:right; line-height:1.5; padding:5px 10px; margin:0; }
+.student-thesis-document { width:44px; height:48px; display:grid; place-items:center; border-radius:10px; background:#edf4ff; color:#175ccd; font-size:24px; flex-shrink:0; }
+.student-thesis-card h3 { font-size:19px; line-height:1.5; color:#163652; margin:0 0 8px; overflow-wrap:anywhere; }
+.student-thesis-english { font-size:13px; color:#8390a2; margin:0 0 20px; }
+.student-thesis-metadata { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:16px 0 24px; }
+.student-thesis-metadata div { display:flex; flex-direction:column; gap:5px; }
+.student-thesis-metadata span { font-size:10px; color:#8693a3; letter-spacing:.5px; }
+.student-thesis-metadata strong { font-size:13px; font-weight:500; color:#334d67; }
+.student-thesis-card-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid #e9eef5; padding-top:18px; margin-top:auto; }
+.student-thesis-card-footer > span { font-size:12px; color:#6a7f95; }
+@media(min-width:1400px) { .student-thesis-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .student-thesis-card:only-child { grid-column:1 / -1; } }
+@media(max-width:600px) { .student-thesis-summary { padding:18px; } .student-thesis-card .ant-card-body { padding:18px; } .student-thesis-metadata { grid-template-columns:1fr; } }

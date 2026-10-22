@@ -11,22 +11,26 @@ export interface Activity { activityId: string; activityName?: string; activityT
 export interface ProposalSigner { userId: string; fullName: string; signed: boolean; signature?: string | null }
 export interface ThesisMember { userId: string; thesisId: string; user?: Person; locked?: boolean }
 export interface SearchParams { keyword?: string; studentId?: string; lecturerId?: string; status?: string; phaseId?: string; page?: number; size?: number; sortBy?: string; direction?: string }
-export interface AcademicYear { id: string; code: string; start_year: number; end_year: number }
-export interface Semester { id: string; academic_year_id: string; academic_year_code: string; number: number }
-export interface Round { id: string; code: string; name: string; active: boolean; semester_id: string; semester_number: number; academic_year_code: string; registration_opens_at: string; registration_closes_at: string; workflow_definition_id?: string }
+export interface AcademicYear { id: string; code: string; start_year: number; end_year: number; starts_on: string; ends_on: string }
+export interface Semester { id: string; academic_year_id: string; academic_year_code: string; number: number; starts_on: string; ends_on: string }
+export interface Round { id: string; code: string; name: string; active: boolean; semester_id: string; semester_number: number; academic_year_code: string; semester_starts_on?: string; semester_ends_on?: string; registration_opens_at: string; registration_closes_at: string; workflow_definition_id?: string }
 export interface RoundLecturer { id: string; round_id: string; lecturer_id: string; full_name: string; email: string; phone?: string; orientation?: string; active: boolean }
 export interface WorkflowTemplate { id: string; name: string; version: number; status: 'DRAFT' | 'PUBLISHED'; process_definition_id?: string; published_at?: string }
-export interface WorkflowStep { id?: string; step_key: string; label: string; sort_order: number; kind: 'SUBMIT' | 'REVIEW' | 'TASK'; assignee_role: 'STUDENT' | 'LECTURER' | 'FACULTY_STAFF' | 'COMMITTEE'; due_days?: number; next_key?: string; reject_key?: string }
+export interface WorkflowStep { id?: string; step_key: string; label: string; sort_order: number; kind: 'SUBMIT' | 'REVIEW' | 'TASK'; assignee_role: 'STUDENT' | 'LECTURER' | 'FACULTY_STAFF' | 'COMMITTEE'; due_days?: number; email_enabled?: boolean; next_key?: string; reject_key?: string }
 export interface Submission { id: string; step_key: string; step_name?: string; content: string; explanation?: string; signature?: string; signature2?: string; attachment_url?: string; submitted_at: string; submitted_by: string; submitted_by_id?: string }
 export interface ReviewRecord { id: string; step_key: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; thesis_id: string; thesis_title: string; student_name: string }
 export interface DocumentTemplate { code: string; name: string; file_name: string; is_default: boolean; updated_at?: string; updated_by?: string }
 export interface Feedback { id: string; step_key: string; step_name?: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; reviewer_id?: string }
 export interface OverdueTask { id: string; title: string; student_name: string; lecturer_name: string; task_id: string; task_name: string; due_date: string }
-export interface StepWindow { id: string; round_id: string; step_key: string; opens_at: string; closes_at: string }
+export interface StepWindow { id: string; round_id: string; step_key: string; opens_at: string; closes_at: string; before_open_hours?: number; before_close_hours?: number | null; after_close_hours?: number | null }
 export interface DefenseSchedule { defense_at: string; room: string; council_name: string; notes?: string; published_at: string }
 export interface RoundMailSettings { round_id: string; remind_before_hours: number; remind_after_hours: number }
-export interface RoundMailCampaign { id: string; subject: string; message: string; scheduled_at: string; status: string; recipient_count: number; created_at: string; queued_at?: string }
-export interface RoundMailDelivery { id: string; recipient_email: string; subject: string; status: string; attempts: number; last_error?: string; created_at: string; sent_at?: string }
+export type MailAudience = 'STUDENT' | 'LECTURER' | 'ALL'
+export interface RoundMailCampaign { id: string; subject: string; message: string; scheduled_at: string; status: 'SCHEDULED' | 'QUEUED' | 'CANCELLED' | string; recipient_count: number; created_at: string; queued_at?: string; audience?: MailAudience; step_key?: string; priority?: string; cc?: string; bcc?: string; created_by_name?: string }
+export interface RoundMailDelivery { id: string; recipient_email: string; cc?: string; subject: string; priority?: string; event_key?: string; status: 'PENDING' | 'SENT' | 'FAILED' | string; attempts: number; last_error?: string; created_at: string; sent_at?: string }
+export interface MailCampaignInput { subject: string; message: string; scheduledAt?: string; audience: MailAudience; stepKey?: string; priority: string; cc?: string; bcc?: string; mode?: 'DRAFT' | 'NOW' | 'SCHEDULED'; draftId?: string }
+export interface MailPreview { subject: string; html: string; recipientCount: number; emailCount: number; missingEmailCount: number; mailEnabled: boolean }
+export interface NotificationStudent { id: string; username: string; full_name: string; email?: string; status: string; selected: boolean }
 
 function unwrap<T>(response: unknown): T {
   return (response as { data: T }).data
@@ -35,11 +39,11 @@ function unwrap<T>(response: unknown): T {
 export const workflowService = {
   core: {
     years: async () => unwrap<AcademicYear[]>(await apiClient.get('/core/years')),
-    addYear: async (code: string, startYear: number) => { await apiClient.post('/core/years', { code, startYear }) },
-    updateYear: async (id: string, code: string, startYear: number) => { await apiClient.put(`/core/years/${id}`, { code, startYear }) },
-    updateSemester: async (id: string, academicYearId: string, number: number) => { await apiClient.put(`/core/semesters/${id}`, { academicYearId, number }) },
+    addYear: async (code: string, startYear: number, startsOn: string, endsOn: string) => { await apiClient.post('/core/years', { code, startYear, startsOn, endsOn }) },
+    updateYear: async (id: string, code: string, startYear: number, startsOn: string, endsOn: string) => { await apiClient.put(`/core/years/${id}`, { code, startYear, startsOn, endsOn }) },
+    updateSemester: async (id: string, academicYearId: string, number: number, startsOn: string, endsOn: string) => { await apiClient.put(`/core/semesters/${id}`, { academicYearId, number, startsOn, endsOn }) },
     semesters: async () => unwrap<Semester[]>(await apiClient.get('/core/semesters')),
-    addSemester: async (academicYearId: string, number: number) => { await apiClient.post('/core/semesters', { academicYearId, number }) },
+    addSemester: async (academicYearId: string, number: number, startsOn: string, endsOn: string) => { await apiClient.post('/core/semesters', { academicYearId, number, startsOn, endsOn }) },
     rounds: async () => unwrap<Round[]>(await apiClient.get('/core/rounds')),
     roundSteps: async (id: string) => unwrap<WorkflowStep[]>(await apiClient.get(`/core/rounds/${id}/steps`)),
     overdue: async () => unwrap<OverdueTask[]>(await apiClient.get('/core/overdue')),
@@ -51,7 +55,12 @@ export const workflowService = {
     mailSettings: async (id: string) => unwrap<RoundMailSettings>(await apiClient.get(`/core/rounds/${id}/mail-settings`)),
     saveMailSettings: async (id: string, remindBeforeHours: number, remindAfterHours: number) => { await apiClient.put(`/core/rounds/${id}/mail-settings`, { remindBeforeHours, remindAfterHours }) },
     mailCampaigns: async (id: string) => unwrap<RoundMailCampaign[]>(await apiClient.get(`/core/rounds/${id}/mail-campaigns`)),
-    scheduleMail: async (id: string, subject: string, message: string, scheduledAt: string) => unwrap<string>(await apiClient.post(`/core/rounds/${id}/mail-campaigns`, { subject, message, scheduledAt })),
+    scheduleMail: async (id: string, payload: MailCampaignInput) => unwrap<string>(await apiClient.post(`/core/rounds/${id}/mail-campaigns`, payload)),
+    previewMail: async (id: string, payload: MailCampaignInput) => unwrap<MailPreview>(await apiClient.post(`/core/rounds/${id}/mail-preview`, payload)),
+    notificationStudents: async (id: string) => unwrap<NotificationStudent[]>(await apiClient.get(`/core/rounds/${id}/notification-students`)),
+    saveNotificationStudents: async (id: string, userIds: string[]) => { await apiClient.put(`/core/rounds/${id}/notification-students`, { userIds }) },
+    saveReminder: async (id: string, stepKey: string, payload: { beforeOpenHours: number; beforeCloseHours: number; afterCloseHours: number }) => { await apiClient.put(`/core/rounds/${id}/reminders/${encodeURIComponent(stepKey)}`, payload) },
+    cancelMail: async (id: string, campaignId: string) => { await apiClient.post(`/core/rounds/${id}/mail-campaigns/${campaignId}/cancel`) },
     mailDeliveries: async (id: string) => unwrap<RoundMailDelivery[]>(await apiClient.get(`/core/rounds/${id}/mail-deliveries`)),
     lecturerCandidates: async () => unwrap<{ id: string; full_name: string; email: string }[]>(await apiClient.get('/core/lecturer-candidates')),
     studentCandidates: async (id: string) => unwrap<{ id: string; full_name: string; username: string }[]>(await apiClient.get(`/core/rounds/${id}/student-candidates`)),
@@ -60,7 +69,7 @@ export const workflowService = {
     templates: async () => unwrap<WorkflowTemplate[]>(await apiClient.get('/core/templates')),
     steps: async (id: string) => unwrap<WorkflowStep[]>(await apiClient.get(`/core/templates/${id}/steps`)),
     draft: async (name: string, sourceId?: string) => unwrap<string>(await apiClient.post('/core/templates', { name, sourceId })),
-    saveSteps: async (id: string, steps: WorkflowStep[]) => { await apiClient.put(`/core/templates/${id}/steps`, steps.map(s => ({ key: s.step_key, label: s.label, kind: s.kind, role: s.assignee_role, dueDays: s.due_days ?? null, nextKey: s.next_key || null, rejectKey: s.reject_key || null }))) },
+    saveSteps: async (id: string, steps: WorkflowStep[]) => { await apiClient.put(`/core/templates/${id}/steps`, steps.map(s => ({ key: s.step_key, label: s.label, kind: s.kind, role: s.assignee_role, dueDays: s.due_days ?? null, emailEnabled: s.email_enabled ?? true, nextKey: s.next_key || null, rejectKey: s.reject_key || null }))) },
     publish: async (id: string) => unwrap<string>(await apiClient.post(`/core/templates/${id}/publish`)),
     assign: async (roundId: string, templateId: string) => { await apiClient.put(`/core/rounds/${roundId}/workflow`, { templateId }) },
   },

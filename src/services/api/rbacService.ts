@@ -1,5 +1,27 @@
 import { apiClient } from './apiClient'
 
+export interface UserImportRow {
+  row: number
+  username: string
+  fullName: string
+  email: string
+  phone: string
+  userType: string
+  departmentCode: string
+  status: 'VALID' | 'INVALID' | 'CREATED' | 'FAILED'
+  message?: string | null
+}
+
+export interface UserImportResult {
+  total: number
+  valid: number
+  invalid: number
+  created: number
+  failed: number
+  dryRun: boolean
+  rows: UserImportRow[]
+}
+
 export interface UserItem {
   id: string
   username: string
@@ -168,6 +190,25 @@ export const rbacService = {
     const user = unwrapApiData<UserItem>(response)
     notifyChanges()
     return user
+  },
+
+  async downloadUserImportTemplate(): Promise<void> {
+    const data = (await apiClient.get('/users/import/template', { responseType: 'blob' })) as unknown as Blob
+    const url = URL.createObjectURL(data)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'mau-nhap-tai-khoan.xlsx'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  },
+
+  /** dryRun=true only validates the file; dryRun=false creates every valid row. */
+  async importUsers(file: File, dryRun: boolean): Promise<UserImportResult> {
+    const form = new FormData()
+    form.append('file', file)
+    const result = unwrapApiData<UserImportResult>(await apiClient.post('/users/import', form, { params: { dryRun }, headers: { 'Content-Type': 'multipart/form-data' } }))
+    if (!dryRun && result.created) notifyChanges()
+    return result
   },
 
   async assignRoleToUser(

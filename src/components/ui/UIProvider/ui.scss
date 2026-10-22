@@ -25,3 +25,33 @@
 .ant-popconfirm-title { text-align: start; font-weight: 600; }
 .ant-popconfirm-buttons { display: flex; justify-content: flex-end; gap: 6px; }
 .ant-modal-confirm .ant-modal-container { border-radius: 14px; }
+
+/* Shared document workspace variant: the document owns its internal scrolling. */
+.ant-modal.common-popup-workspace {
+  .ant-modal-body { padding: 0; max-height: calc(100dvh - 160px); overflow: auto; }
+}
+.common-review-layout { display:flex; height:calc(100dvh - 180px); min-height:360px; }
+.common-review-document { flex:1; min-width:0; display:flex; flex-direction:column; }
+.common-review-info, .common-review-feedback {
+  flex:none; overflow:auto; padding:16px; background:var(--ds-color-bg-container);
+}
+.common-review-info { width:280px; border-right:1px solid var(--ds-color-border); }
+.common-review-feedback { width:340px; border-left:1px solid var(--ds-color-border); }
+.ant-card { min-width:0; }
+.ant-card-head-title { white-space:normal; overflow-wrap:anywhere; }
+.ant-form-item-explain-error { line-height:1.5; }
+.ant-upload-wrapper .ant-upload-drag { background:var(--ds-color-bg-layout); }
+.ant-btn:focus-visible, .ant-radio-input:focus-visible + .ant-radio-inner,
+.ant-switch:focus-visible, .ant-select-focused .ant-select-selector {
+  outline-color:var(--ds-focus-ring);
+}
+@media (max-width:900px) {
+  .common-review-layout { flex-direction:column; height:auto; min-height:0; }
+  .common-review-document { min-height:60dvh; }
+  .common-review-info, .common-review-feedback { width:100%; border:0; border-bottom:1px solid var(--ds-color-border); }
+  .common-popup-workspace .ant-modal-title > div { flex-wrap:wrap; }
+}
+@media (max-width:600px) {
+  .ant-modal-footer { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+  .ant-card .ant-card-head { padding-inline:16px; }
+}

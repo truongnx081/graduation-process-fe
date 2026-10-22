@@ -1,4 +1,4 @@
-import { Button, Input } from 'antd'
+import { Button, Input } from '@/components/ui'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { emptyExplanationRow, type ExplanationRow } from '@/components/ui'
 
