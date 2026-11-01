@@ -3,23 +3,35 @@ import { apiClient } from './apiClient'
 export interface Page<T> { content: T[]; page: number; size: number; totalElements: number; totalPages: number }
 export interface Person { id: string; fullName: string; username: string; userType: string }
 export interface Thesis { id: string; title: string; titleEn?: string; description: string; student?: Person; lecturer?: Person; phaseId: string; processInstanceId?: string; currentStatus?: string; currentStatusLabel?: string; createdDate?: string; guidanceApproved?: boolean; guidanceRespondedAt?: string; guidanceComment?: string; explanation?: string }
-export interface Task { canClaim: boolean; canComplete: boolean; id: string; name: string; taskDefinitionKey: string; assignee?: string; assigneeName?: string; thesisId?: string; thesisTitle?: string; studentName?: string; lockedBy?: string; processInstanceId: string; createTime?: string; dueDate?: string; kind?: 'SUBMIT' | 'REVIEW' | 'TASK' }
+export interface Task { canClaim: boolean; canComplete: boolean; id: string; name: string; taskDefinitionKey: string; assignee?: string; assigneeName?: string; thesisId?: string; thesisTitle?: string; studentName?: string; lockedBy?: string; stepConfig?: string; phase?: 'APPROVAL' | 'EXECUTION'; processInstanceId: string; createTime?: string; dueDate?: string; kind?: 'SUBMIT' | 'REVIEW' | 'TASK' }
 export interface Department { id: string; deptCode: string; deptName: string }
 export interface AuditLog { id: string; processInstanceId: string; actor?: Person; actionName: string; stepName: string; payload?: string; executionTime?: string }
 export interface Activity { activityId: string; activityName?: string; activityType: string; assignee?: string; startTime?: string; endTime?: string }
 /** A student of the group and whether they have signed the approved proposal; the image only comes back for the caller's own row. */
 export interface ProposalSigner { userId: string; fullName: string; signed: boolean; signature?: string | null }
 export interface ThesisMember { userId: string; thesisId: string; user?: Person; locked?: boolean }
-export interface SearchParams { keyword?: string; studentId?: string; lecturerId?: string; status?: string; phaseId?: string; page?: number; size?: number; sortBy?: string; direction?: string }
+export interface SearchParams { keyword?: string; studentId?: string; lecturerId?: string; status?: string; stage?: 'APPROVAL' | 'EXECUTION'; phaseId?: string; page?: number; size?: number; sortBy?: string; direction?: string }
 export interface AcademicYear { id: string; code: string; start_year: number; end_year: number; starts_on: string; ends_on: string }
 export interface Semester { id: string; academic_year_id: string; academic_year_code: string; number: number; starts_on: string; ends_on: string }
 export interface Round { id: string; code: string; name: string; active: boolean; semester_id: string; semester_number: number; academic_year_code: string; semester_starts_on?: string; semester_ends_on?: string; registration_opens_at: string; registration_closes_at: string; workflow_definition_id?: string }
 export interface RoundLecturer { id: string; round_id: string; lecturer_id: string; full_name: string; email: string; phone?: string; orientation?: string; active: boolean }
 export interface WorkflowTemplate { id: string; name: string; version: number; status: 'DRAFT' | 'PUBLISHED'; process_definition_id?: string; published_at?: string }
-export interface WorkflowStep { id?: string; step_key: string; label: string; sort_order: number; kind: 'SUBMIT' | 'REVIEW' | 'TASK'; assignee_role: 'STUDENT' | 'LECTURER' | 'FACULTY_STAFF' | 'COMMITTEE'; due_days?: number; email_enabled?: boolean; next_key?: string; reject_key?: string }
-export interface Submission { id: string; step_key: string; step_name?: string; content: string; explanation?: string; signature?: string; signature2?: string; attachment_url?: string; submitted_at: string; submitted_by: string; submitted_by_id?: string }
+/** Form and document-template settings of a step; editable even after the template is published. */
+/** Where a select field gets its choices: a typed-in list, or data the system already holds for the round. */
+export type FieldSource = 'STATIC' | 'LECTURERS' | 'STUDENTS'
+/** A column of a table field; `tag` is the name used for it inside the table's row loop in a docx template. */
+export interface StepColumn { label: string; tag: string }
+/** `tag` is the name a docx template uses for the field: {tag}; rich text is {@tag}; a table field's tag is its row loop {#tag}{no} {column tags}{/tag}. */
+export interface StepField { label: string; type: 'text' | 'textarea' | 'richtext' | 'table' | 'date' | 'select' | 'file'; required?: boolean; tag?: string; columns?: StepColumn[]; /** For select fields: where the choices come from (default STATIC) and, for STATIC, the choices. */ source?: FieldSource; options?: string[]; /** 1-based page of a multi-page form (see StepConfig.pages). */ page?: number }
+/** Who signs at a step: nobody, the person handling it, or every student of the group (1 or 2 signatures). */
+export type SignatureMode = 'NONE' | 'ACTOR' | 'EACH_STUDENT'
+/** A docx template and the group size it applies to (omitted = any group), e.g. GIAITRINH_1 for 1 student, GIAITRINH_2 for 2. */
+export interface StepDocument { code: string; students?: 1 | 2 }
+export interface StepConfig { reviewMode?: 'APPROVAL' | 'FEEDBACK'; /** Titles of the form's pages, in order; omitted = one page. */ pages?: string[]; documents?: StepDocument[]; requireUpload?: boolean; signatureMode?: SignatureMode; fields?: StepField[] }
+export interface WorkflowStep { id?: string; step_key: string; label: string; sort_order: number; kind: 'SUBMIT' | 'REVIEW' | 'TASK'; assignee_role: 'STUDENT' | 'LECTURER' | 'FACULTY_STAFF' | 'COMMITTEE'; due_days?: number; email_enabled?: boolean; next_key?: string; reject_key?: string; module_type?: string | null; config?: string | null; phase?: 'APPROVAL' | 'EXECUTION' | null }
+export interface Submission { id: string; step_key: string; step_name?: string; content: string; explanation?: string; signature?: string; signature2?: string; attachment_url?: string; form_data?: string | null; form_config?: string | null; submitted_at: string; submitted_by: string; submitted_by_id?: string }
 export interface ReviewRecord { id: string; step_key: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; thesis_id: string; thesis_title: string; student_name: string }
-export interface DocumentTemplate { code: string; name: string; file_name: string; is_default: boolean; updated_at?: string; updated_by?: string }
+export interface DocumentTemplate { code: string; name: string; file_name: string | null; is_default: boolean; built_in?: boolean; updated_at?: string; updated_by?: string }
 export interface Feedback { id: string; step_key: string; step_name?: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; reviewer_id?: string }
 export interface OverdueTask { id: string; title: string; student_name: string; lecturer_name: string; task_id: string; task_name: string; due_date: string }
 export interface StepWindow { id: string; round_id: string; step_key: string; opens_at: string; closes_at: string; before_open_hours?: number; before_close_hours?: number | null; after_close_hours?: number | null }
@@ -69,7 +81,8 @@ export const workflowService = {
     templates: async () => unwrap<WorkflowTemplate[]>(await apiClient.get('/core/templates')),
     steps: async (id: string) => unwrap<WorkflowStep[]>(await apiClient.get(`/core/templates/${id}/steps`)),
     draft: async (name: string, sourceId?: string) => unwrap<string>(await apiClient.post('/core/templates', { name, sourceId })),
-    saveSteps: async (id: string, steps: WorkflowStep[]) => { await apiClient.put(`/core/templates/${id}/steps`, steps.map(s => ({ key: s.step_key, label: s.label, kind: s.kind, role: s.assignee_role, dueDays: s.due_days ?? null, emailEnabled: s.email_enabled ?? true, nextKey: s.next_key || null, rejectKey: s.reject_key || null }))) },
+    saveSteps: async (id: string, steps: WorkflowStep[]) => { await apiClient.put(`/core/templates/${id}/steps`, steps.map(s => ({ key: s.step_key, label: s.label, kind: s.kind, role: s.assignee_role, dueDays: s.due_days ?? null, emailEnabled: s.email_enabled ?? true, nextKey: s.next_key || null, rejectKey: s.reject_key || null, moduleType: s.module_type || null, phase: s.phase || null }))) },
+    saveStepConfig: async (id: string, stepKey: string, config: StepConfig) => { await apiClient.put(`/core/templates/${id}/steps/${stepKey}/config`, config) },
     publish: async (id: string) => unwrap<string>(await apiClient.post(`/core/templates/${id}/publish`)),
     assign: async (roundId: string, templateId: string) => { await apiClient.put(`/core/rounds/${roundId}/workflow`, { templateId }) },
   },
@@ -121,6 +134,12 @@ export const workflowService = {
     list: async () => unwrap<DocumentTemplate[]>(await apiClient.get('/document-templates')),
     // the response interceptor already returns the body, which for a download is the file itself
     download: async (code: string) => (await apiClient.get(`/document-templates/${code}/file`, { responseType: 'arraybuffer' })) as unknown as ArrayBuffer,
+    create: async (code: string, name: string, file?: File | null) => {
+      const form = new FormData()
+      form.append('code', code); form.append('name', name); if (file) form.append('file', file)
+      return unwrap<{ code: string; hasFile: boolean }>(await apiClient.post('/document-templates', form, { headers: { 'Content-Type': 'multipart/form-data' } }))
+    },
+    remove: async (code: string) => { await apiClient.delete(`/document-templates/${code}`) },
     upload: async (code: string, file: File) => {
       const form = new FormData()
       form.append('file', file)

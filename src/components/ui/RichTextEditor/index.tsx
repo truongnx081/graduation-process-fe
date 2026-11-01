@@ -25,7 +25,7 @@ export function RichTextEditor({ value, onChange, placeholder, disabled }: RichT
     editable: !disabled,
     onUpdate: ({ editor: e }) => onChange?.(e.isEmpty ? '' : e.getHTML()),
   })
-  useEffect(() => { editor?.setEditable(!disabled) }, [editor, disabled])
+  useEffect(() => { editor?.setEditable(!disabled, false) }, [editor, disabled])
   useEffect(() => {
     if (editor && (value || '') !== (editor.isEmpty ? '' : editor.getHTML())) editor.commands.setContent(value || EMPTY, { emitUpdate: false })
   }, [editor, value])

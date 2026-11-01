@@ -5,6 +5,7 @@ import { RichTextEditor, RichTextView, ReviewLayout, DeadlineIndicator } from '@
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
 import { workflowService, type Feedback, type Submission, type Task } from '@/services/api/workflowService'
 import { passLabel } from './ProposalWorkspace'
+import { FormDataView } from './DynamicStepForm'
 import './ReportReviewModal.scss'
 
 /** Built-in PDF viewer options: open at 100% instead of "fit page". */
@@ -89,6 +90,7 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
               <div style={{ color: '#8a94a6', marginBottom: 8 }}>{sub.submitted_by} · {dateText(sub.submitted_at)}</div>
               <div style={{ fontWeight: 600, marginBottom: 4 }}>Ghi chú của sinh viên</div>
               <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{note || <span style={{ color: '#8a94a6' }}>Không có ghi chú.</span>}</div>
+              {sub.form_data && <div style={{ marginTop: 12 }}><div style={{ fontWeight: 600, marginBottom: 6 }}>Nội dung biểu mẫu</div><FormDataView data={sub.form_data} config={sub.form_config} /></div>}
               {sub.attachment_url && !isFile && <div style={{ marginTop: 12, overflowWrap: 'anywhere' }}><b>Liên kết: </b><a href={sub.attachment_url} target="_blank" rel="noreferrer">{sub.attachment_url}</a></div>}
             </>}
           </>}

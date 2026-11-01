@@ -15,7 +15,7 @@ import { ProposalWorkspace, loadLatestSubmission, loadProposalVersions, loadSign
 import { exportThesisDocument, previewThesisDocument, warmProposalPdf } from './documentExport'
 import { ActivityTimeline } from './ActivityTimeline'
 import { REPORT_REVIEW_STEPS, ReportReviewModal } from './ReportReviewModal'
-import { ReportSubmitForm } from './ReportSubmitCard'
+import { DynamicStepForm } from './DynamicStepForm'
 import { RegistrationOverview, isPendingGuidance, thesisStatusColor, thesisStatusLabel } from './RegistrationOverview'
 import type { User } from '@/features/auth/types'
 
@@ -30,7 +30,6 @@ const PROPOSAL_STEP_KEYS = ['submitProposal', 'reviseProposal', 'submitSignedPro
 /** Everything up to (and including) the supervisor's guidance confirmation; after it the thesis moves to "Đề tài hướng dẫn". */
 /** After these steps the proposal is approved and can only be read. */
 const PROPOSAL_EDITABLE_STATUSES = [...PROPOSAL_STEP_KEYS, 'reviewProposal', 'advisorSignature', 'facultyFinalApproval']
-export const PRE_GUIDANCE_STATUSES = [...PROPOSAL_STEP_KEYS, 'reviewProposal', 'advisorSignature', 'facultyFinalApproval', 'registerThesis', 'confirmGuidance', 'REGISTERED', 'PENDING_SUPERVISOR']
 const attachmentName = (url: string) => url.startsWith('/api/theses/') ? url.split('/').pop()?.slice(37) || 'báo cáo.pdf' : url
 
 /** `current` opens the student's active thesis straight away; `completed` lists all of the student's theses as cards. */
@@ -79,7 +78,7 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
     setError('')
     try {
       const scope = currentUser.userType === 'STUDENT' ? { studentId: userId } : currentUser.userType === 'LECTURER' ? { lecturerId: userId } : {}
-      setData(await workflowService.theses.search({ keyword: applied || undefined, page, size: 10, status: view === 'preGuidance' ? PRE_GUIDANCE_STATUSES.join(',') : view === 'postGuidance' ? `!${[...PRE_GUIDANCE_STATUSES, 'GUIDANCE_REJECTED'].join(',')}` : pendingOnly ? 'confirmGuidance' : undefined, ...scope }))
+      setData(await workflowService.theses.search({ keyword: applied || undefined, page, size: 10, status: pendingOnly && view !== 'preGuidance' && view !== 'postGuidance' ? 'confirmGuidance' : undefined, stage: view === 'preGuidance' ? 'APPROVAL' : view === 'postGuidance' ? 'EXECUTION' : undefined, ...scope }))
     } catch (err) { setError(errorText(err)) }
     finally { setLoading(false); setLoaded(true) }
   }, [applied, page, currentUser.userType, userId, pendingOnly, view])
@@ -113,7 +112,7 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
       setWorkflowSteps(await workflowService.core.roundSteps(item.phaseId))
       const openTasks = await workflowService.theses.tasks(id).catch(() => [] as Task[])
       setReviewTasks(openTasks.filter(task => !!REPORT_REVIEW_STEPS[task.taskDefinitionKey] && (task.canClaim || task.canComplete)))
-      setSubmitTasks(currentUser.userType === 'STUDENT' ? openTasks.filter(task => task.kind === 'SUBMIT' && !PROPOSAL_STEP_KEYS.includes(task.taskDefinitionKey)) : [])
+      setSubmitTasks(currentUser.userType === 'STUDENT' ? openTasks.filter(task => task.kind === 'SUBMIT' && !PROPOSAL_STEP_KEYS.includes(task.taskDefinitionKey) && (view !== 'current' || task.phase !== 'APPROVAL')) : [])
     } catch (err) { setError(errorText(err)) }
     finally { setLoading(false) }
   }
@@ -245,7 +244,7 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
       ]} /></>}
     </ManagementWorkspace>}
     <Modal open={!!submitTask} title={submitTask?.name} width={640} footer={null} destroyOnHidden onCancel={() => setSubmitTask(null)}>
-      {submitTask && <ReportSubmitForm task={submitTask} userId={userId} onDone={() => { setSubmitTask(null); if (detail) void loadDetail(detail.id); void load() }} />}
+      {submitTask && <DynamicStepForm task={submitTask} userId={userId} onDone={() => { setSubmitTask(null); if (detail) void loadDetail(detail.id); void load() }} />}
     </Modal>
     <ReportReviewModal task={reviewTask} stepKey={reviewTask ? REPORT_REVIEW_STEPS[reviewTask.taskDefinitionKey] ?? '' : ''} decision={reviewDecision} onDecision={setReviewDecision} comment={reviewComment} onComment={setReviewComment} onClose={() => setReviewTask(null)} onClaim={() => void claimReview()} onComplete={() => void completeReview()} canClaim={!!reviewTask?.canClaim && can(taskPermissions.update)} completeDisabled={!reviewTask?.canComplete || !can(taskPermissions.update) || !can(taskPermissions.approve)} />
     <FormModal saveDisabled={!can(thesisPermissions.update)} open={editorOpen} formId={formId} title={editing ? 'Chỉnh sửa đề tài' : 'Tạo đề tài'} saving={saving} onCancel={() => setEditorOpen(false)}>
