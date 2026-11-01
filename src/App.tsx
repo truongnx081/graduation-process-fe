@@ -2,7 +2,7 @@ import { UserPermissionsView } from '@/features/admin/pages/RbacManagement/UserP
 import { PermissionContext } from '@/features/auth/PermissionContext'
 import { AcademicCalendarView } from '@/features/workflow/AcademicCalendarView'
 import { RoundScheduleView } from '@/features/workflow/RoundScheduleView'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { STORAGE_KEYS } from '@/config/constants'
 import { storage } from '@/utils/storage'
 import { authService } from '@/features/auth/api/authService'
@@ -11,6 +11,7 @@ import {
   AppLayout,
   ComingSoonView,
 } from '@/components/layout'
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { RbacSetupView } from '@/features/admin/pages/RbacManagement/RbacSetupView'
 import { MenuConfigurationView } from '@/features/admin/pages/RbacManagement/MenuConfigurationView'
 import type { User } from '@/features/auth/types'
@@ -109,7 +110,10 @@ const getTabFromBrowserPath = () => {
   return MENU_PATH_TO_TAB[path] || path
 }
 
-export function App() {
+export /** Renders the current page from inside the error boundary, so even a throw while choosing the page is caught. */
+function RoleContent({ render }: { render: () => ReactNode }) { return <>{render()}</> }
+
+function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() =>
     storage.get<User>(STORAGE_KEYS.USER_INFO)
   )
@@ -278,7 +282,7 @@ export function App() {
         onTabChange={handleTabChange}
         onLogout={handleLogout}
       >
-        {renderRoleContent()}
+        <ErrorBoundary resetKey={currentTab}><RoleContent render={renderRoleContent} /></ErrorBoundary>
       </AppLayout></PermissionContext.Provider>
     )
   }

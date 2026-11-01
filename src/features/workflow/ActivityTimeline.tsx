@@ -4,6 +4,7 @@ import { FileTextOutlined } from '@ant-design/icons'
 import { RichTextView } from '@/components/ui'
 import { workflowService, type Feedback, type Submission } from '@/services/api/workflowService'
 import { passLabel } from './ProposalWorkspace'
+import { FormDataView } from './DynamicStepForm'
 
 const PROPOSAL_STEPS = ['submitProposal', 'reviseProposal', 'submitSignedProposal']
 const AUTO_NOTE = 'Đã nộp file đính kèm:'
@@ -58,6 +59,7 @@ export function ActivityTimeline({ submissions, feedback, actors }: { submission
         <Space wrap><Who name={s.submitted_by} id={s.submitted_by_id} stepKey={s.step_key} /><span>đã nộp</span><Tag color="blue">{s.step_name || s.step_key}</Tag><small>{date(s.submitted_at)}</small></Space>
         {PROPOSAL_STEPS.includes(s.step_key) && <div style={{ marginTop: 6, color: '#536579' }}>Nội dung đề cương xem ở trang đăng ký đề tài.</div>}
         {note && <div style={{ marginTop: 6, padding: '4px 12px', background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 4, whiteSpace: 'pre-wrap' }}>{note}</div>}
+        {s.form_data && <div style={{ marginTop: 6, padding: '8px 12px', background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 4 }}><FormDataView data={s.form_data} config={s.form_config} /></div>}
         {(s.signature || s.signature2) && <Space align="start" size={16} wrap style={{ marginTop: 8 }}>
           {[s.signature, s.signature2].map((image, index) => image && <div key={index}><small style={{ color: '#536579' }}>{s.signature2 ? `Chữ ký sinh viên ${index + 1}` : 'Chữ ký sinh viên'}</small><div><img src={image} alt={`Chữ ký sinh viên ${index + 1}`} style={{ maxWidth: 220, border: '1px solid #f0f0f0', borderRadius: 4, background: '#fff' }} /></div></div>)}
         </Space>}
