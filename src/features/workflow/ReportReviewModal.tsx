@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button, Descriptions, Divider, Empty, DocumentReviewModal, Skeleton, Space, Tag } from '@/components/ui'
 import { EditOutlined, ExportOutlined, InfoCircleOutlined } from '@ant-design/icons'
-import { RichTextEditor, RichTextView, ReviewLayout, DeadlineIndicator } from '@/components/ui'
+import { RichTextEditor, RichTextView, ReviewLayout, DeadlineIndicator, SignaturePad } from '@/components/ui'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
 import { workflowService, type Feedback, type Submission, type Task } from '@/services/api/workflowService'
 import { passLabel } from './ProposalWorkspace'
 import { FormDataView } from './DynamicStepForm'
+import { parseStepConfig } from './stepConfigParse'
+import { variablesOf, type StepVariable } from './stepVariables'
+import { VariableList } from './VariableList'
 import './ReportReviewModal.scss'
 
 /** Built-in PDF viewer options: open at 100% instead of "fit page". */
@@ -21,13 +24,15 @@ function useSubmittedReport(thesisId: string | undefined, stepKey: string | unde
   const [pdfUrl, setPdfUrl] = useState('')
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState<Feedback[]>([])
+  const [variables, setVariables] = useState<StepVariable[]>([])
   useEffect(() => {
     if (!thesisId || !stepKey) return
     let active = true
     let objectUrl = ''
-    setSub(undefined); setPdfUrl(''); setError(''); setFeedback([])
+    setSub(undefined); setPdfUrl(''); setError(''); setFeedback([]); setVariables([])
     workflowService.theses.feedback(thesisId).then(rows => { if (active) setFeedback(rows.filter(row => row.step_key in REPORT_REVIEW_STEPS).reverse()) }).catch(() => undefined)
     workflowService.theses.submissions(thesisId).then(async rows => {
+      if (active) setVariables(variablesOf(rows))
       const latest = [...rows].reverse().find(r => (r.step_key === stepKey || (stepKey === 'submitFaculty' && r.step_key === 'reviseFinalReport'))) ?? null
       if (!active) return
       setSub(latest)
@@ -38,8 +43,11 @@ function useSubmittedReport(thesisId: string | undefined, stepKey: string | unde
     }).catch(err => { if (active) { setSub(null); setError(friendlyError(err, 'Không tải được báo cáo. Vui lòng thử lại.')) } })
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
   }, [thesisId, stepKey])
-  return { sub, pdfUrl, error, feedback }
+  return { sub, pdfUrl, error, feedback, variables }
 }
+
+/** Whether the step's settings ask the reviewer to sign when approving. */
+export const reviewNeedsSignature = (task?: Task | null) => { const mode = parseStepConfig(task?.stepConfig)?.signatureMode; return !!mode && mode !== 'NONE' }
 
 interface Props {
   task: Task | null
@@ -53,16 +61,20 @@ interface Props {
   onComplete: () => void
   canClaim: boolean
   completeDisabled: boolean
+  signature: string
+  onSignature: (value: string) => void
 }
 
 /** Lecturer's view of a student report: info on the left, the PDF in the middle, the feedback form on the right (both sides can be hidden). */
-export function ReportReviewModal({ task, stepKey, decision, onDecision, comment, onComment, onClose, onClaim, onComplete, canClaim, completeDisabled }: Props) {
+export function ReportReviewModal({ task, stepKey, decision, onDecision, comment, onComment, onClose, onClaim, onComplete, canClaim, completeDisabled, signature, onSignature }: Props) {
   const [infoOpen, setInfoOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(true)
-  const { sub, pdfUrl, error, feedback } = useSubmittedReport(task?.thesisId, stepKey)
+  const { sub, pdfUrl, error, feedback, variables } = useSubmittedReport(task?.thesisId, stepKey)
   useEffect(() => { if (task) { setInfoOpen(false); setFeedbackOpen(true) } }, [task?.id])
   const note = sub && !sub.content.startsWith(AUTO_NOTE) ? sub.content.trim() : ''
   const isFile = !!sub?.attachment_url?.startsWith('/api/theses/')
+  const commentField = parseStepConfig(task?.stepConfig)?.fields?.find(field => field.tag === 'comment')
+  const needsSignature = reviewNeedsSignature(task)
 
   return (
     <DocumentReviewModal className="report-review-modal" open={!!task} onClose={onClose} title={task?.thesisTitle || task?.name || 'Báo cáo'} tools={
@@ -94,6 +106,11 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
               {sub.attachment_url && !isFile && <div style={{ marginTop: 12, overflowWrap: 'anywhere' }}><b>Liên kết: </b><a href={sub.attachment_url} target="_blank" rel="noreferrer">{sub.attachment_url}</a></div>}
             </>}
           </>}
+          {variables.filter(variable => variable.stepKey !== stepKey && variable.reviewerView !== false).length > 0 && <>
+            <Divider style={{ margin: '16px 0 12px' }} />
+            <div style={{ fontWeight: 600, marginBottom: 8 }}>Thông tin đã nhập ở các bước khác</div>
+            <VariableList variables={variables.filter(variable => variable.stepKey !== stepKey && variable.reviewerView !== false)} />
+          </>}
           {feedback.length > 0 && <>
             <Divider style={{ margin: '16px 0 12px' }} />
             <div style={{ fontWeight: 600, marginBottom: 8 }}>Nhận xét trước đó ({feedback.length})</div>
@@ -115,11 +132,16 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
             <Button type={decision === true ? 'primary' : 'default'} aria-pressed={decision === true} onClick={() => onDecision(true)}>{passLabel(task?.taskDefinitionKey)}</Button>
             <Button danger={decision === false} type={decision === false ? 'primary' : 'default'} aria-pressed={decision === false} onClick={() => onDecision(false)}>Cần chỉnh sửa</Button>
           </div>
-          <label style={{ display: 'block', marginBottom: 6 }}>Nhận xét</label>
+          <label style={{ display: 'block', marginBottom: 6 }}>{commentField?.label || 'Nhận xét'}{commentField?.required && <span style={{ color: '#ff4d4f' }}> *</span>}</label>
+          {commentField?.hint && <small style={{ display: 'block', marginBottom: 6, color: '#536579' }}>{commentField.hint}</small>}
           <RichTextEditor value={comment} onChange={onComment} placeholder="Nhận xét theo từng ý, có thể dùng danh sách và bảng..." />
+          {decision === true && needsSignature && <div style={{ margin: '16px 0' }}>
+            <div style={{ marginBottom: 6 }}>Chữ ký xác nhận <span style={{ color: '#ff4d4f' }}>*</span></div>
+            <SignaturePad value={signature} onChange={onSignature} />
+          </div>}
           <div className="report-review-submit">
             {canClaim && <Button block onClick={onClaim}>Nhận tác vụ để đánh giá</Button>}
-            <Button block type="primary" disabled={completeDisabled || decision === undefined || (decision === false && !comment.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim())} onClick={onComplete}>Lưu kết quả đánh giá</Button>
+            <Button block type="primary" disabled={completeDisabled || decision === undefined || (decision === true && needsSignature && !signature) || (decision === false && !comment.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim())} onClick={onComplete}>Lưu kết quả đánh giá</Button>
             <span>{decision === false ? 'Ghi rõ nội dung sinh viên cần chỉnh sửa.' : 'Kết quả được áp dụng khi bạn bấm lưu.'}</span>
           </div>
         </>}

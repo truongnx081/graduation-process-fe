@@ -22,12 +22,12 @@ export type FieldSource = 'STATIC' | 'LECTURERS' | 'STUDENTS'
 /** A column of a table field; `tag` is the name used for it inside the table's row loop in a docx template. */
 export interface StepColumn { label: string; tag: string }
 /** `tag` is the name a docx template uses for the field: {tag}; rich text is {@tag}; a table field's tag is its row loop {#tag}{no} {column tags}{/tag}. */
-export interface StepField { label: string; type: 'text' | 'textarea' | 'richtext' | 'table' | 'date' | 'select' | 'file'; required?: boolean; tag?: string; columns?: StepColumn[]; /** For select fields: where the choices come from (default STATIC) and, for STATIC, the choices. */ source?: FieldSource; options?: string[]; /** 1-based page of a multi-page form (see StepConfig.pages). */ page?: number }
+export interface StepField { label: string; type: 'text' | 'textarea' | 'richtext' | 'table' | 'date' | 'select' | 'file'; required?: boolean; tag?: string; /** Guidance shown with the field. */ hint?: string; /** Show the answer to the reviewers (left column of the reader). Default: shown. */ reviewerView?: boolean; columns?: StepColumn[]; /** For select fields: where the choices come from (default STATIC) and, for STATIC, the choices. */ source?: FieldSource; options?: string[]; /** 1-based page of a multi-page form (see StepConfig.pages). */ page?: number }
 /** Who signs at a step: nobody, the person handling it, or every student of the group (1 or 2 signatures). */
 export type SignatureMode = 'NONE' | 'ACTOR' | 'EACH_STUDENT'
 /** A docx template and the group size it applies to (omitted = any group), e.g. GIAITRINH_1 for 1 student, GIAITRINH_2 for 2. */
 export interface StepDocument { code: string; students?: 1 | 2 }
-export interface StepConfig { reviewMode?: 'APPROVAL' | 'FEEDBACK'; /** Titles of the form's pages, in order; omitted = one page. */ pages?: string[]; documents?: StepDocument[]; requireUpload?: boolean; signatureMode?: SignatureMode; fields?: StepField[] }
+export interface StepConfig { reviewMode?: 'APPROVAL' | 'FEEDBACK'; /** Template shown first when the step has several. */ defaultDocument?: string; /** Titles of the form's pages, in order; omitted = one page. */ pages?: string[]; documents?: StepDocument[]; requireUpload?: boolean; signatureMode?: SignatureMode; fields?: StepField[] }
 export interface WorkflowStep { id?: string; step_key: string; label: string; sort_order: number; kind: 'SUBMIT' | 'REVIEW' | 'TASK'; assignee_role: 'STUDENT' | 'LECTURER' | 'FACULTY_STAFF' | 'COMMITTEE'; due_days?: number; email_enabled?: boolean; next_key?: string; reject_key?: string; module_type?: string | null; config?: string | null; phase?: 'APPROVAL' | 'EXECUTION' | null }
 export interface Submission { id: string; step_key: string; step_name?: string; content: string; explanation?: string; signature?: string; signature2?: string; attachment_url?: string; form_data?: string | null; form_config?: string | null; submitted_at: string; submitted_by: string; submitted_by_id?: string }
 export interface ReviewRecord { id: string; step_key: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; thesis_id: string; thesis_title: string; student_name: string }
@@ -89,7 +89,7 @@ export const workflowService = {
   theses: {
     search: async (params: SearchParams) => unwrap<Page<Thesis>>(await apiClient.get('/theses', { params })),
     get: async (id: string) => unwrap<Thesis>(await apiClient.get(`/theses/${id}`)),
-    create: async (payload: { title: string; titleEn?: string; studentId: string; lecturerId: string; phaseId: string; proposalContent: string; partnerStudentId?: string }) => unwrap<Thesis>(await apiClient.post('/theses', payload)),
+    create: async (payload: { title: string; titleEn?: string; studentId: string; lecturerId: string; phaseId: string; proposalContent: string; partnerStudentId?: string; formData?: Record<string, unknown> }) => unwrap<Thesis>(await apiClient.post('/theses', payload)),
     confirmGuidance: async (id: string, approved: boolean, comment?: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/guidance-confirmation`, { approved, comment })),
     retryRegistration: async (id: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/registration-retry`)),
     submitProposal: async (id: string, content: string) => unwrap<Thesis>(await apiClient.post(`/theses/${id}/proposal`, { content })),

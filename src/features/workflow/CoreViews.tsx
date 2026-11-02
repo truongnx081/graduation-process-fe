@@ -12,7 +12,8 @@ import { FormGrid, DeadlineIndicator, FilterField, ManagementWorkspace, RichText
 import dayjs from 'dayjs'
 import { workflowService, type AcademicYear, type OverdueTask, type Round, type Task, type RoundLecturer, type Semester, type DocumentTemplate, type StepConfig, type StepField, type WorkflowStep, type WorkflowTemplate } from '@/services/api/workflowService'
 import { ProposalWorkspace } from './ProposalWorkspace'
-import { DynamicStepForm } from './DynamicStepForm'
+import { DynamicStepForm, FieldInput } from './DynamicStepForm'
+import { TemplatePreviewModal } from './TemplatePreview'
 import { WorkflowFlowChart, type FlowDetail } from './WorkflowFlowChart'
 import { outsideCalendarDay, validateCalendarTime } from './calendarDateRange'
 import { RegistrationOverview, roundOptionLabel } from './RegistrationOverview'
@@ -73,6 +74,8 @@ const normalizeFields = (fields: StepField[] = []): StepField[] => fields.filter
   label: field.label ?? '',
   type: field.type ?? 'text',
   page: field.page,
+  hint: field.hint,
+  reviewerView: field.reviewerView,
   source: field.type === 'select' ? field.source ?? 'STATIC' : undefined,
   options: field.type === 'select' ? field.options ?? [] : undefined,
   tag: field.tag || slugTag(field.label),
@@ -91,7 +94,7 @@ const SYSTEM_TAGS: { tag: string; note: string }[] = [
 const BUILT_IN_FIELDS: Record<string, StepField[]> = {
   submitProposal: [{ ...text('Tên đề tài (tiếng Việt)', 'title', true), page: 1 }, { ...text('Tên đề tài (tiếng Anh)', 'title_en', true), page: 1 }, { label: 'Giảng viên hướng dẫn', tag: 'supervisor', type: 'select', source: 'LECTURERS', required: true, page: 1 }, { label: 'Sinh viên cùng nhóm', tag: 'student2', type: 'select', source: 'STUDENTS', page: 1 }, { ...rich('Nội dung đề cương', 'content'), page: 2 }],
   // The explanation sheet the student fills in when revising the proposal after feedback; rows repeat by themselves in the template.
-  reviseProposal: [rich('Nội dung đề cương', 'content', true), { label: 'Bảng giải trình chỉnh sửa', tag: 'rows', type: 'table', required: true, columns: [{ label: 'Nội dung HĐ yêu cầu chỉnh sửa', tag: 'request' }, { label: 'Nội dung đã chỉnh sửa', tag: 'revised' }, { label: 'Lý do không chỉnh sửa', tag: 'reason' }] }],
+  reviseProposal: [text('Tên đề tài (tiếng Việt)', 'title', true), text('Tên đề tài (tiếng Anh)', 'title_en', true), rich('Nội dung đề cương', 'content', true), { label: 'Bảng giải trình chỉnh sửa', tag: 'rows', type: 'table', required: true, hint: 'Mỗi ý Khoa yêu cầu một dòng. Ghi rõ đã chỉnh sửa gì; nếu không chỉnh sửa thì nêu lý do ở cột cuối. Bấm Thêm dòng để thêm ý.', columns: [{ label: 'Nội dung HĐ yêu cầu chỉnh sửa', tag: 'request' }, { label: 'Nội dung đã chỉnh sửa', tag: 'revised' }, { label: 'Lý do không chỉnh sửa', tag: 'reason' }] }],
   midtermReport: [area('Ghi chú gửi giảng viên', 'note')], finalReport: [area('Ghi chú gửi giảng viên', 'note')], submitCouncil: [area('Ghi chú gửi Hội đồng', 'note')],
   scheduleDefense: [{ label: 'Thời gian bảo vệ', tag: 'defense_at', type: 'date', required: true }, text('Phòng', 'room', true), text('Tên Hội đồng', 'council_name', true), area('Ghi chú', 'notes')],
 }
@@ -380,12 +383,16 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
     const defaults = normalizeFields(base.fields)
     const known = REGISTRATION_FIELDS
     const fields = [...configured.filter(field => known[field.tag as string]), ...defaults.filter(field => REGISTRATION_FIELDS[field.tag as string]?.locked && !configured.some(item => item.tag === field.tag))]
+    const extras = configured.filter(field => !known[field.tag as string] && field.type !== 'file')
     const titles = (saved.pages ?? base.pages ?? []).filter(Boolean)
     const pages = titles.length > 1 ? titles : []
     const pageOf = (field: StepField) => pages.length ? Math.min(Math.max(field.page ?? (field.tag === 'content' ? pages.length : 1), 1), pages.length) - 1 : 0
-    return { fields, pages, pageOf }
+    return { fields, extras, pages, pageOf }
   }, [workflowSteps])
   const lastRegistrationPage = Math.max(registrationForm.pages.length - 1, 0)
+  // Answers to the extra fields the process defines for this form (tag -> value); they travel with the registration.
+  const [extraAnswers, setExtraAnswers] = useState<Record<string, unknown>>({})
+  const missingExtra = (page?: number) => registrationForm.extras.find(field => field.required && (page === undefined || registrationForm.pageOf(field) === page) && (() => { const value = extraAnswers[field.tag as string]; return value == null || (typeof value === 'string' && !value.trim()) || (Array.isArray(value) && value.length === 0) })())
   // Submit steps of the registration stage that are not the built-in proposal steps (for example ones added in the editor).
   const [stageOneTasks, setStageOneTasks] = useState<Task[]>([])
   const [stageOneTask, setStageOneTask] = useState<Task | null>(null)
@@ -398,15 +405,16 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
     return () => { active = false }
   }, [registeredThesis?.id, registeredThesis?.processInstanceId, registeredThesis?.currentStatus, refreshKey])
   const registrationFieldNames = (page: number) => registrationForm.fields.filter(field => registrationForm.pageOf(field) === page).map(field => REGISTRATION_FIELDS[field.tag as string].name)
-  const goNext = async () => { try { await form.validateFields(registrationFieldNames(step)); setStep(current => Math.min(current + 1, lastRegistrationPage)); setReachedPage(current => Math.min(Math.max(current, step + 1), lastRegistrationPage)) } catch { /* the form shows what is missing */ } }
+  const goNext = async () => { try { await form.validateFields(registrationFieldNames(step)); const gap = missingExtra(step); if (gap) { message.error(`Cần nhập: ${gap.label}`); return }; setStep(current => Math.min(current + 1, lastRegistrationPage)); setReachedPage(current => Math.min(Math.max(current, step + 1), lastRegistrationPage)) } catch { /* the form shows what is missing */ } }
   const submit = async (values: RegistrationValues, proposalContent = '') => {
     if (!roundId) return
+    if (!canRetry) { const gap = missingExtra(); if (gap) { message.error(`Cần nhập: ${gap.label}`); return } }
     setSaving(true)
     try {
       const thesis = canRetry && registeredThesis ? await workflowService.theses.retryRegistration(registeredThesis.id)
-        : await workflowService.theses.create({ ...values, proposalContent, studentId: String(currentUser.id), phaseId: roundId })
+        : await workflowService.theses.create({ ...values, proposalContent, studentId: String(currentUser.id), phaseId: roundId, ...(Object.keys(extraAnswers).length ? { formData: extraAnswers } : {}) })
       warmProposalPdf(thesis.id)
-      setRegisteredThesis(thesis); message.success(canRetry ? 'Đã xác nhận đăng ký giảng viên hướng dẫn' : 'Đã nộp đề cương, chờ Khoa kiểm tra'); form.resetFields(); setStep(0); setReachedPage(0); setRefreshKey(k => k + 1)
+      setRegisteredThesis(thesis); message.success(canRetry ? 'Đã xác nhận đăng ký giảng viên hướng dẫn' : 'Đã nộp đề cương, chờ Khoa kiểm tra'); form.resetFields(); setExtraAnswers({}); setStep(0); setReachedPage(0); setRefreshKey(k => k + 1)
     } catch (e) { message.error(err(e)) } finally { setSaving(false) }
   }
   const registrationItem = (field: StepField) => {
@@ -452,6 +460,11 @@ export function StudentProposalView({ currentUser }: { currentUser: User }) {
             {page > 0 && form.getFieldValue('title') && <Alert type="info" showIcon style={{ marginBottom: 16 }} title={`Đề tài: ${form.getFieldValue('title') ?? ''}`} description={form.getFieldValue('titleEn') ? `Tiếng Anh: ${form.getFieldValue('titleEn')}` : undefined} />}
             {short.length > 0 && <FormGrid>{short.map(field => registrationItem(field))}</FormGrid>}
             {long.map(field => registrationItem(field))}
+            {registrationForm.extras.filter(field => registrationForm.pageOf(field) === page).map(field => <div key={field.tag} style={{ marginBottom: 16 }}>
+              <div style={{ marginBottom: 6 }}>{field.label}{field.required && <span style={{ color: '#ff4d4f' }}> *</span>}</div>
+              {field.hint && <small style={{ display: 'block', marginBottom: 6, color: '#536579' }}>{field.hint}</small>}
+              <FieldInput field={field} value={extraAnswers[field.tag as string]} onChange={value => setExtraAnswers(current => ({ ...current, [field.tag as string]: value }))} disabled={!canSubmit} phaseId={roundId} />
+            </div>)}
           </div>
         })}
         <Space>
@@ -500,9 +513,11 @@ export function WorkflowEditorView() {
   const [configStep, setConfigStep] = useState<WorkflowStep | null>(null)
   const [savingConfig, setSavingConfig] = useState(false)
   const [chartOpen, setChartOpen] = useState(false)
+  const [previewCode, setPreviewCode] = useState<string | null>(null)
   /** The first step's default fields (title, English title, supervisor, partner) feed the proposal API, so they are fixed. */
-  const isDefaultField = (name: number) => configStep?.step_key === 'submitProposal' && !!REGISTRATION_FIELDS[configForm.getFieldValue(['fields', name, 'tag']) as string]?.locked
-  const isRequiredByServer = (name: number) => isDefaultField(name) && !!REGISTRATION_FIELDS[configForm.getFieldValue(['fields', name, 'tag']) as string]?.alwaysRequired
+  const defaultTagsOf = (stepKey?: string): string[] => stepKey === 'submitProposal' ? Object.keys(REGISTRATION_FIELDS).filter(tag => REGISTRATION_FIELDS[tag].locked) : stepKey === 'reviseProposal' ? ['title', 'title_en'] : []
+  const isDefaultField = (name: number) => defaultTagsOf(configStep?.step_key).includes(configForm.getFieldValue(['fields', name, 'tag']) as string)
+  const isRequiredByServer = (name: number) => isDefaultField(name) && (configStep?.step_key === 'reviseProposal' || !!REGISTRATION_FIELDS[configForm.getFieldValue(['fields', name, 'tag']) as string]?.alwaysRequired)
   /** Everything configured for a step, with the built-in behaviour as the fallback, for the flow chart. */
   const detailsOf = (step: WorkflowStep): FlowDetail[] => {
     const saved = parseConfig(step.config)
@@ -541,7 +556,7 @@ export function WorkflowEditorView() {
     if (docTemplates.length === 0) void workflowService.documents.list().then(setDocTemplates).catch(() => undefined)
     const config = parseConfig(step.config)
     const base = builtInConfig(step)
-    configForm.resetFields(); configForm.setFieldsValue({ reviewMode: config.reviewMode ?? (reviewModuleOf(step, steps) === 'REVIEW_FEEDBACK' ? 'FEEDBACK' : 'APPROVAL'), pages: config.pages ?? base.pages, documents: config.documents ?? base.documents, requireUpload: config.requireUpload ?? base.requireUpload, signatureMode: config.signatureMode ?? base.signatureMode, fields: normalizeFields(config.fields ?? base.fields) }); setConfigStep(step)
+    configForm.resetFields(); configForm.setFieldsValue({ reviewMode: config.reviewMode ?? (reviewModuleOf(step, steps) === 'REVIEW_FEEDBACK' ? 'FEEDBACK' : 'APPROVAL'), pages: config.pages ?? base.pages, documents: config.documents ?? base.documents, defaultDocument: config.defaultDocument, requireUpload: config.requireUpload ?? base.requireUpload, signatureMode: config.signatureMode ?? base.signatureMode, fields: normalizeFields(config.fields ?? base.fields) }); setConfigStep(step)
   }
   const saveConfig = async (values: StepConfig) => {
     if (!selected || !configStep) return
@@ -549,6 +564,7 @@ export function WorkflowEditorView() {
     const pageTitles = (values.pages ?? []).map(title => (title ?? '').trim()).filter(Boolean)
     if (pageTitles.length > 1) fields.forEach(field => { field.page = Math.min(Math.max(field.page ?? 1, 1), pageTitles.length) }); else fields.forEach(field => { delete field.page })
     if (configStep.step_key === 'submitProposal') fields.forEach(field => { if (REGISTRATION_FIELDS[field.tag as string]?.alwaysRequired) field.required = true })
+    if (configStep.step_key === 'reviseProposal') fields.forEach(field => { if (field.tag === 'title' || field.tag === 'title_en') field.required = true })
     const emptySelect = fields.find(field => field.type === 'select' && (field.source ?? 'STATIC') === 'STATIC' && !(field.options ?? []).some(option => option?.trim()))
     if (emptySelect) { message.error(`Trường "${emptySelect.label}" cần ít nhất một lựa chọn hoặc chọn nguồn dữ liệu.`); return }
     fields.forEach(field => { if (field.type === 'select') field.options = (field.options ?? []).map(option => option.trim()).filter(Boolean); else { delete field.source; delete field.options } })
@@ -563,7 +579,7 @@ export function WorkflowEditorView() {
     try {
       // Draft steps may not exist on the server yet, so store the structure first.
       if (selected.status === 'DRAFT') await workflowService.core.saveSteps(selected.id, steps)
-      await workflowService.core.saveStepConfig(selected.id, configStep.step_key, { ...(configStep.kind === 'REVIEW' ? { reviewMode: values.reviewMode ?? 'APPROVAL' } : {}), pages: pageTitles, documents: (values.documents ?? []).filter(item => item?.code), requireUpload: !!values.requireUpload, signatureMode: values.signatureMode ?? 'NONE', fields })
+      await workflowService.core.saveStepConfig(selected.id, configStep.step_key, { ...(configStep.kind === 'REVIEW' ? { reviewMode: values.reviewMode ?? 'APPROVAL' } : {}), pages: pageTitles, documents: (values.documents ?? []).filter(item => item?.code), defaultDocument: (values.documents ?? []).some(item => item?.code === values.defaultDocument) ? values.defaultDocument : undefined, requireUpload: !!values.requireUpload, signatureMode: values.signatureMode ?? 'NONE', fields })
       setSteps(await workflowService.core.steps(selected.id))
       message.success('Đã lưu cấu hình form và mẫu'); setConfigStep(null)
     } catch (e) { message.error(err(e)) } finally { setSavingConfig(false) }
@@ -624,6 +640,7 @@ export function WorkflowEditorView() {
     <Modal title={`Sơ đồ quy trình${selected ? `: ${selected.name}` : ''}`} open={chartOpen} width={820} footer={null} onCancel={() => setChartOpen(false)} destroyOnHidden>
       <WorkflowFlowChart steps={steps} phaseOf={step => phaseOf(step, steps)} phaseLabels={stepPhases} detailsOf={detailsOf} reviewModeOf={step => reviewModuleOf(step, steps) === 'REVIEW_FEEDBACK' ? 'FEEDBACK' : 'APPROVAL'} />
     </Modal>
+    <TemplatePreviewModal code={previewCode} name={docTemplates.find(template => template.code === previewCode)?.name} onClose={() => setPreviewCode(null)} />
     <Modal title={`Form và mẫu: ${configStep?.label ?? ''}`} open={!!configStep} width={680} confirmLoading={savingConfig} onCancel={() => setConfigStep(null)} onOk={() => void configForm.submit()} okText="Lưu cấu hình" destroyOnHidden>
       <Alert type="info" showIcon style={{ marginBottom: 16 }} title="Phần này sửa được cả khi quy trình đã công bố hoặc đã áp dụng cho đợt. Thứ tự và nhánh của bước thì không." />
       <Form form={configForm} layout="vertical" onFinish={saveConfig}>
@@ -635,13 +652,22 @@ export function WorkflowEditorView() {
         <Form.List name="documents">{(rows, { add, remove }) => <>
           <div style={{ fontWeight: 600, marginBottom: 4 }}>Mẫu văn bản (docx)</div>
           <div style={{ color: '#8a94a6', marginBottom: 8 }}>Dữ liệu nhập được điền vào mẫu để xem và xuất file. Có thể chọn mẫu riêng theo số sinh viên của nhóm, ví dụ giải trình cho 1 sinh viên và cho 2 sinh viên.</div>
-          {rows.map(row => <Space key={row.key} align="baseline" wrap style={{ display: 'flex' }}>
-            <Form.Item name={[row.name, 'code']} rules={[{ required: true, message: 'Chọn mẫu' }]}><Select showSearch optionFilterProp="label" placeholder="Chọn mẫu docx" style={{ width: 340 }} options={docTemplates.map(t => ({ value: t.code, label: t.file_name ? `${t.name} (${t.file_name})` : `${t.name} (chưa có tệp)` }))} /></Form.Item>
-            <Form.Item name={[row.name, 'students']}><Select allowClear placeholder="Mọi nhóm" style={{ width: 170 }} options={[{ value: 1, label: 'Nhóm 1 sinh viên' }, { value: 2, label: 'Nhóm 2 sinh viên' }]} /></Form.Item>
+          {rows.map(row => <Space key={row.key} align="baseline" size={8} style={{ display: 'flex', flexWrap: 'nowrap' }}>
+            <Form.Item name={[row.name, 'code']} rules={[{ required: true, message: 'Chọn mẫu' }]}><Select showSearch optionFilterProp="label" placeholder="Chọn mẫu docx" style={{ width: 260 }} options={docTemplates.map(t => ({ value: t.code, label: t.file_name ? `${t.name} (${t.file_name})` : `${t.name} (chưa có tệp)` }))} /></Form.Item>
+            <Form.Item name={[row.name, 'students']}><Select allowClear placeholder="Mọi nhóm" style={{ width: 150 }} options={[{ value: 1, label: 'Nhóm 1 sinh viên' }, { value: 2, label: 'Nhóm 2 sinh viên' }]} /></Form.Item>
+            <Button size="small" onClick={() => { const code = configForm.getFieldValue(['documents', row.name, 'code']) as string | undefined; if (code) setPreviewCode(code) }}>Xem PDF</Button>
             <Button size="small" danger onClick={() => remove(row.name)}>Xóa</Button>
           </Space>)}
           <Button style={{ marginBottom: 8 }} onClick={() => add({})}>Thêm mẫu</Button>
         </>}</Form.List>
+        <Form.Item noStyle shouldUpdate={(prev, next) => JSON.stringify(prev.documents) !== JSON.stringify(next.documents)}>
+          {({ getFieldValue }) => {
+            const codes = ((getFieldValue('documents') as { code?: string }[] | undefined) ?? []).map(item => item?.code).filter((code): code is string => !!code)
+            return codes.length > 1 && <Form.Item name="defaultDocument" label="Mẫu mặc định" extra="Được chọn sẵn khi xem hoặc xuất file ở bước này, và đứng đầu danh sách.">
+              <Select allowClear placeholder="Mẫu đầu tiên trong danh sách" style={{ width: 340 }} options={codes.map(code => ({ value: code, label: docTemplates.find(template => template.code === code)?.name ?? code }))} />
+            </Form.Item>
+          }}
+        </Form.Item>
         <Collapse size="small" style={{ marginBottom: 16 }} items={[{ key: 'system-tags', label: 'Tag hệ thống tự điền (không cần tạo trường)', children: <div style={{ fontSize: 12 }}>{SYSTEM_TAGS.map(item => <div key={item.tag}><code>{item.tag}</code> · {item.note}</div>)}</div> }]} />
         <Form.List name="pages">{(pageRows, { add, remove }) => <>
           <div style={{ fontWeight: 600, marginBottom: 4 }}>Các trang của form</div>
@@ -673,6 +699,8 @@ export function WorkflowEditorView() {
               <Button size="small" disabled={index === fields.length - 1} onClick={() => move(index, index + 1)} aria-label="Xuống">↓</Button>
               <Button size="small" danger disabled={isDefaultField(field.name)} onClick={() => remove(field.name)}>Xóa</Button>
             </Space>
+            <Form.Item name={[field.name, 'hint']} label="Ghi chú hướng dẫn (hiện cùng trường)"><Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} maxLength={500} placeholder="Không bắt buộc" /></Form.Item>
+            {configStep?.kind !== 'REVIEW' && <Form.Item name={[field.name, 'reviewerView']} valuePropName="checked" initialValue={true} extra="Khi Khoa hoặc giảng viên duyệt, câu trả lời này hiện ở cột trái của màn hình đọc."><Switch checkedChildren="Hiện cho người duyệt" unCheckedChildren="Ẩn với người duyệt" /></Form.Item>}
             <Form.Item noStyle shouldUpdate={(prev, next) => prev.fields?.[field.name]?.type !== next.fields?.[field.name]?.type || prev.fields?.[field.name]?.tag !== next.fields?.[field.name]?.tag || prev.fields?.[field.name]?.source !== next.fields?.[field.name]?.source || prev.fields?.[field.name]?.columns !== next.fields?.[field.name]?.columns}>
               {({ getFieldValue }) => {
                 const type = getFieldValue(['fields', field.name, 'type']) as StepField['type'] | undefined
@@ -706,8 +734,9 @@ export function WorkflowEditorView() {
               }}
             </Form.Item>
           </div>)}
-          <Button disabled={configStep?.step_key === 'submitProposal'} onClick={() => add({ type: 'text', required: false, tag: '' })}>Thêm trường</Button>
-          {configStep?.step_key === 'submitProposal' && <div style={{ color: '#8a94a6', fontSize: 12, marginTop: 6 }}>Các trường "Mặc định" (tên đề tài, giảng viên, sinh viên cùng nhóm) là phần cố định của bước đăng ký: đổi được tên, trang, thứ tự, không xóa hay đổi tag. "Nội dung đề cương" không cố định, có thể xóa hoặc để không bắt buộc. Bước này chưa hỗ trợ thêm trường mới khác.</div>}
+          <Button onClick={() => add({ type: 'text', required: false, tag: '' })}>Thêm trường</Button>
+          {configStep?.step_key === 'submitProposal' && <div style={{ color: '#8a94a6', fontSize: 12, marginTop: 6 }}>Các trường "Mặc định" (tên đề tài, giảng viên, sinh viên cùng nhóm) là phần cố định của bước đăng ký: đổi được tên, ghi chú, trang, thứ tự, không xóa hay đổi tag. "Nội dung đề cương" không cố định, có thể xóa hoặc để không bắt buộc. Có thể thêm trường mới: giá trị sinh viên nhập được lưu theo tag và các bước sau dùng lại được.</div>}
+          {configStep?.step_key === 'reviseProposal' && <div style={{ color: '#8a94a6', fontSize: 12, marginTop: 6 }}>Hai trường "Mặc định" (tên đề tài tiếng Việt và tiếng Anh) là phần đổi tên đề tài, một phần đặc biệt của bước này: luôn có trên form, đổi được tên và ghi chú, không xóa hay đổi tag. Có thể thêm trường mới: giá trị sinh viên nhập được lưu theo tag và các bước sau dùng lại được.</div>}
           {configStep?.step_key === 'submitProposal' && !((configForm.getFieldValue('fields') as StepField[] | undefined) ?? []).some(field => field?.tag === 'content') && <Button size="small" style={{ marginTop: 6 }} onClick={() => add({ label: 'Nội dung đề cương', tag: 'content', type: 'richtext', required: false, page: Math.max(((configForm.getFieldValue('pages') as string[] | undefined) ?? []).filter(Boolean).length, 1) })}>Thêm lại "Nội dung đề cương"</Button>}
         </>}</Form.List>
       </Form>

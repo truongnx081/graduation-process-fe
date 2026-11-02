@@ -6,6 +6,7 @@ import DOMPurify from 'dompurify'
 import { parseExplanation } from '@/components/ui'
 import { workflowService, type Submission, type Thesis } from '@/services/api/workflowService'
 import { htmlToWordXml } from './htmlToWord'
+import { variablesForTemplate, variablesOf } from './stepVariables'
 import { docxBlobToPdf } from './docxToPdf'
 
 export type DocumentKind = 'proposal' | 'explanation'
@@ -91,7 +92,9 @@ async function collect(thesisId: string, kind: DocumentKind, versionId?: string)
       : withExplanation?.explanation ? [{ no: 1, request: '', revised: plainText(withExplanation.explanation), reason: 'Không có' }] : [],
   }
   const codes = students.map(s => s.code).filter(Boolean).join('_')
-  return { data, baseName: `${kind === 'proposal' ? 'DECUONG' : 'GIAITRINH'}${codes ? `_${codes}` : ''}`, studentCount: students.length }
+  // Variables other steps collected through their form fields are available to the template too; the system tags win on a clash.
+  const merged = { ...variablesForTemplate(variablesOf(submissions)), ...data } as ExportData
+  return { data: merged, baseName: `${kind === 'proposal' ? 'DECUONG' : 'GIAITRINH'}${codes ? `_${codes}` : ''}`, studentCount: students.length }
 }
 
 function pngSize(bytes: Uint8Array): [number, number] {
@@ -180,6 +183,38 @@ export async function previewThesisDocument(thesisId: string, versionId?: string
   const { data, studentCount } = await collect(thesisId, 'proposal', versionId)
   const template = await workflowService.documents.download(templateCode('proposal', studentCount))
   return pdfBlob(fillTemplate(template, data))
+}
+
+/** The data a template is filled from: the explanation sheets use the explanation data, every other template the proposal data. */
+const kindOfTemplate = (code: string): DocumentKind => code.startsWith('GIAITRINH') ? 'explanation' : 'proposal'
+
+/** PDF of any configured template (not only the bundled ones), filled with the thesis data. */
+export async function previewDocument(thesisId: string, code: string, versionId?: string): Promise<Blob> {
+  const { data } = await collect(thesisId, kindOfTemplate(code), versionId)
+  return pdfBlob(fillTemplate(await workflowService.documents.download(code), data))
+}
+
+/** The Word template exactly as uploaded (tags unfilled) as a PDF, for checking it. */
+export async function previewTemplateFile(code: string): Promise<Blob> {
+  const bytes = await workflowService.documents.download(code)
+  return pdfBlob(new Blob([bytes], { type: DOCX_MIME }))
+}
+
+/** Downloads the Word template as uploaded, or converted to PDF. */
+export async function downloadTemplate(code: string, format: DocumentFormat): Promise<void> {
+  const bytes = await workflowService.documents.download(code)
+  const docx = new Blob([bytes], { type: DOCX_MIME })
+  if (format === 'docx') download(docx, `${code}.docx`)
+  else download(await pdfBlob(docx), `${code}.pdf`)
+}
+
+/** Downloads any configured template filled with the thesis data. */
+export async function exportDocument(thesisId: string, code: string, format: DocumentFormat, versionId?: string): Promise<void> {
+  const { data, baseName } = await collect(thesisId, kindOfTemplate(code), versionId)
+  const filled = fillTemplate(await workflowService.documents.download(code), data)
+  const name = code.startsWith('GIAITRINH') || code === 'DECUONG' ? baseName : `${code}${baseName.includes('_') ? baseName.slice(baseName.indexOf('_')) : ''}`
+  if (format === 'docx') download(filled, `${name}.docx`)
+  else download(await pdfBlob(filled), `${name}.pdf`)
 }
 
 /** Builds the document for a thesis from the stored data and the admin-editable template. */

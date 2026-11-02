@@ -44,7 +44,15 @@ export interface ProposalReaderProps {
   signatures?: ProposalSignature[]
   /** When given, an "export" menu offers the proposal / explanation as PDF or Word for the version on screen. */
   onPreview?: (version?: ProposalVersion) => Promise<Blob>
-  onExport?: (kind: ExportKind, format: ExportFormat, version?: ProposalVersion) => Promise<void>
+  onExport?: (kind: ExportKind, format: ExportFormat, version?: ProposalVersion, documentCode?: string) => Promise<void>
+  /** Templates set on the step. With more than one, the toolbar offers a picker and the export menu lists each of them. */
+  documentChoices?: { value: string; label: string }[]
+  documentCode?: string
+  onDocumentChange?: (code: string) => void
+  /** The process settings can keep the explanation of changes away from reviewers. */
+  hideExplanation?: boolean
+  /** Extra information for the reviewer, shown in the left column (answers to other form fields). */
+  sideInfo?: ReactNode
   /** Sticky area under the paper, e.g. the reviewer's decision controls. */
   footer?: ReactNode
   /** Side panel on the right (e.g. review comment form); the reader can show or hide it. */
@@ -53,7 +61,7 @@ export interface ProposalReaderProps {
 }
 
 /** Reader for long proposals: A4-width paper, reading progress and a back-to-top button. */
-export function ProposalReader({ open, onClose, title, subtitle, html, explanation, versions, signatures, onExport, onPreview, footer, aside, asideTitle = 'Nhận xét' }: ProposalReaderProps) {
+export function ProposalReader({ open, onClose, title, subtitle, html, explanation, versions, signatures, onExport, onPreview, documentChoices, documentCode, onDocumentChange, hideExplanation, sideInfo, footer, aside, asideTitle = 'Nhận xét' }: ProposalReaderProps) {
   const { message } = App.useApp()
   const [exporting, setExporting] = useState(false)
   const [asideOpen, setAsideOpen] = useState(true)
@@ -81,7 +89,7 @@ export function ProposalReader({ open, onClose, title, subtitle, html, explanati
       setPreviewUrl(url)
     }).catch(error => { if (active) setPreviewError(error instanceof Error ? error.message : 'Không tạo được bản xem PDF') })
     return () => { active = false; if (url) URL.revokeObjectURL(url) }
-  }, [open, previewAvailable, current?.id, html])
+  }, [open, previewAvailable, current?.id, html, documentCode])
   const showingPdf = previewAvailable && !compare
 
   const sourceHtml = current ? current.content : html
@@ -95,13 +103,14 @@ export function ProposalReader({ open, onClose, title, subtitle, html, explanati
   const allSignatures = useMemo(() => [...(signatures ?? []), ...(current?.signature ? [{ label: 'Sinh viên', image: current.signature }] : [])], [signatures, current?.signature])
   const explainRows = useMemo(() => parseExplanation(sourceExplanation)?.filter(r => r.request || r.revised || r.reason), [sourceExplanation])
   const explainedHtml = useMemo(() => explainRows ? '' : prepare(explanationToHtml(sourceExplanation)).html, [explainRows, sourceExplanation])
-  const hasExplanation = explainRows ? explainRows.length > 0 : !!explainedHtml
-  const leftOpen = hasExplanation && explainOpen
+  const hasExplanation = !hideExplanation && (explainRows ? explainRows.length > 0 : !!explainedHtml)
+  const hasLeft = hasExplanation || !!sideInfo
+  const leftOpen = hasLeft && explainOpen
   const canExportExplanation = !!list?.some(v => v.explanation) || !!explanation
-  const runExport = async (kind: ExportKind, format: ExportFormat) => {
+  const runExport = async (kind: ExportKind, format: ExportFormat, code?: string) => {
     if (!onExport) return
     setExporting(true)
-    try { await onExport(kind, format, current) }
+    try { await onExport(kind, format, current, code) }
     catch (error) { message.error(error instanceof Error ? error.message : 'Không xuất được file. Vui lòng thử lại.') }
     finally { setExporting(false) }
   }
@@ -122,14 +131,20 @@ export function ProposalReader({ open, onClose, title, subtitle, html, explanati
       <Button type="text" shape="circle" className="document-preview-spinner" aria-label="Đang tạo PDF, bấm để hủy chờ" onClick={onClose}><Spinner size="lg" /></Button>
     </div>, document.body)}
     <DocumentReviewModal className="proposal-document-review" open={open && !waitingForPdf} onClose={onClose} title={title} tools={<>
+          {documentChoices && documentChoices.length > 1 && onDocumentChange && <Select size="small" style={{ minWidth: 220 }} value={documentCode ?? documentChoices[0].value} onChange={onDocumentChange} options={documentChoices} aria-label="Chọn mẫu văn bản" />}
           {onExport && <Dropdown trigger={['click']} menu={{
-            onClick: ({ key }) => { const [kind, format] = key.split(':') as [ExportKind, ExportFormat]; void runExport(kind, format) },
-            items: [
+            onClick: ({ key }) => {
+              if (key.startsWith('doc|')) { const [, code, format] = key.split('|'); void runExport('proposal', format as ExportFormat, code); return }
+              const [kind, format] = key.split(':') as [ExportKind, ExportFormat]; void runExport(kind, format)
+            },
+            items: documentChoices && documentChoices.length > 0
+              ? documentChoices.flatMap(choice => [{ key: `doc|${choice.value}|pdf`, label: `${choice.label} (PDF)` }, { key: `doc|${choice.value}|docx`, label: `${choice.label} (Word)` }])
+              : [
               { type: 'group', label: 'Đề cương', children: [{ key: 'proposal:pdf', label: 'Tải file PDF' }, { key: 'proposal:docx', label: 'Tải file Word' }] },
               { type: 'group', label: 'Giải trình chỉnh sửa', children: [{ key: 'explanation:pdf', label: 'Tải file PDF', disabled: !canExportExplanation }, { key: 'explanation:docx', label: 'Tải file Word', disabled: !canExportExplanation }] },
             ],
           }}><Button size="small" type="primary" icon={<DownloadOutlined />} loading={exporting}>Xuất file</Button></Dropdown>}
-          {hasExplanation && <Button size="small" className="document-explanation-button" type="primary" icon={<FileSearchOutlined />} aria-pressed={explainOpen} onClick={() => setExplainOpen(v => !v)}>{explainOpen ? 'Ẩn giải trình' : 'Giải trình chỉnh sửa'}</Button>}
+          {hasLeft && <Button size="small" className="document-explanation-button" type="primary" icon={<FileSearchOutlined />} aria-pressed={explainOpen} onClick={() => setExplainOpen(v => !v)}>{explainOpen ? 'Ẩn giải trình' : 'Giải trình chỉnh sửa'}</Button>}
           {aside && <Button size="small" type={asideOpen ? 'primary' : 'default'} icon={<EditOutlined />} aria-pressed={asideOpen} onClick={() => setAsideOpen(v => !v)}>{asideOpen ? `Ẩn ${asideTitle.toLowerCase()}` : asideTitle}</Button>}
         </>}
       footer={footer ? <div className={styles.readerFooter}>{footer}</div> : undefined}>
@@ -144,9 +159,9 @@ export function ProposalReader({ open, onClose, title, subtitle, html, explanati
         <span>Đánh dấu thay đổi so với lần {currentIndex} (<span className={styles.legendIns}>thêm</span> / <span className={styles.legendDel}>xóa</span>)</span>
       </div>}
       <div className={`${styles.readerRow} ${styles.workspaceRow}`}>
-        {leftOpen && <aside className={styles.explain} aria-label="Giải trình chỉnh sửa">
-          <div className={styles.asideTitle}>Giải trình chỉnh sửa</div>
-          {explainRows
+        {leftOpen && <aside className={styles.explain} aria-label="Thông tin kèm theo">
+          {hasExplanation && <div className={styles.asideTitle}>Giải trình chỉnh sửa</div>}
+          {!hasExplanation ? null : explainRows
             ? explainRows.map((row, index) => <section key={index} className={styles.explainItem}>
               <div className={styles.explainNo}>{index + 1}</div>
               <div><b>Yêu cầu chỉnh sửa</b><p>{row.request || '—'}</p></div>
@@ -154,6 +169,7 @@ export function ProposalReader({ open, onClose, title, subtitle, html, explanati
               <div><b>Lý do không chỉnh sửa</b><p>{row.reason || 'Không có'}</p></div>
             </section>)
             : <div className={styles.view} dangerouslySetInnerHTML={{ __html: explainedHtml }} />}
+          {sideInfo && <>{hasExplanation && <div style={{ height: 12 }} />}<div className={styles.asideTitle}>Thông tin đã nhập</div>{sideInfo}</>}
         </aside>}
       {showingPdf ? <div className={styles.pdfCanvas}>
         {previewError ? <Alert type="error" showIcon title="Không tạo được bản xem PDF" description={previewError} action={<Button onClick={() => setCompare(true)}>Xem nội dung văn bản</Button>} />

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, App, Button, Card, Form, Input, Modal, Popconfirm, Space, Table, Tag, Upload } from '@/components/ui'
-import { DeleteOutlined, DownloadOutlined, PlusOutlined, ReloadOutlined, UndoOutlined, UploadOutlined } from '@ant-design/icons'
+import { DeleteOutlined, DownloadOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, UndoOutlined, UploadOutlined } from '@ant-design/icons'
 import { ManagementWorkspace, SimpleDataTable } from '@/components/ui'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
 import { workflowService, type DocumentTemplate } from '@/services/api/workflowService'
+import { TemplatePreviewModal } from './TemplatePreview'
 
 const errorText = (error: unknown) => friendlyError(error, 'Không thực hiện được yêu cầu. Vui lòng thử lại.')
 const dateText = (value?: string) => value ? new Date(value).toLocaleString('vi-VN') : '—'
@@ -35,6 +36,7 @@ export function DocumentTemplatesView() {
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState('')
   const [creating, setCreating] = useState(false)
+  const [previewing, setPreviewing] = useState<DocumentTemplate | null>(null)
   const [newFile, setNewFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm<{ code: string; name: string }>()
@@ -97,6 +99,7 @@ export function DocumentTemplatesView() {
       { title: 'Cập nhật', dataIndex: 'updated_at', render: (value: string | undefined, item) => `${dateText(value)}${item.updated_by ? ` · ${item.updated_by}` : ''}` },
       {
         title: '', key: 'actions', render: (_: unknown, item) => <Space wrap>
+          <Button size="small" icon={<EyeOutlined />} disabled={!item.file_name} onClick={() => setPreviewing(item)}>Xem PDF</Button>
           <Button size="small" icon={<DownloadOutlined />} disabled={!item.file_name} loading={busy === `download:${item.code}`} onClick={() => void download(item)}>Tải mẫu về</Button>
           <Upload accept=".docx" maxCount={1} showUploadList={false} beforeUpload={file => { void upload(item, file); return false }}>
             <Button size="small" type="primary" icon={<UploadOutlined />} loading={busy === `upload:${item.code}`}>{item.file_name ? 'Tải mẫu mới lên' : 'Tải tệp lên'}</Button>
@@ -111,6 +114,7 @@ export function DocumentTemplatesView() {
         </Space>,
       },
     ]} />
+    <TemplatePreviewModal code={previewing?.code ?? null} name={previewing?.name} onClose={() => setPreviewing(null)} />
     <Modal open={creating} title="Thêm mẫu văn bản" okText="Thêm mẫu" cancelText="Hủy" confirmLoading={saving} onCancel={() => setCreating(false)} onOk={() => void form.submit()} destroyOnHidden>
       <Form form={form} layout="vertical" onFinish={values => void create(values)}>
         <Form.Item name="name" label="Tên mẫu" rules={[{ required: true, whitespace: true, message: 'Nhập tên mẫu' }]}><Input maxLength={150} placeholder="Ví dụ: Phiếu nhận xét giữa kỳ" /></Form.Item>

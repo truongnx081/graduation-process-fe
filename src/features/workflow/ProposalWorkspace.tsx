@@ -1,11 +1,14 @@
+import { SubmittedContentModal, useSubmittedStep } from './SubmittedContent'
+import { FieldInput, parseStepConfig } from './DynamicStepForm'
+import { variablesOf } from './stepVariables'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ContentColumns, Alert, App, Button, Card, Checkbox, Empty, Input, Space, Tag, Timeline } from '@/components/ui'
 import { FileTextOutlined, SendOutlined } from '@ant-design/icons'
 import { cleanExplanation, emptyExplanationRow, parseExplanation, ProposalReader, RichTextEditor, RichTextView, SignaturePad, type ExplanationRow, type ProposalSignature, type ProposalVersion } from '@/components/ui'
 import { ExplanationForm } from './ExplanationForm'
-import { exportThesisDocument, previewThesisDocument, warmProposalPdf } from './documentExport'
+import { exportDocument, exportThesisDocument, previewDocument, previewThesisDocument, warmProposalPdf } from './documentExport'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
-import { workflowService, type Feedback, type ProposalSigner, type Task, type Thesis } from '@/services/api/workflowService'
+import { workflowService, type Feedback, type ProposalSigner, type StepField, type Task, type Thesis } from '@/services/api/workflowService'
 
 const PROPOSAL_SUBMIT_STEPS = ['submitProposal', 'reviseProposal', 'submitSignedProposal']
 const PROPOSAL_REVIEW_STEPS = ['reviewProposal', 'facultyFinalApproval', 'advisorSignature']
@@ -76,6 +79,47 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
   const [lecturerSignatures, setLecturerSignatures] = useState<ProposalSignature[]>([])
   const [explanationRows, setExplanationRows] = useState<ExplanationRow[]>([emptyExplanationRow()])
   const [reading, setReading] = useState(false)
+  const [viewing, setViewing] = useState(false)
+  const [documentCode, setDocumentCode] = useState('')
+  // The step's form settings: label, guidance text and order of the blocks shown while editing.
+  const [editFields, setEditFields] = useState<StepField[] | null>(null)
+  useEffect(() => {
+    if (!editable) return
+    let active = true
+    void workflowService.core.roundSteps(thesis.phaseId).then(steps => { if (active) setEditFields(parseStepConfig(steps.find(step => step.step_key === status)?.config)?.fields ?? null) }).catch(() => undefined)
+    return () => { active = false }
+  }, [editable, thesis.phaseId, status])
+  const FIXED_TAGS = ['title', 'title_en', 'content', 'rows', 'supervisor', 'student2']
+  // Extra fields the process defines for this step. A tag shared with an earlier step is one variable: it is filled in from there
+  // and changing it here updates it for the steps after.
+  const extraFields = (editFields ?? []).filter(field => field.tag && !FIXED_TAGS.includes(field.tag) && field.type !== 'file')
+  const [extraAnswers, setExtraAnswers] = useState<Record<string, unknown>>({})
+  const [extraFrom, setExtraFrom] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!editable || extraFields.length === 0) return
+    let active = true
+    void workflowService.theses.submissions(thesis.id).then(rows => {
+      if (!active) return
+      const known = variablesOf(rows)
+      const filled: Record<string, unknown> = {}
+      const from: Record<string, string> = {}
+      for (const field of extraFields) {
+        const shared = known.filter(variable => variable.tag === field.tag && variable.type === field.type).at(-1)
+        if (shared) { filled[field.tag as string] = shared.value; from[field.tag as string] = shared.stepName || shared.stepKey }
+      }
+      setExtraAnswers(current => ({ ...filled, ...current })); setExtraFrom(from)
+    }).catch(() => undefined)
+    return () => { active = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editable, thesis.id, editFields])
+  const fieldOf = (tag: string) => editFields?.find(field => field.tag === tag)
+  const labelOf = (tag: string, fallback: string) => fieldOf(tag)?.label || fallback
+  // Blocks in the order the settings list them; without settings the original layout is used. Renaming the thesis is a default part of the form and always shown; a block left out of the settings is hidden.
+  const editBlocks: ('rename' | 'content' | 'rows' | 'extra')[] = editFields
+    ? [...new Set(['rename', ...editFields.map(field => field.tag === 'title' || field.tag === 'title_en' ? 'rename' : field.tag === 'content' ? 'content' : field.tag === 'rows' ? 'rows' : field.tag && !FIXED_TAGS.includes(field.tag) && field.type !== 'file' ? 'extra' : null)])].filter((block): block is 'rename' | 'content' | 'rows' | 'extra' => !!block)
+    : ['rename', 'content', 'rows']
+  const submittedStep = useSubmittedStep(thesis, viewing || reading, !!latestExplanation)
+  const activeDocument = submittedStep.choices.some(choice => choice.value === documentCode) ? documentCode : submittedStep.choices[0]?.value ?? ''
   const [saving, setSaving] = useState(false)
   const seeded = useRef('')
   const [keptExplanation, setKeptExplanation] = useState(false)
@@ -125,6 +169,8 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
   const submit = async () => {
     if (!task) return
     if (locked && !readyToSend) { message.error(pending.length > 0 ? `Chưa thể gửi: ${pending.map(s => s.fullName).join(', ')} chưa ký xác nhận.` : 'Vui lòng ký tên trước khi gửi.'); return }
+    const missingExtra = locked ? undefined : extraFields.find(field => field.required && (() => { const value = extraAnswers[field.tag as string]; return value == null || (typeof value === 'string' && !value.trim()) || (Array.isArray(value) && value.length === 0) })())
+    if (missingExtra) { message.error(`Cần nhập: ${missingExtra.label}`); return }
     if (!locked && !content.trim()) { message.error('Vui lòng nhập nội dung đề cương.'); return }
     const needsExplanation = !locked && isRevision
     const explained = cleanExplanation(explanationRows)
@@ -137,7 +183,7 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
     setSaving(true)
     try {
       if (!task.assignee) await workflowService.tasks.claim(task.id, userId)
-      await workflowService.tasks.complete(task.id, locked ? { content: latest, ...(studentSignature ? { signature: studentSignature } : {}) } : { content, ...(needsExplanation ? { explanation: JSON.stringify(explained.rows) } : {}), ...(renaming && newTitle !== thesis.title ? { title: newTitle } : {}), ...(editingTitleEn && newTitleEn !== (thesis.titleEn ?? '') ? { titleEn: newTitleEn } : {}) })
+      await workflowService.tasks.complete(task.id, locked ? { content: latest, ...(studentSignature ? { signature: studentSignature } : {}) } : { content, ...(Object.keys(extraAnswers).length > 0 ? { formData: extraAnswers } : {}), ...(needsExplanation ? { explanation: JSON.stringify(explained.rows) } : {}), ...(renaming && newTitle !== thesis.title ? { title: newTitle } : {}), ...(editingTitleEn && newTitleEn !== (thesis.titleEn ?? '') ? { titleEn: newTitleEn } : {}) })
       warmProposalPdf(thesis.id)
       message.success(locked ? 'Đã gửi đề cương đã ký' : isRevision ? 'Đã gửi lại đề cương' : 'Đã gửi đề cương')
       onChanged()
@@ -148,7 +194,7 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
   return <>
     <ContentColumns>
     {/* Faculty feedback is only relevant while the student still has to act on it. */}
-    {editable && <Card size="small" title="Phản hồi của Khoa" extra={<Button type="primary" size="small" icon={<FileTextOutlined />} onClick={() => setReading(true)}>Xem đề cương đã gửi</Button>}>
+    {editable && <Card size="small" title="Phản hồi của Khoa" extra={<Button type="primary" size="small" icon={<FileTextOutlined />} onClick={() => setViewing(true)}>Xem nội dung đã gửi</Button>}>
       {reviews.length === 0
         ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Khoa chưa có phản hồi cho đề cương này" />
         : <Timeline items={reviews.map(r => ({
@@ -164,7 +210,7 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
       <Alert type="success" showIcon
         title={reviews.length > 0 ? 'Đã gửi lại đề cương' : 'Đã gửi đề cương'}
         description={<div>{WAITING_LABELS[status]}. Bạn không cần làm gì thêm, hệ thống sẽ cập nhật khi có kết quả.{submittedAt && <div style={{ marginTop: 4, color: '#536579' }}>Gửi lúc {date(submittedAt)}</div>}</div>}
-        action={<Button type="primary" size="small" icon={<FileTextOutlined />} onClick={() => setReading(true)}>Xem đề cương đã gửi</Button>} />
+        action={<Button type="primary" size="small" icon={<FileTextOutlined />} onClick={() => setViewing(true)}>Xem nội dung đã gửi</Button>} />
     </Card>}
     {editable && <Card size="small" title={locked ? 'Nộp đề cương đã được duyệt' : isRevision ? 'Chỉnh sửa đề cương' : 'Nộp đề cương'}>
       <Alert type="warning" showIcon style={{ marginBottom: 12 }} title={status === 'submitProposal' && isRevision ? 'Khoa yêu cầu nộp lại đề cương. Chỉnh sửa theo phản hồi rồi gửi lại.' : EDIT_HINTS[status]} />
@@ -186,24 +232,34 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
           {mine && pending.length > 0 && <Alert type="info" showIcon style={{ marginTop: 4 }} title={`Đang chờ ${pending.map(s => s.fullName).join(', ')} đăng nhập và ký.`} />}
           <Button type="primary" icon={<SendOutlined />} loading={saving} style={{ marginTop: 12 }} disabled={!readyToSend} onClick={() => void submit()}>Gửi đề cương đã ký</Button>
         </> : <>
-          <div style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {editBlocks.map(block => block === 'rename' ? <div key="rename" style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <Checkbox checked={renaming} onChange={e => setRenaming(e.target.checked)}>Đổi tên đề tài</Checkbox>
+            {fieldOf('title')?.hint && <small style={{ color: '#536579' }}>{fieldOf('title')?.hint}</small>}
             {renaming
-              ? <div><Input value={title} maxLength={255} showCount onChange={e => setTitle(e.target.value)} placeholder="Tên đề tài (tiếng Việt)" aria-label="Tên đề tài (tiếng Việt)" /><small style={{ color: '#8a94a6' }}>Tên hiện tại: {thesis.title}</small></div>
-              : <div style={{ color: '#536579' }}>Tên đề tài: <strong>{thesis.title}</strong></div>}
+              ? <div><Input value={title} maxLength={255} showCount onChange={e => setTitle(e.target.value)} placeholder={labelOf('title', 'Tên đề tài (tiếng Việt)')} aria-label={labelOf('title', 'Tên đề tài (tiếng Việt)')} /><small style={{ color: '#8a94a6' }}>Tên hiện tại: {thesis.title}</small></div>
+              : <div style={{ color: '#536579' }}>{labelOf('title', 'Tên đề tài')}: <strong>{thesis.title}</strong></div>}
             {renaming || missingTitleEn
               ? <div>
-                <Input value={titleEn} maxLength={255} showCount status={missingTitleEn && !titleEn.trim() ? 'warning' : undefined} onChange={e => setTitleEn(e.target.value)} placeholder="Tên đề tài (tiếng Anh) - bắt buộc" aria-label="Tên đề tài (tiếng Anh)" />
+                <Input value={titleEn} maxLength={255} showCount status={missingTitleEn && !titleEn.trim() ? 'warning' : undefined} onChange={e => setTitleEn(e.target.value)} placeholder={`${labelOf('title_en', 'Tên đề tài (tiếng Anh)')} - bắt buộc`} aria-label={labelOf('title_en', 'Tên đề tài (tiếng Anh)')} />
                 <small style={{ color: '#8a94a6' }}>{missingTitleEn ? 'Đề tài này chưa có tên tiếng Anh, vui lòng bổ sung trước khi gửi.' : `Tên hiện tại: ${thesis.titleEn}`}</small>
               </div>
-              : <div style={{ color: '#536579' }}>Tiếng Anh: <strong>{thesis.titleEn}</strong></div>}
-          </div>
-          <RichTextEditor value={content} onChange={setContent} placeholder="Nội dung đề cương..." />
-          {isRevision && <div style={{ marginTop: 16 }}>
-            <div style={{ fontWeight: 600, marginBottom: 4 }}>Giải trình chỉnh sửa <span style={{ color: '#ff4d4f' }}>*</span></div>
-            <small style={{ display: 'block', marginBottom: 8, color: '#536579' }}>Mỗi ý Khoa yêu cầu một dòng. Ghi rõ đã chỉnh sửa gì; nếu không chỉnh sửa thì nêu lý do ở cột cuối. Bấm <b>Thêm dòng</b> để thêm ý.{keptExplanation && ' Giải trình lần gửi trước được giữ lại bên dưới, bạn chỉ cần bổ sung hoặc sửa các dòng liên quan.'}</small>
+              : <div style={{ color: '#536579' }}>{labelOf('title_en', 'Tiếng Anh')}: <strong>{thesis.titleEn}</strong></div>}
+          </div> : block === 'content' ? <div key="content" style={{ marginBottom: 16 }}>
+            <div style={{ fontWeight: 600, marginBottom: 4 }}>{labelOf('content', 'Nội dung đề cương')} <span style={{ color: '#ff4d4f' }}>*</span></div>
+            {fieldOf('content')?.hint && <small style={{ display: 'block', marginBottom: 8, color: '#536579' }}>{fieldOf('content')?.hint}</small>}
+            <RichTextEditor value={content} onChange={setContent} placeholder="Nội dung đề cương..." />
+          </div> : block === 'extra' ? <div key="extra">
+            {extraFields.map(field => <div key={field.tag} style={{ marginBottom: 16 }}>
+              <div style={{ fontWeight: 600, marginBottom: 4 }}>{field.label}{field.required && <span style={{ color: '#ff4d4f' }}> *</span>}</div>
+              {field.hint && <small style={{ display: 'block', marginBottom: 6, color: '#536579' }}>{field.hint}</small>}
+              <FieldInput field={field} value={extraAnswers[field.tag as string]} onChange={value => setExtraAnswers(current => ({ ...current, [field.tag as string]: value }))} disabled={saving} />
+              {extraFrom[field.tag as string] && <small style={{ display: 'block', marginTop: 4, color: '#8a94a6' }}>Lấy từ bước "{extraFrom[field.tag as string]}". Sửa ở đây thì giá trị chung của các bước sau cũng đổi theo.</small>}
+            </div>)}
+          </div> : isRevision ? <div key="rows" style={{ marginTop: 16 }}>
+            <div style={{ fontWeight: 600, marginBottom: 4 }}>{labelOf('rows', 'Bảng giải trình chỉnh sửa')} <span style={{ color: '#ff4d4f' }}>*</span></div>
+            <small style={{ display: 'block', marginBottom: 8, color: '#536579' }}>{fieldOf('rows')?.hint ?? 'Mỗi ý Khoa yêu cầu một dòng. Ghi rõ đã chỉnh sửa gì; nếu không chỉnh sửa thì nêu lý do ở cột cuối. Bấm Thêm dòng để thêm ý.'}{keptExplanation && ' Giải trình lần gửi trước được giữ lại bên dưới, bạn chỉ cần bổ sung hoặc sửa các dòng liên quan.'}</small>
             <ExplanationForm value={explanationRows} onChange={setExplanationRows} disabled={saving} />
-          </div>}
+          </div> : null)}
           <Space style={{ marginTop: 12 }}>
             <Button type="primary" icon={<SendOutlined />} loading={saving} onClick={() => void submit()}>{isRevision ? 'Gửi lại đề cương' : 'Gửi đề cương'}</Button>
             <Button disabled={saving || content === latest} onClick={() => setContent(latest)}>Hoàn tác nội dung</Button>
@@ -211,6 +267,10 @@ export function ProposalWorkspace({ thesis, userId, onChanged }: { thesis: Thesi
         </>}
     </Card>}
     </ContentColumns>
-    <ProposalReader open={reading} onClose={() => setReading(false)} title={`Đề cương: ${thesis.title}`} html={latest} explanation={latestExplanation} versions={versions} signatures={lecturerSignatures} onExport={(kind, format, version) => exportThesisDocument(thesis.id, kind, format, version?.id)} onPreview={version => previewThesisDocument(thesis.id, version?.id)} />
+    <SubmittedContentModal open={viewing} onClose={() => setViewing(false)} thesis={thesis} content={latest} step={submittedStep} onViewFile={() => { setViewing(false); setReading(true) }} />
+    <ProposalReader open={reading} onClose={() => setReading(false)} title={`Đề cương: ${thesis.title}`} html={latest} explanation={latestExplanation} versions={versions} signatures={lecturerSignatures}
+      documentChoices={submittedStep.choices} documentCode={activeDocument} onDocumentChange={setDocumentCode}
+      onExport={(kind, format, version, code) => code ? exportDocument(thesis.id, code, format, version?.id) : exportThesisDocument(thesis.id, kind, format, version?.id)}
+      onPreview={version => activeDocument ? previewDocument(thesis.id, activeDocument, version?.id) : previewThesisDocument(thesis.id, version?.id)} />
   </>
 }

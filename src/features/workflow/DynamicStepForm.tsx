@@ -4,13 +4,15 @@ import { FileTextOutlined, UploadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
 import { workflowService, type StepConfig, type StepField, type Task } from '@/services/api/workflowService'
+import { parseStepConfig } from './stepConfigParse'
+import { variablesOf } from './stepVariables'
 
 const MAX_BYTES = 20 * 1024 * 1024
 type Answers = Record<string, unknown>
 type Row = Record<string, string>
 
 /** Settings of a step as saved by the admin. Steps without any keep the original report form: a PDF and an optional note. */
-export const parseStepConfig = (raw?: string | null): StepConfig | null => { try { return raw ? JSON.parse(raw) as StepConfig : null } catch { return null } }
+export { parseStepConfig }
 const FALLBACK: StepConfig = { requireUpload: true, fields: [{ label: 'Ghi chú gửi giảng viên', tag: 'note', type: 'textarea' }] }
 
 const isEmpty = (value: unknown) => value == null || (typeof value === 'string' && !value.trim()) || (Array.isArray(value) && value.length === 0)
@@ -52,6 +54,19 @@ function TableField({ field, value, onChange }: { field: StepField; value: Row[]
   </div>
 }
 
+/** The input for one form field, by its type. Used by every form the step settings describe. */
+export function FieldInput({ field, value, onChange, disabled, phaseId }: { field: StepField; value: unknown; onChange: (value: unknown) => void; disabled?: boolean; phaseId?: string }) {
+  switch (field.type) {
+    case 'textarea': return <Input.TextArea rows={3} maxLength={4000} showCount disabled={disabled} value={(value as string) ?? ''} onChange={event => onChange(event.target.value)} />
+    case 'richtext': return <RichTextEditor value={(value as string) ?? ''} onChange={text => onChange(text)} disabled={disabled} placeholder="Nhập nội dung. Có thể dùng danh sách và bảng." />
+    case 'date': return <DatePicker style={{ width: '100%' }} disabled={disabled} value={value ? dayjs(value as string) : null} onChange={date => onChange(date ? date.format('YYYY-MM-DD') : '')} />
+    case 'table': return <TableField field={field} value={(value as Row[]) ?? []} onChange={rows => onChange(rows)} />
+    case 'select': return <SelectField field={field} phaseId={phaseId} disabled={disabled} value={(value as string) ?? ''} onChange={text => onChange(text)} />
+    case 'file': return null
+    default: return <Input maxLength={255} disabled={disabled} value={(value as string) ?? ''} onChange={event => onChange(event.target.value)} />
+  }
+}
+
 /**
  * The student's form for one submit step, built from the step's settings: its fields (split over pages when there are
  * several), the PDF upload and the signature. Nothing here is specific to a step, so steps added in the editor work too.
@@ -63,11 +78,29 @@ export function DynamicStepForm({ task, userId, onDone }: { task: Task; userId: 
   const pages = config.pages && config.pages.length > 1 ? config.pages : null
   const [page, setPage] = useState(0)
   const [answers, setAnswers] = useState<Answers>({})
+  // A tag shared with an earlier step is one variable: what was typed there is filled in here, and changing it here updates it.
+  const [sharedFrom, setSharedFrom] = useState<Record<string, string>>({})
   const [pdf, setPdf] = useState<File | null>(null)
   const [signature, setSignature] = useState('')
   const [saving, setSaving] = useState(false)
   const locked = !!task.lockedBy
   const [phaseId, setPhaseId] = useState<string>()
+  useEffect(() => {
+    if (!task.thesisId) return
+    let active = true
+    void workflowService.theses.submissions(task.thesisId).then(rows => {
+      if (!active) return
+      const earlier = variablesOf(rows).filter(variable => variable.stepKey !== task.taskDefinitionKey)
+      const filled: Answers = {}
+      const from: Record<string, string> = {}
+      for (const field of fields) {
+        const shared = earlier.filter(variable => variable.tag === field.tag).at(-1)
+        if (shared && shared.type === field.type) { filled[field.tag as string] = shared.value; from[field.tag as string] = shared.stepName || shared.stepKey }
+      }
+      setAnswers(current => ({ ...filled, ...current })); setSharedFrom(from)
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [task.thesisId, task.taskDefinitionKey, fields])
   useEffect(() => { if (task.thesisId) void workflowService.theses.get(task.thesisId).then(thesis => setPhaseId(thesis.phaseId)).catch(() => undefined) }, [task.thesisId])
   const needsUpload = config.requireUpload ?? true
   const needsSignature = !!config.signatureMode && config.signatureMode !== 'NONE'
@@ -106,26 +139,16 @@ export function DynamicStepForm({ task, userId, onDone }: { task: Task; userId: 
     finally { setSaving(false) }
   }
 
-  const control = (field: StepField) => {
-    const tag = field.tag as string
-    const value = answers[tag]
-    switch (field.type) {
-      case 'textarea': return <Input.TextArea rows={3} maxLength={4000} showCount disabled={locked} value={(value as string) ?? ''} onChange={event => set(tag, event.target.value)} />
-      case 'richtext': return <RichTextEditor value={(value as string) ?? ''} onChange={text => set(tag, text)} disabled={locked} placeholder="Nhập nội dung. Có thể dùng danh sách và bảng." />
-      case 'date': return <DatePicker style={{ width: '100%' }} disabled={locked} value={value ? dayjs(value as string) : null} onChange={date => set(tag, date ? date.format('YYYY-MM-DD') : '')} />
-      case 'table': return <TableField field={field} value={(value as Row[]) ?? []} onChange={rows => set(tag, rows)} />
-      case 'select': return <SelectField field={field} phaseId={phaseId} disabled={locked} value={(value as string) ?? ''} onChange={text => set(tag, text)} />
-      case 'file': return null
-      default: return <Input maxLength={255} disabled={locked} value={(value as string) ?? ''} onChange={event => set(tag, event.target.value)} />
-    }
-  }
+  const control = (field: StepField) => field.type === 'file' ? null : <FieldInput field={field} value={answers[field.tag as string]} onChange={value => set(field.tag as string, value)} disabled={locked} phaseId={phaseId} />
 
   return <div>
     {locked && <Alert type="warning" showIcon style={{ marginBottom: 12 }} title={`Bạn đang bị khóa nộp bởi ${task.lockedBy}. Bạn vẫn xem được hồ sơ nhưng không thể nộp.`} />}
     {pages && <Steps size="small" current={page} items={pages.map(title => ({ title }))} style={{ marginBottom: 20 }} />}
     {fieldsOf(page).filter(field => field.type !== 'file').map(field => <div key={field.tag} style={{ marginBottom: 16 }}>
       <div style={{ marginBottom: 6 }}>{field.label}{field.required && <span style={{ color: '#ff4d4f' }}> *</span>}</div>
+      {field.hint && <small style={{ display: 'block', marginBottom: 6, color: '#536579' }}>{field.hint}</small>}
       {control(field)}
+      {sharedFrom[field.tag as string] && <small style={{ display: 'block', marginTop: 4, color: '#8a94a6' }}>Lấy từ bước "{sharedFrom[field.tag as string]}". Sửa ở đây thì giá trị chung của các bước sau cũng đổi theo.</small>}
     </div>)}
     {lastPage && <>
       {needsUpload && <div style={{ marginBottom: 16 }}>
