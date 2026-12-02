@@ -14,7 +14,8 @@ import { workflowService, type AcademicYear, type OverdueTask, type Round, type 
 import { ProposalWorkspace } from './ProposalWorkspace'
 import { DynamicStepForm, FieldInput } from './DynamicStepForm'
 import { TemplatePreviewModal } from './TemplatePreview'
-import { WorkflowFlowChart, type FlowDetail } from './WorkflowFlowChart'
+import type { FlowDetail } from './WorkflowFlowChart'
+import { WorkflowDiagram } from './WorkflowDiagram'
 import { outsideCalendarDay, validateCalendarTime } from './calendarDateRange'
 import { RegistrationOverview, roundOptionLabel } from './RegistrationOverview'
 import type { User } from '@/features/auth/types'
@@ -637,11 +638,11 @@ export function WorkflowEditorView() {
         </Form.Item>
       </Form>
     </Modal>
-    <Modal title={`Sơ đồ quy trình${selected ? `: ${selected.name}` : ''}`} open={chartOpen} width={820} footer={null} onCancel={() => setChartOpen(false)} destroyOnHidden>
-      <WorkflowFlowChart steps={steps} phaseOf={step => phaseOf(step, steps)} phaseLabels={stepPhases} detailsOf={detailsOf} reviewModeOf={step => reviewModuleOf(step, steps) === 'REVIEW_FEEDBACK' ? 'FEEDBACK' : 'APPROVAL'} />
+    <Modal title={`Sơ đồ quy trình${selected ? `: ${selected.name}` : ''}`} open={chartOpen} width="min(1280px, 94vw)" style={{ top: 24 }} footer={null} onCancel={() => setChartOpen(false)} destroyOnHidden>
+      <WorkflowDiagram steps={steps} phaseOf={step => phaseOf(step, steps)} phaseLabels={stepPhases} detailsOf={detailsOf} reviewModeOf={step => reviewModuleOf(step, steps) === 'REVIEW_FEEDBACK' ? 'FEEDBACK' : 'APPROVAL'} />
     </Modal>
     <TemplatePreviewModal code={previewCode} name={docTemplates.find(template => template.code === previewCode)?.name} onClose={() => setPreviewCode(null)} />
-    <Modal title={`Form và mẫu: ${configStep?.label ?? ''}`} open={!!configStep} width={680} confirmLoading={savingConfig} onCancel={() => setConfigStep(null)} onOk={() => void configForm.submit()} okText="Lưu cấu hình" destroyOnHidden>
+    <Modal title={`Form và mẫu: ${configStep?.label ?? ''}`} open={!!configStep} width="min(1000px, 94vw)" confirmLoading={savingConfig} onCancel={() => setConfigStep(null)} onOk={() => void configForm.submit()} okText="Lưu cấu hình" destroyOnHidden>
       <Alert type="info" showIcon style={{ marginBottom: 16 }} title="Phần này sửa được cả khi quy trình đã công bố hoặc đã áp dụng cho đợt. Thứ tự và nhánh của bước thì không." />
       <Form form={configForm} layout="vertical" onFinish={saveConfig}>
         {configStep?.kind === 'REVIEW' && <Form.Item name="reviewMode" label="Cách duyệt" extra="Phải duyệt: đạt mới qua bước tiếp theo, chưa đạt thì lùi về bước đã chọn khi tạo quy trình. Không cần duyệt: nhấn là qua bước tiếp theo, kể cả khi yêu cầu sửa (không lùi). Đổi được cả khi quy trình đã công bố.">
@@ -683,22 +684,26 @@ export function WorkflowEditorView() {
           <div style={{ fontWeight: 600, marginBottom: 4 }}>Các trường nhập</div>
           <div style={{ color: '#8a94a6', marginBottom: 8 }}>Mỗi trường có một tag để đặt vào mẫu docx. Trường loại Bảng có nhiều dòng: dòng trong mẫu tự lặp theo số dòng người dùng nhập, như bảng giải trình.</div>
           {fields.map((field, index) => <div key={field.key} style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: '12px 12px 0', marginBottom: 12 }}>
-            <Space align="baseline" wrap style={{ display: 'flex' }}>
-              <Form.Item name={[field.name, 'label']} rules={[{ required: true, message: 'Nhập tên trường' }]}><Input placeholder="Tên trường" style={{ width: 220 }} onBlur={event => { if (!configForm.getFieldValue(['fields', field.name, 'tag'])) configForm.setFieldValue(['fields', field.name, 'tag'], slugTag(event.target.value)) }} /></Form.Item>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <strong>Trường {index + 1}</strong>
               {isDefaultField(field.name) && <Tag color="blue" style={{ marginInlineEnd: 0 }}>Mặc định</Tag>}
-              <Form.Item name={[field.name, 'tag']} rules={[{ required: true, message: 'Nhập tag' }, { pattern: TAG_PATTERN, message: 'Chữ không dấu, số, _' }]}><Input placeholder="tag" prefix="{" suffix="}" style={{ width: 170 }} disabled={isDefaultField(field.name)} /></Form.Item>
-              <Form.Item name={[field.name, 'type']} initialValue="text"><Select disabled={isDefaultField(field.name)} style={{ width: 120 }} options={Object.entries(fieldTypes).map(([value, label]) => ({ value, label }))} /></Form.Item>
-              <Form.Item name={[field.name, 'required']} valuePropName="checked"><Switch disabled={isRequiredByServer(field.name)} checkedChildren="Bắt buộc" unCheckedChildren="Tùy chọn" /></Form.Item>
-              <Form.Item noStyle shouldUpdate={(prev, next) => JSON.stringify(prev.pages) !== JSON.stringify(next.pages)}>
-                {({ getFieldValue }) => {
-                  const titles = ((getFieldValue('pages') as string[] | undefined) ?? []).map(title => (title ?? '').trim()).filter(Boolean)
-                  return titles.length > 1 && <Form.Item name={[field.name, 'page']} initialValue={1}><Select style={{ width: 200 }} options={titles.map((title, index) => ({ value: index + 1, label: `Trang ${index + 1}: ${title}` }))} /></Form.Item>
-                }}
-              </Form.Item>
+              <span style={{ flex: 1 }} />
               <Button size="small" disabled={index === 0} onClick={() => move(index, index - 1)} aria-label="Lên">↑</Button>
               <Button size="small" disabled={index === fields.length - 1} onClick={() => move(index, index + 1)} aria-label="Xuống">↓</Button>
               <Button size="small" danger disabled={isDefaultField(field.name)} onClick={() => remove(field.name)}>Xóa</Button>
-            </Space>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', columnGap: 16 }}>
+              <Form.Item label="Tên trường" name={[field.name, 'label']} rules={[{ required: true, message: 'Nhập tên trường' }]}><Input placeholder="Tên trường" onBlur={event => { if (!configForm.getFieldValue(['fields', field.name, 'tag'])) configForm.setFieldValue(['fields', field.name, 'tag'], slugTag(event.target.value)) }} /></Form.Item>
+              <Form.Item label="Tag trong mẫu" name={[field.name, 'tag']} rules={[{ required: true, message: 'Nhập tag' }, { pattern: TAG_PATTERN, message: 'Chữ không dấu, số, _' }]}><Input placeholder="tag" prefix="{" suffix="}" disabled={isDefaultField(field.name)} /></Form.Item>
+              <Form.Item label="Loại" name={[field.name, 'type']} initialValue="text"><Select disabled={isDefaultField(field.name)} options={Object.entries(fieldTypes).map(([value, label]) => ({ value, label }))} /></Form.Item>
+              <Form.Item label="Bắt buộc" name={[field.name, 'required']} valuePropName="checked"><Switch disabled={isRequiredByServer(field.name)} checkedChildren="Bắt buộc" unCheckedChildren="Tùy chọn" /></Form.Item>
+              <Form.Item noStyle shouldUpdate={(prev, next) => JSON.stringify(prev.pages) !== JSON.stringify(next.pages)}>
+                {({ getFieldValue }) => {
+                  const titles = ((getFieldValue('pages') as string[] | undefined) ?? []).map(title => (title ?? '').trim()).filter(Boolean)
+                  return titles.length > 1 && <Form.Item label="Thuộc trang" name={[field.name, 'page']} initialValue={1}><Select options={titles.map((title, index) => ({ value: index + 1, label: `Trang ${index + 1}: ${title}` }))} /></Form.Item>
+                }}
+              </Form.Item>
+            </div>
             <Form.Item name={[field.name, 'hint']} label="Ghi chú hướng dẫn (hiện cùng trường)"><Input.TextArea autoSize={{ minRows: 1, maxRows: 4 }} maxLength={500} placeholder="Không bắt buộc" /></Form.Item>
             {configStep?.kind !== 'REVIEW' && <Form.Item name={[field.name, 'reviewerView']} valuePropName="checked" initialValue={true} extra="Khi Khoa hoặc giảng viên duyệt, câu trả lời này hiện ở cột trái của màn hình đọc."><Switch checkedChildren="Hiện cho người duyệt" unCheckedChildren="Ẩn với người duyệt" /></Form.Item>}
             <Form.Item noStyle shouldUpdate={(prev, next) => prev.fields?.[field.name]?.type !== next.fields?.[field.name]?.type || prev.fields?.[field.name]?.tag !== next.fields?.[field.name]?.tag || prev.fields?.[field.name]?.source !== next.fields?.[field.name]?.source || prev.fields?.[field.name]?.columns !== next.fields?.[field.name]?.columns}>

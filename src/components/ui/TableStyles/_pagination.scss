@@ -6,7 +6,7 @@
   :global(.ant-pagination-item), :global(.ant-pagination-prev button), :global(.ant-pagination-next button) {
     border:1px solid var(--ds-table-border) !important; border-radius:6px !important; background:#fff !important; box-shadow:none !important;
   }
-  :global(.ant-pagination-item a) { color:#23486b; font-weight:600; }
+  :global(.ant-pagination-item a) { color:var(--ds-color-brand-main); font-weight:600; }
   :global(.ant-pagination-item:hover) { border-color:var(--ds-color-brand-main) !important; }
   :global(.ant-pagination-item-active) { background:var(--ds-color-brand-main) !important; border-color:var(--ds-color-brand-main) !important; box-shadow:0 2px 4px #0051d526 !important; }
   :global(.ant-pagination-item-active a) { color:#fff !important; }

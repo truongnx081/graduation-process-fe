@@ -53,6 +53,7 @@ export const AppLayout: FC<AppLayoutProps> = ({
   const [dynamicMenus, setDynamicMenus] = useState<MenuItemData[]>([])
   const [menuLoading, setMenuLoading] = useState(true)
   const [menuReady, setMenuReady] = useState(false)
+  const [systemTime, setSystemTime] = useState(() => new Date())
   const role = currentUser?.role?.toUpperCase() || ''
 
   useEffect(() => {
@@ -60,6 +61,11 @@ export const AppLayout: FC<AppLayoutProps> = ({
     const change = () => { if (media.matches) setCollapsed(true) }
     media.addEventListener('change', change)
     return () => media.removeEventListener('change', change)
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setSystemTime(new Date()), 1000)
+    return () => window.clearInterval(timer)
   }, [])
 
   // Load and listen to menu changes
@@ -176,6 +182,15 @@ export const AppLayout: FC<AppLayoutProps> = ({
       onClick: onLogout,
     },
   ]
+  const formattedSystemTime = new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(systemTime)
 
   return (
     <Layout className={styles['app-layout']}>
@@ -198,11 +213,13 @@ export const AppLayout: FC<AppLayoutProps> = ({
         {/* Top Header */}
         <Header className={styles.header}>
           <div className={styles['header-left']}>
-
-
           </div>
 
           <div className={styles['header-right']}>
+            <div className={styles['system-clock']} aria-live="polite">
+              <span className={styles['system-clock-label']}>Thời gian hệ thống:</span>
+              <span className={styles['system-clock-value']}>{formattedSystemTime}</span>
+            </div>
             <NotificationBell onNavigate={to => onTabChange?.(to, to)} />
 
             {/* User Dropdown */}

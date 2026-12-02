@@ -4,7 +4,7 @@ import { Button, Tooltip } from '@/components/ui'
 import type { WorkflowStep } from '@/services/api/workflowService'
 
 export interface FlowDetail { label: string; value: ReactNode }
-interface Props {
+export interface Props {
   steps: WorkflowStep[]
   phaseOf: (step: WorkflowStep) => 'APPROVAL' | 'EXECUTION'
   phaseLabels: Record<'APPROVAL' | 'EXECUTION', string>
@@ -20,12 +20,23 @@ const GAP = 38
 const HEADER = 34
 const LEFT = 70
 const RIGHT = 130
-const MIN_ZOOM = 0.5
-const MAX_ZOOM = 1.6
-const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100))
-const KIND_COLOR: Record<string, string> = { SUBMIT: '#1677ff', REVIEW: '#fa8c16', TASK: '#52c41a' }
+export const MIN_ZOOM = 0.5
+export const MAX_ZOOM = 1.6
+export const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100))
+export const KIND_COLOR: Record<string, string> = { SUBMIT: '#1677ff', REVIEW: '#fa8c16', TASK: '#52c41a' }
 
-const LEGEND_TEXT = { fontSize: 12, color: '#536579' }
+export const LEGEND_TEXT = { fontSize: 12, color: '#536579' }
+
+/** Tooltip body listing everything configured for a step. */
+export function StepDetail({ step, details }: { step: WorkflowStep; details: FlowDetail[] }) {
+  return <div style={{ minWidth: 240, maxWidth: 360 }}>
+    <div style={{ fontWeight: 600, marginBottom: 6 }}>{step.label}</div>
+    {details.map(item => <div key={item.label} style={{ display: 'flex', gap: 8, padding: '2px 0', fontSize: 12 }}>
+      <span style={{ width: 110, flex: 'none', color: '#8a94a6' }}>{item.label}</span>
+      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{item.value}</span>
+    </div>)}
+  </div>
+}
 /** Chart-style legend: a swatch followed by its label, in one row. */
 function Legend() {
   const swatch = (color: string) => <span style={{ width: 12, height: 12, borderRadius: 3, background: color, display: 'inline-block' }} />
@@ -106,13 +117,7 @@ export function WorkflowFlowChart({ steps, phaseOf, phaseLabels, detailsOf, revi
     return [{ phase, top: inPhase[0].y - HEADER, bottom: inPhase[inPhase.length - 1].y + NODE_H + GAP / 2 }]
   })
 
-  const detail = (step: WorkflowStep) => <div style={{ minWidth: 240, maxWidth: 360 }}>
-    <div style={{ fontWeight: 600, marginBottom: 6 }}>{step.label}</div>
-    {detailsOf(step).map(item => <div key={item.label} style={{ display: 'flex', gap: 8, padding: '2px 0', fontSize: 12 }}>
-      <span style={{ width: 110, flex: 'none', color: '#8a94a6' }}>{item.label}</span>
-      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{item.value}</span>
-    </div>)}
-  </div>
+  const detail = (step: WorkflowStep) => <StepDetail step={step} details={detailsOf(step)} />
 
   return <div style={{ width: '100%', minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>

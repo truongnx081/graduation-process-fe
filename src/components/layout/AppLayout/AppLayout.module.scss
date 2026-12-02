@@ -140,6 +140,28 @@
   gap: 16px;
 }
 
+.system-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-variant-numeric: tabular-nums;
+}
+
+.system-clock-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.system-clock-value {
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .trigger-btn {
   font-size: 18px;
   cursor: pointer;
@@ -203,7 +225,7 @@
 }
 
 
-@media(max-width:900px) { .main-content { padding:16px; } .header { padding:0 16px; } }
+@media(max-width:900px) { .main-content { padding:16px; } .header { padding:0 16px; } .system-clock-label { display:none; } .system-clock-value { font-size:12px; } }
 @media(max-width:600px) { .main-content { padding:12px; } .user-info { display:none; } }
 
 .navBackdrop { display:none; }

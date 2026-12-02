@@ -20,8 +20,13 @@ import { AuditLogView, DepartmentView, TaskView, ThesisView } from '@/features/w
 import { GuidanceConfirmHub, GuidedThesesHub, ProposalReviewHub } from '@/features/workflow/GuidanceHubs'
 import { DocumentTemplatesView } from '@/features/workflow/DocumentTemplatesView'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
+import { DashboardView } from '@/features/dashboard/DashboardView'
+import { SemesterAnalyticsView } from '@/features/analytics/SemesterAnalyticsView'
+import { queueThesisOpen } from '@/features/dashboard/pendingThesis'
 import { NotificationSettingsView } from '@/features/notifications/NotificationSettingsView'
-import { LecturerDirectoryView, OverdueView, RoundManagementView, StudentProposalView, WorkflowEditorView } from '@/features/workflow/CoreViews'
+import { LecturerDirectoryView } from '@/features/lecturers/LecturerDirectoryView'
+import { LecturerProfileView } from '@/features/lecturers/LecturerProfileView'
+import { OverdueView, RoundManagementView, StudentProposalView, WorkflowEditorView } from '@/features/workflow/CoreViews'
 
 const PROPOSAL_REVIEW_STEPS = ['reviewProposal', 'facultyFinalApproval']
 
@@ -161,9 +166,12 @@ function App() {
   const handleTabChange = (tabKey: string, to?: string) => {
     if (dirtyNavigation.current && !window.confirm('Bỏ thay đổi phân quyền chưa lưu?')) return
     dirtyNavigation.current = false
-    const rawPath = to || TAB_TO_MENU_PATH[tabKey] || tabKey
+    const [pathOnly, query = ''] = (to || '').split('?')
+    const queuedThesis = new URLSearchParams(query).get('thesis')
+    if (queuedThesis) queueThesisOpen(queuedThesis)
+    const rawPath = pathOnly || TAB_TO_MENU_PATH[tabKey] || tabKey
     const nextPath = normalizePath(rawPath.startsWith('/') ? rawPath : `/${rawPath}`)
-    const nextTab = MENU_PATH_TO_TAB[nextPath] || tabKey
+    const nextTab = MENU_PATH_TO_TAB[nextPath] || (to ? nextPath : tabKey)
 
     setCurrentTab(nextTab)
 
@@ -198,6 +206,7 @@ function App() {
       if (path === '/catalogs/departments') return <DepartmentView />
       if (path === '/settings/audit') return <AuditLogView currentUser={currentUser} />
       if (path === '/directory/lecturers' || path === '/directory') return <LecturerDirectoryView />
+      if (path === '/lecturer/profile') return <LecturerProfileView currentUser={currentUser} />
       if (path === '/student/proposal') return <StudentProposalView currentUser={currentUser} />
       if (path === '/rounds/academic-years') return <AcademicCalendarView currentUser={currentUser} />
       if (path === '/rounds/list' || path === '/rounds') return <RoundManagementView />
@@ -216,7 +225,8 @@ function App() {
       if (path === '/student/defense' || path.startsWith('/student/defense/')) return <ThesisView key="thesis-defense" currentUser={currentUser} title="Bảo vệ đồ án" view="current" />
       if (path === '/reports/results') return <ThesisView key="thesis-results" currentUser={currentUser} title="Kết quả đồ án" view="completed" />
       if (path === '/student/history') return <ThesisView key="thesis-list" currentUser={currentUser} title="Danh sách đồ án" view="completed" />
-      if (['/topics/all', '/student', '/student/documents', '/lecturer', '/lecturer/profile', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/history', '/progress/list', '/reports', '/reports/progress'].includes(path)) {
+      if (path === '/reports/progress') return <SemesterAnalyticsView key="semester-analytics" onNavigate={to => handleTabChange(to, to)} />
+      if (['/topics/all', '/student', '/student/documents', '/lecturer', '/lecturer/topics', '/lecturer/advising', '/lecturer/advising/history', '/progress/list', '/reports'].includes(path)) {
         return <ThesisView key="thesis-all" currentUser={currentUser} title="Hồ sơ ĐATN" />
       }
       if (path === '/lecturer/advising/registrations') return <ThesisView key="thesis-pending" currentUser={currentUser} title="Đăng ký chờ xác nhận" pendingOnly />
@@ -266,8 +276,7 @@ function App() {
 
       // 2. Main Role Dashboards (Tong Quan)
       if (currentTab === 'tong-quan' || currentTab === 'dashboard' || currentTab === '/dashboard') {
-        // Dashboards are intentionally blank for every role.
-        return <div aria-label="Trang tổng quan" style={{ flex: 1, minHeight: '100%', background: '#fff' }} />
+        return <DashboardView onNavigate={to => handleTabChange(to, to)} />
       }
 
       // 3. Dynamic Menu Route Catching:

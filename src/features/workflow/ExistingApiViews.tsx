@@ -35,6 +35,9 @@ const PROPOSAL_EDITABLE_STATUSES = [...PROPOSAL_STEP_KEYS, 'reviewProposal', 'ad
 const attachmentName = (url: string) => url.startsWith('/api/theses/') ? url.split('/').pop()?.slice(37) || 'báo cáo.pdf' : url
 
 /** `current` opens the student's active thesis straight away; `completed` lists all of the student's theses as cards. */
+import { takeQueuedOptions, takeQueuedThesis, type ThesisOpenOptions } from '@/features/dashboard/pendingThesis'
+import { ThesisMessagesPanel } from './ThesisMessagesPanel'
+
 export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = false, view = 'default' }: { currentUser: User; title?: string; pendingOnly?: boolean; view?: 'default' | 'current' | 'completed' | 'preGuidance' | 'postGuidance' }) {
   const { message } = App.useApp()
   const formId = useId()
@@ -69,6 +72,7 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
   const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const autoOpened = useRef(false)
+  const [queuedOpts, setQueuedOpts] = useState<ThesisOpenOptions | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const userId = String(currentUser.id)
@@ -93,6 +97,12 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
     if (active) { autoOpened.current = true; void loadDetail(active.id) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, detail, loaded, data.content])
+
+  useEffect(() => {
+    const queued = takeQueuedThesis()
+    if (queued) { autoOpened.current = true; setQueuedOpts(takeQueuedOptions()); void loadDetail(queued) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const changeLeader = async (member: ThesisMember) => {
     if (!detail) return
@@ -232,7 +242,7 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
         </div>
       </Card>}
       {detail.processInstanceId && <>
-      <Tabs items={[
+      <Tabs defaultActiveKey={queuedOpts?.tab} items={[
         { key: 'activity', label: 'Lịch sử hoạt động', children: <div style={{ maxHeight: 420, overflow: 'auto', padding: '8px 4px' }}><ActivityTimeline submissions={submissions} feedback={feedbackItems} actors={{ viewerId: userId, leaderId: detail.student?.id, lecturerId: detail.lecturer?.id, memberIds: members.map(member => member.userId), stepRoles: Object.fromEntries(workflowSteps.map(step => [step.step_key, step.assignee_role])) }} /></div> },
         { key: 'files', label: `Tài liệu đã nộp (${submissions.filter(item => item.attachment_url && !PROPOSAL_STEP_KEYS.includes(item.step_key)).length})`, children: <div style={{ maxHeight: 420, overflow: 'auto' }}><SimpleDataTable<Submission> rowKey="id" dataSource={[...submissions].filter(item => item.attachment_url && !PROPOSAL_STEP_KEYS.includes(item.step_key)).reverse()} columns={[
           { title: 'Tên file', dataIndex: 'attachment_url', render: (url: string) => <><FileTextOutlined /> {attachmentName(url)}</> },
@@ -244,6 +254,7 @@ export function ThesisView({ currentUser, title = 'Đề tài', pendingOnly = fa
             : <a href={row.attachment_url} target="_blank" rel="noreferrer">Mở liên kết</a> },
         ]} /></div> },
         ...(defenseSchedule.length ? [{ key: 'defense', label: 'Lịch bảo vệ', children: <Descriptions column={1} items={[{ key: 'at', label: 'Thời gian', children: dateText(defenseSchedule[0].defense_at) }, { key: 'room', label: 'Phòng', children: defenseSchedule[0].room }, { key: 'council', label: 'Hội đồng', children: defenseSchedule[0].council_name }, { key: 'notes', label: 'Ghi chú', children: defenseSchedule[0].notes || '—' }]} /> }] : []),
+        { key: 'notes', label: 'Ghi chú & trao đổi', children: <ThesisMessagesPanel key={detail.id} thesisId={detail.id} currentUserId={userId} initialAudience={queuedOpts?.audience} initialText={queuedOpts?.draft} viewerRoles={[...(currentUser.userType === 'STUDENT' ? ['STUDENT' as const] : []), ...(detail.lecturer?.id === userId ? ['LECTURER' as const] : []), ...(currentUser.userType === 'ADMIN' || currentUser.roles?.includes('FACULTY_STAFF') ? ['FACULTY' as const] : [])]} /> },
         { key: 'documents', label: 'Xuất tài liệu', children: <ThesisDocumentsTab thesis={detail} /> },
         { key: 'members', label: `Thành viên (${members.length})`, children: <div style={{ height: 300 }}><SimpleDataTable<ThesisMember> rowKey="userId" dataSource={members} columns={[{ title: 'Sinh viên trong nhóm', render: (_, item) => item.user?.fullName || item.userId }, { title: 'Vai trò', render: (_, item) => item.userId === detail.student?.id ? <Tag color="blue">Trưởng nhóm</Tag> : 'Thành viên' }, { title: 'Quyền nộp bài', render: (_, item) => item.locked ? <Tag color="red">Bị khóa nộp</Tag> : <Tag color="green">Được nộp</Tag> }, { title: '', key: 'actions', render: (_: unknown, item: ThesisMember) => item.userId === detail.student?.id ? null : <Space>{(String(currentUser.id) === detail.lecturer?.id || currentUser.userType === 'ADMIN' || currentUser.roles?.includes('FACULTY_STAFF')) && <Popconfirm title="Đặt sinh viên này làm trưởng nhóm?" onConfirm={() => void changeLeader(item)}><Button size="small">Đặt làm trưởng nhóm</Button></Popconfirm>}</Space> }]} /></div> },
         ...(currentUser.userType === 'STUDENT' ? [] : [{ key: 'audit', label: 'Nhật ký', children: <div style={{ height: 300 }}><SimpleDataTable<AuditLog> rowKey="id" dataSource={logs.content} remotePagination totalCount={logs.totalElements} pagination={{ current: logs.page, pageSize: logs.size, total: logs.totalElements, onChange: async p => setLogs(await workflowService.theses.auditLogs(detail.id, p)) }} columns={[{ title: 'Thời gian', dataIndex: 'executionTime', render: dateText }, { title: 'Thao tác', dataIndex: 'actionName' }, { title: 'Bước', dataIndex: 'stepName' }]} /></div> }]),
