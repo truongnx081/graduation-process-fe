@@ -28,6 +28,32 @@ export default defineConfig({
       },
     },
   },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./src/setupTests.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'json-summary'],
+      include: ['src/**'],
+      exclude: [
+        'src/main.tsx',
+        '**/*.d.ts',
+        'src/**/types/**',
+        'src/test/**',
+        'src/**/*.test.{ts,tsx}',
+        'src/dev/**',
+        'src/vite-env.d.ts',
+        'src/types/**',
+        'src/setupTests.ts',
+        'src/**/*.md',
+      ],
+      thresholds: {
+        lines: 80,
+      },
+    },
+  },
 })
 
 
