@@ -23,11 +23,12 @@ import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { DashboardView } from '@/features/dashboard/DashboardView'
 import { SemesterAnalyticsView } from '@/features/analytics/SemesterAnalyticsView'
 import { queueThesisOpen } from '@/features/dashboard/pendingThesis'
-import { NotificationSettingsView } from '@/features/notifications/NotificationSettingsView'
+import { EmailTemplatesView, NotificationSettingsView } from '@/features/notifications/NotificationSettingsView'
 import { LecturerDirectoryView } from '@/features/lecturers/LecturerDirectoryView'
 import { LecturerProfileView } from '@/features/lecturers/LecturerProfileView'
 import { OverdueView, RoundManagementView, StudentProposalView, WorkflowEditorView } from '@/features/workflow/CoreViews'
 
+const SIMILARITY_STEPS = ['plagiarismCheck']
 const PROPOSAL_REVIEW_STEPS = ['reviewProposal', 'facultyFinalApproval']
 
 // Menus with no dedicated screen yet; showing a generic view here would duplicate another menu's UI.
@@ -35,11 +36,11 @@ const COMING_SOON_PATHS = new Set([
   '/committee', '/committee/list', '/committee/assignments', '/committee/schedule', '/committee/results',
   '/committee/my', '/committee/my/list', '/committee/my/schedule', '/committee/my/documents', '/committee/scoring',
   '/student/defense/schedule', '/student/defense/results',
-  '/progress/similarity', '/progress/topic-renames',
+  '/progress/topic-renames',
   '/rounds/participants', '/notifications/list', '/directory/topics',
   '/catalogs/training-systems', '/settings/general', '/settings/email',
   '/account', '/account/profile', '/account/password',
-  '/templates/notifications', '/templates/delivery-history',
+  '/templates/delivery-history',
 ])
 
 const MENU_PATH_TO_TAB: Record<string, string> = {
@@ -212,6 +213,7 @@ function App() {
       if (path === '/rounds/list' || path === '/rounds') return <RoundManagementView />
       if (path === '/rounds/schedule') return <RoundScheduleView />
       if (path === '/workflow-config' || path.startsWith('/workflow-config/')) return <WorkflowEditorView />
+      if (path === '/templates/notifications') return <EmailTemplatesView />
       if (path === '/templates/documents') return <DocumentTemplatesView />
       if (path === '/templates' || path.startsWith('/templates/')) return <WorkflowEditorView />
       if (path === '/progress/overdue') return <OverdueView />
@@ -230,6 +232,7 @@ function App() {
         return <ThesisView key="thesis-all" currentUser={currentUser} title="Hồ sơ ĐATN" />
       }
       if (path === '/lecturer/advising/registrations') return <ThesisView key="thesis-pending" currentUser={currentUser} title="Đăng ký chờ xác nhận" pendingOnly />
+      if (path === '/progress/similarity') return <TaskView currentUser={currentUser} title="Kết quả trùng lặp" stepKeys={SIMILARITY_STEPS} defaultGroup="FACULTY_STAFF" />
       if (['/progress', '/progress/outline'].includes(path)) {
         return <TaskView currentUser={currentUser} />
       }

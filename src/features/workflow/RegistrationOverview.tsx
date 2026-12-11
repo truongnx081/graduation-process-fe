@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Collapse } from '@/components/ui'
-import { ContentColumns, Alert, Button, Card, Descriptions, Space, Steps, Tag, Timeline } from '@/components/ui'
+import { ContentColumns, Alert, Button, Card, Descriptions, Space, Tag, Timeline } from '@/components/ui'
 import { FileTextOutlined } from '@ant-design/icons'
 import { ProposalReader, RichTextView, type ProposalVersion } from '@/components/ui'
 import { loadLatestSubmission, loadProposalVersions } from './ProposalWorkspace'
@@ -19,15 +19,6 @@ export const thesisStatusLabel = (thesis: Thesis) => thesis.currentStatusLabel |
 const IN_PROGRESS = ['submitProposal', 'reviewProposal', 'reviseProposal', 'advisorSignature', 'submitSignedProposal', 'facultyFinalApproval', 'registerThesis', 'confirmGuidance']
 export const thesisStatusColor = (thesis: Thesis) => isPendingGuidance(thesis) || IN_PROGRESS.includes(thesis.currentStatus || '') ? 'gold' : thesis.currentStatus === 'GUIDANCE_REJECTED' ? 'red' : 'green'
 const date = (value?: string) => value ? new Date(value).toLocaleString('vi-VN') : '—'
-
-/** The 15 workflow steps grouped into the few stages a student actually thinks in. */
-const PHASES = [
-  { key: 'proposal', label: 'Đề cương', steps: ['submitProposal', 'reviewProposal', 'reviseProposal', 'advisorSignature', 'submitSignedProposal', 'facultyFinalApproval'] },
-  { key: 'guidance', label: 'Xác nhận hướng dẫn', steps: ['registerThesis', 'confirmGuidance'] },
-  { key: 'midterm', label: 'Giữa kỳ', steps: ['midtermReport', 'reviewMidterm'] },
-  { key: 'final', label: 'Cuối kỳ', steps: ['finalReport', 'advisorFinalReview'] },
-  { key: 'defense', label: 'Bảo vệ', steps: ['submitFaculty', 'plagiarismCheck', 'reviseFinalReport', 'submitCouncil', 'councilAccept', 'scheduleDefense'] },
-]
 
 const ROLE_LABELS: Record<WorkflowStep['assignee_role'], string> = { STUDENT: 'sinh viên', LECTURER: 'giảng viên hướng dẫn', FACULTY_STAFF: 'Khoa', COMMITTEE: 'Hội đồng' }
 
@@ -58,10 +49,6 @@ export function RegistrationOverview({ thesis, roundName, roundActive, members =
   // The first proposal submission is not bound to the step window on the server, so it is never flagged.
   const closesAt = currentStep && currentStep.step_key !== 'submitProposal' ? windows.find(w => w.step_key === currentStep.step_key)?.closes_at : undefined
   const overdue = started && !completed && !rejected && !!closesAt && new Date(closesAt).getTime() < Date.now()
-  const phaseOf = (key?: string) => PHASES.findIndex(phase => phase.steps.includes(key ?? ''))
-  // A workflow edited by Faculty may contain steps unknown to PHASES: place them by their position in the process.
-  const phaseIndex = completed ? PHASES.length : !started ? -1 : phaseOf(thesis.currentStatus) >= 0 ? phaseOf(thesis.currentStatus)
-    : Math.min(PHASES.length - 1, Math.floor(Math.max(0, currentIndex) / Math.max(1, steps.length) * PHASES.length))
   const stepLabels = useMemo(() => new Map(steps.map(step => [step.step_key, step.label])), [steps])
   // Real history when loaded (a step sent back appears again each time it was passed), otherwise the steps before the current one.
   const pastSteps = useMemo(() => activities
@@ -92,9 +79,7 @@ export function RegistrationOverview({ thesis, roundName, roundActive, members =
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
     <ContentColumns>
     <Card size="small" title="Tiến độ đồ án" extra={<Space size={4}>{overdue && <Tag color="red">Quá hạn</Tag>}<Tag color={thesisStatusColor(thesis)}>{currentStep && started && !completed && !rejected ? currentStep.label : thesisStatusLabel(thesis)}</Tag></Space>}>
-      {steps.length > 0 && <Steps size="small" current={Math.max(0, phaseIndex)} status={rejected || sentBack ? 'error' : undefined}
-        items={PHASES.map((phase, index) => ({ title: phase.label, status: phaseIndex < 0 ? 'wait' : undefined, disabled: index > phaseIndex }))} />}
-      <Alert style={{ marginTop: 12 }} showIcon type={alertType} title={alertTitle} description={<>{alertText}{overdue && <div style={{ marginTop: 4, fontWeight: 600 }}>Bước này đã quá hạn từ {date(closesAt)}.</div>}</>} />
+      <Alert showIcon type={alertType} title={alertTitle} description={<>{alertText}{overdue && <div style={{ marginTop: 4, fontWeight: 600 }}>Bước này đã quá hạn từ {date(closesAt)}.</div>}</>} />
       {steps.length > 0 && started && pastSteps.length > 0 && <Collapse ghost size="small" style={{ marginTop: 8 }} onChange={loadActivities}
         items={[{ key: 'past', label: `Các bước đã qua (${pastSteps.length})`, children: <Timeline items={pastSteps.map(step => ({ color: 'green', children: <><b>{step.label}</b>{step.at && <div style={{ color: '#8a94a6' }}>{date(step.at)}</div>}</> }))} /> }]} />}
     </Card>

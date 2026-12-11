@@ -546,9 +546,12 @@ export function WorkflowEditorView() {
     rows.push(
       { label: 'Upload PDF', value: (saved.requireUpload ?? base.requireUpload) ? 'Bắt buộc' : 'Không' },
       { label: 'Chữ ký', value: signature === 'ACTOR' ? 'Người xử lý ký' : signature === 'EACH_STUDENT' ? 'Mỗi sinh viên trong nhóm ký (1 hoặc 2)' : 'Không' },
-      { label: 'Mẫu docx', value: documents.length ? documents.map(item => `${docTemplates.find(t => t.code === item.code)?.name ?? item.code}${item.students ? ` (nhóm ${item.students} SV)` : ''}`).join('; ') : 'Không' },
-      ...((saved.pages ?? base.pages ?? []).length > 1 ? [{ label: 'Số trang form', value: (saved.pages ?? base.pages ?? []).map((title, index) => `${index + 1}. ${title}`).join(' → ') }] : []),
-      { label: 'Trường nhập', value: fields.length ? normalizeFields(fields).map(field => `${field.label}${field.required ? ' *' : ''} [${fieldTypes[field.type] ?? field.type}] {${field.type === 'table' ? '#' : field.type === 'richtext' ? '@' : ''}${field.tag}}${field.columns?.length ? ` (${field.columns.map(column => `{${column.tag}}`).join(' ')})` : ''}`).join('; ') : 'Không' },
+      { label: 'Mẫu docx', value: documents.length ? <div style={{ display: 'grid', gap: 4 }}>{documents.map(item => <div key={`${item.code}-${item.students ?? 'all'}`}>{docTemplates.find(t => t.code === item.code)?.name ?? item.code}{item.students ? <span style={{ color: '#64748b' }}> · nhóm {item.students} SV</span> : null}</div>)}</div> : 'Không' },
+      ...((saved.pages ?? base.pages ?? []).length > 1 ? [{ label: 'Số trang form', value: <ol style={{ margin: 0, paddingLeft: 18 }}>{(saved.pages ?? base.pages ?? []).map(title => <li key={title}>{title}</li>)}</ol> }] : []),
+      { label: 'Trường nhập', value: fields.length ? <div style={{ display: 'grid', gap: 8 }}>{normalizeFields(fields).map(field => <div key={field.tag} style={{ display: 'grid', gap: 2 }}>
+        <div><span style={{ fontWeight: 600 }}>{field.label}</span>{field.required ? <span style={{ color: '#f5222d' }}> *</span> : null} <span style={{ color: '#64748b', fontSize: 12 }}>· {fieldTypes[field.type] ?? field.type}</span></div>
+        <code style={{ fontSize: 12, color: '#475569' }}>{`{${field.type === 'table' ? '#' : field.type === 'richtext' ? '@' : ''}${field.tag}}`}{field.columns?.length ? ` (${field.columns.map(column => `{${column.tag}}`).join(' ')})` : ''}</code>
+      </div>)}</div> : 'Không' },
     )
     return rows
   }

@@ -4,6 +4,7 @@ import { EditOutlined, ExportOutlined, InfoCircleOutlined } from '@ant-design/ic
 import { RichTextEditor, RichTextView, ReviewLayout, DeadlineIndicator, SignaturePad } from '@/components/ui'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
 import { workflowService, type Feedback, type Submission, type Task } from '@/services/api/workflowService'
+import { SimilarityResultForm, SimilarityHistory } from './SimilarityResultPanel'
 import { passLabel } from './ProposalWorkspace'
 import { FormDataView } from './DynamicStepForm'
 import { parseStepConfig } from './stepConfigParse'
@@ -59,6 +60,7 @@ interface Props {
   onClose: () => void
   onClaim: () => void
   onComplete: () => void
+  onResultSaved: () => void
   canClaim: boolean
   completeDisabled: boolean
   signature: string
@@ -66,7 +68,9 @@ interface Props {
 }
 
 /** Lecturer's view of a student report: info on the left, the PDF in the middle, the feedback form on the right (both sides can be hidden). */
-export function ReportReviewModal({ task, stepKey, decision, onDecision, comment, onComment, onClose, onClaim, onComplete, canClaim, completeDisabled, signature, onSignature }: Props) {
+export function ReportReviewModal({ task, stepKey, decision, onDecision, comment, onComment, onClose, onClaim, onComplete, onResultSaved, canClaim, completeDisabled, signature, onSignature }: Props) {
+  const [similaritySaving, setSimilaritySaving] = useState(false)
+  const isSimilarity = task?.taskDefinitionKey === 'plagiarismCheck'
   const [infoOpen, setInfoOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(true)
   const { sub, pdfUrl, error, feedback, variables } = useSubmittedReport(task?.thesisId, stepKey)
@@ -77,11 +81,11 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
   const needsSignature = reviewNeedsSignature(task)
 
   return (
-    <DocumentReviewModal className="report-review-modal" open={!!task} onClose={onClose} title={task?.thesisTitle || task?.name || 'Báo cáo'} tools={
+    <DocumentReviewModal className="report-review-modal" open={!!task} onClose={() => { if (!similaritySaving) onClose() }} title={task?.thesisTitle || task?.name || 'Báo cáo'} tools={
         <Space wrap className="report-review-tools">
           <Button size="small" icon={<ExportOutlined />} disabled={!pdfUrl} onClick={() => window.open(`${pdfUrl}${PDF_VIEW}`, '_blank', 'noopener,noreferrer')}>Mở PDF</Button>
           <Button size="small" type={infoOpen ? 'primary' : 'default'} icon={<InfoCircleOutlined />} aria-pressed={infoOpen} onClick={() => setInfoOpen(v => !v)}>Thông tin hồ sơ</Button>
-          <Button size="small" type={feedbackOpen ? 'primary' : 'default'} icon={<EditOutlined />} aria-pressed={feedbackOpen} onClick={() => setFeedbackOpen(v => !v)}>Đánh giá</Button>
+          <Button size="small" type={feedbackOpen ? 'primary' : 'default'} icon={<EditOutlined />} aria-pressed={feedbackOpen} disabled={similaritySaving} onClick={() => setFeedbackOpen(v => !v)}>{isSimilarity ? 'Nhập kết quả' : 'Đánh giá'}</Button>
         </Space>}>
 
       <ReviewLayout
@@ -111,6 +115,7 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
             <div style={{ fontWeight: 600, marginBottom: 8 }}>Thông tin đã nhập ở các bước khác</div>
             <VariableList variables={variables.filter(variable => variable.stepKey !== stepKey && variable.reviewerView !== false)} />
           </>}
+          {isSimilarity && task?.thesisId && <SimilarityHistory thesisId={task.thesisId} />}
           {feedback.length > 0 && <>
             <Divider style={{ margin: '16px 0 12px' }} />
             <div style={{ fontWeight: 600, marginBottom: 8 }}>Nhận xét trước đó ({feedback.length})</div>
@@ -124,7 +129,8 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
             </div>)}
           </>}
         </>}
-        feedback={feedbackOpen && <>
+        feedback={feedbackOpen && (isSimilarity && task ? <SimilarityResultForm key={task.id} task={task} canClaim={canClaim} disabled={completeDisabled}
+          onClaim={onClaim} onSaved={onResultSaved} onBusy={setSimilaritySaving} /> : <>
           <div className="report-review-panel-title">Đánh giá báo cáo</div><p className="report-review-panel-hint">Đọc tài liệu và ghi nhận kết quả xử lý.</p>
           {task && <Tag style={{ marginBottom: 12 }}>{task.name}</Tag>}
           <label style={{ display: 'block', marginBottom: 6 }}>Kết quả đánh giá</label>
@@ -144,7 +150,7 @@ export function ReportReviewModal({ task, stepKey, decision, onDecision, comment
             <Button block type="primary" disabled={completeDisabled || decision === undefined || (decision === true && needsSignature && !signature) || (decision === false && !comment.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim())} onClick={onComplete}>Lưu kết quả đánh giá</Button>
             <span>{decision === false ? 'Ghi rõ nội dung sinh viên cần chỉnh sửa.' : 'Kết quả được áp dụng khi bạn bấm lưu.'}</span>
           </div>
-        </>}
+        </>)}
       >
           {isFile && pdfUrl
             ? <iframe title="Báo cáo PDF" src={`${pdfUrl}${PDF_VIEW}`} style={{ flex: 1, width: '100%', border: 0, background: '#525659' }} />

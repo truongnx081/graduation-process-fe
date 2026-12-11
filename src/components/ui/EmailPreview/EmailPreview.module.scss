@@ -1,6 +1,10 @@
-.preview { padding:24px; max-height:58vh; overflow:auto; border:1px solid #e2e8f0; border-radius:8px; background:#fff; color:#172b4d; white-space:pre-line; overflow-wrap:anywhere;
-  h1 { font-size:20px; }
-  table { width:100%; border-collapse:collapse; white-space:normal; margin-block:16px; }
-  th, td { border:1px solid #cbd5e1; padding:8px; text-align:left; vertical-align:top; }
-  a { color:#164e8a; }
+.preview {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 58vh;
+  min-height: 320px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
 }
