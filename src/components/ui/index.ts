@@ -18,6 +18,7 @@ export * from './ScrollArea'
 
 export * from './FilterPanel'
 export * from './FormModal'
+export * from './FormDrawer'
 export * from './TreeDataTable'
 export * from './TableToolbar'
 

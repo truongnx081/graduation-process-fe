@@ -5,18 +5,31 @@
 .ant-modal:not(.ant-modal-confirm) {
   max-width: calc(100vw - 32px);
   .ant-modal-container { padding: 0; overflow: hidden; border-radius: 14px; }
-  .ant-modal-header { margin: 0; padding: 20px 24px; border-bottom: 1px solid var(--ds-color-border); }
-  .ant-modal-title { padding-right: 28px; font-weight: 650; }
-  .ant-modal-body { padding: 24px; max-height: calc(100dvh - 200px); overflow-y: auto; overscroll-behavior: contain; }
-  .ant-modal-footer { margin: 0; padding: 14px 24px; border-top: 1px solid var(--ds-color-border); background: var(--ds-color-bg-layout); }
+  .ant-modal-header { margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--ds-color-border); }
+  .ant-modal-title { padding-right: 28px; font-size: 15px; line-height: 22px; font-weight: 650; }
+  .ant-modal-body { padding: 20px; max-height: calc(100dvh - 190px); overflow-y: auto; overscroll-behavior: contain; }
+  .ant-modal-footer { margin: 0; padding: 12px 20px; border-top: 1px solid var(--ds-color-border); background: var(--ds-color-bg-layout); }
 }
+/* Optional context line under a popup title (Popup `subtitle`). */
+.common-popup-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.common-popup-title small { font-size: 12px; line-height: 18px; font-weight: 400; color: var(--ds-color-text-tertiary, #64748b); overflow-wrap: anywhere; }
+.common-popup-footnote { margin-inline-end: auto; align-self: center; font-size: 13px; color: var(--ds-color-text-tertiary, #64748b); }
+/* Popup actions: primary button is always the last one on the right. */
+.ant-modal-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.ant-modal-footer .ant-btn + .ant-btn { margin-inline-start: 0; }
 .ant-popconfirm { max-width: calc(100vw - 24px); }
 @media (max-width: 600px) {
   .ant-modal:not(.ant-modal-confirm) {
     .ant-modal-header, .ant-modal-body { padding: 16px; }
     .ant-modal-footer { padding: 12px 16px; }
-    .ant-modal-body { max-height: calc(100dvh - 180px); }
+    .ant-modal-body { max-height: calc(100dvh - 190px); }
   }
+  /* Footer actions: primary action takes its own full-width row on top, the others share the row below. */
+  .ant-modal-footer > .ant-btn { flex: 1 1 calc(50% - 4px); min-width: 0; }
+  .ant-modal-footer > .ant-space { width: 100%; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+  .ant-modal-footer > .ant-space > .ant-space-item { min-width: 0; }
+  .ant-modal-footer > .ant-space > .ant-space-item > .ant-btn { width: 100%; }
+  .ant-modal-footer > .ant-space > .ant-space-item:has(> .ant-btn-primary) { grid-column: 1 / -1; order: -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ant-btn, .ant-input, .ant-select, .ant-modal { transition: none !important; }

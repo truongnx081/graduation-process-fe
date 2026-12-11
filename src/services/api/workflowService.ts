@@ -13,7 +13,7 @@ export interface ThesisMember { userId: string; thesisId: string; user?: Person;
 export interface SearchParams { keyword?: string; studentId?: string; lecturerId?: string; status?: string; stage?: 'APPROVAL' | 'EXECUTION'; phaseId?: string; page?: number; size?: number; sortBy?: string; direction?: string }
 export interface AcademicYear { id: string; code: string; start_year: number; end_year: number; starts_on: string; ends_on: string }
 export interface Semester { id: string; academic_year_id: string; academic_year_code: string; number: number; starts_on: string; ends_on: string }
-export interface Round { id: string; code: string; name: string; active: boolean; semester_id: string; semester_number: number; academic_year_code: string; semester_starts_on?: string; semester_ends_on?: string; registration_opens_at: string; registration_closes_at: string; workflow_definition_id?: string }
+export interface Round { id: string; code: string; name: string; active: boolean; semester_id: string; semester_number: number; academic_year_code: string; semester_starts_on?: string; semester_ends_on?: string; registration_opens_at: string; registration_closes_at: string; workflow_definition_id?: string; workflow_name?: string; workflow_version?: number }
 export interface RoundLecturer { id: string; round_id: string; lecturer_id: string; full_name: string; email: string; phone?: string; orientation?: string; active: boolean }
 export interface WorkflowTemplate { id: string; name: string; version: number; status: 'DRAFT' | 'PUBLISHED'; process_definition_id?: string; published_at?: string }
 /** Form and document-template settings of a step; editable even after the template is published. */
@@ -33,6 +33,7 @@ export interface Submission { id: string; step_key: string; step_name?: string; 
 export interface ReviewRecord { id: string; step_key: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; thesis_id: string; thesis_title: string; student_name: string }
 export interface DocumentTemplate { code: string; name: string; file_name: string | null; is_default: boolean; built_in?: boolean; updated_at?: string; updated_by?: string }
 export interface Feedback { id: string; step_key: string; step_name?: string; approved: boolean; comment: string; signature?: string; reviewed_at: string; reviewer: string; reviewer_id?: string }
+export interface SimilarityResult { id: string; percentage: number; file_name: string; recorded_at: string; recorded_by: string }
 export interface OverdueTask { id: string; title: string; student_name: string; lecturer_name: string; task_id: string; task_name: string; due_date: string }
 export interface StepWindow { id: string; round_id: string; step_key: string; opens_at: string; closes_at: string; before_open_hours?: number; before_close_hours?: number | null; after_close_hours?: number | null }
 export interface DefenseSchedule { defense_at: string; room: string; council_name: string; notes?: string; published_at: string }
@@ -49,6 +50,14 @@ function unwrap<T>(response: unknown): T {
 }
 
 export const workflowService = {
+  similarity: {
+    list: async (thesisId: string) => unwrap<SimilarityResult[]>(await apiClient.get(`/theses/${thesisId}/similarity-results`)),
+    save: async (taskId: string, percentage: number, file: File) => {
+      const form = new FormData(); form.append('percentage', String(percentage)); form.append('file', file)
+      await apiClient.post(`/tasks/${taskId}/similarity-result`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+    },
+    download: async (thesisId: string, resultId: string) => (await apiClient.get(`/theses/${thesisId}/similarity-results/${resultId}/file`, { responseType: 'arraybuffer' })) as unknown as ArrayBuffer,
+  },
   core: {
     years: async () => unwrap<AcademicYear[]>(await apiClient.get('/core/years')),
     addYear: async (code: string, startYear: number, startsOn: string, endsOn: string) => { await apiClient.post('/core/years', { code, startYear, startsOn, endsOn }) },

@@ -1,6 +1,6 @@
 import { userOverridePermissions, userPermissionGroups } from '@/features/admin/pages/RbacManagement/UserPermissions.permissions'
 import { useEffect, useRef, useState } from 'react'
-import { AccessDenied, Alert, App, Button, Checkbox, ErrorState, FilterField, Input, ManagementPanel, ManagementSplitPane, ManagementWorkspace, Select, SimpleDataTable, Space, Tag, singleRowSelection } from '@/components/ui'
+import { AccessDenied, Alert, App, Button, Checkbox, ErrorState, FilterField, Input, ManagementPanel, ManagementSplitPane, ManagementWorkspace, Select, SimpleDataTable, Space, Tag, singleRowSelection, useConfirmDiscard } from '@/components/ui'
 import { rbacService, type MenuItemData, type RbacSetupData, type UserItem, type UserPermissionSnapshot } from '@/services/api/rbacService'
 import { usePermissions } from '@/features/auth/PermissionContext'
 
@@ -36,7 +36,8 @@ export function UserPermissionsView() {
     window.addEventListener('beforeunload', warn)
     return () => { window.removeEventListener('beforeunload', warn); window.dispatchEvent(new CustomEvent('rbac-dirty', { detail: false })) }
   }, [dirty])
-  const mayLeave = () => !dirty || window.confirm('Bỏ thay đổi quyền chưa lưu?')
+  const confirmDiscard = useConfirmDiscard()
+  const mayLeave = () => dirty ? confirmDiscard({ title: 'Bỏ thay đổi quyền chưa lưu?', content: 'Giới hạn quyền của người dùng này chưa được lưu và sẽ bị mất.' }) : Promise.resolve(true)
   const save = async () => {
     if (!snapshot || loading || saving || !can(userOverridePermissions.update) || snapshot.protectedAdmin) return
     setSaving(true); setError('')
@@ -63,7 +64,7 @@ export function UserPermissionsView() {
   return <ManagementWorkspace title="Phân quyền người dùng" loading={loading} selectionLabel={user?.fullName}
     filters={<FilterField label="Người dùng" htmlFor="user-permission-search"><Input id="user-permission-search" value={query} allowClear onChange={event => setQuery(event.target.value)} placeholder="Mã đăng nhập hoặc họ tên user" /></FilterField>}
     onSearch={() => setSearch(query)} onReset={() => { setQuery(''); setSearch('') }} actions={[
-    { key: 'reload', content: <Button action="refresh" disabled={!userId || saving} onClick={() => { if (mayLeave()) void load(userId, roundId) }}>Tải lại</Button> },
+    { key: 'reload', content: <Button action="refresh" disabled={!userId || saving} onClick={() => { void mayLeave().then(ok => { if (ok) void load(userId, roundId) }) }}>Tải lại</Button> },
     { key: 'restore', content: <Button action="refresh" disabled={!can(userOverridePermissions.update) || !snapshot || snapshot.protectedAdmin || saving || loading} onClick={() => setDraft([])}>Khôi phục theo role</Button> },
     { key: 'save', content: <Button action="save" type="primary" loading={saving} disabled={!can(userOverridePermissions.update) || !dirty || !snapshot || snapshot.protectedAdmin || loading} onClick={() => void save()}>Lưu giới hạn</Button> },
   ]}>
@@ -75,14 +76,14 @@ export function UserPermissionsView() {
           { title: 'Họ và tên', dataIndex: 'fullName', width: 180 },
           { title: 'Vai trò', dataIndex: 'roles', width: 130, render: (roles: string[]) => <Space wrap>{roles?.map(code => <Tag key={code}>{setup?.roles.find(role => role.roleCode === code)?.roleName || code}</Tag>)}</Space> },
         ]}
-        {...singleRowSelection<UserItem>({ selectedKey: userId, disabled: saving || loading, label: item => `Chọn ${item.fullName}`, onSelect: item => { if (mayLeave()) { setUserId(item.id); void load(item.id, roundId) } } })}
+        {...singleRowSelection<UserItem>({ selectedKey: userId, disabled: saving || loading, label: item => `Chọn ${item.fullName}`, onSelect: item => { void mayLeave().then(ok => { if (ok) { setUserId(item.id); void load(item.id, roundId) } }) } })}
         pagination={{ defaultPageSize: 20 }} />
     } right={<ManagementPanel title={user ? `${user.fullName} · ${user.username}` : 'Chọn người dùng'} status={dirty ? 'Có thay đổi chưa lưu' : undefined}
       notice="Bật Xem trước khi chọn Thêm, Xóa, Sửa. Tắt Xem sẽ vô hiệu các thao tác; bật lại sẽ giữ cấu hình trước đó. Sửa gồm duyệt, công bố và gán vai trò; Xem gồm xuất dữ liệu."
       tabs={<Space wrap>
       <Select aria-label="Phạm vi giới hạn" allowClear placeholder="Toàn hệ thống" style={{ minWidth: 240 }} value={roundId} disabled={saving}
         options={setup?.rounds.map(r => ({ value: r.id, label: r.name }))}
-        onChange={id => { if (mayLeave()) { setRoundId(id); void load(userId, id) } }} />
+        onChange={id => { void mayLeave().then(ok => { if (ok) { setRoundId(id); void load(userId, id) } }) }} />
     </Space>}>
     {snapshot?.protectedAdmin && <Alert type="info" title="ADMIN hệ thống luôn toàn quyền và không thể bị giới hạn riêng." />}
     {roundId && <Alert type="info" title="Giới hạn toàn hệ thống luôn được ưu tiên. Khôi phục ở đợt này không bỏ giới hạn toàn hệ thống." />}

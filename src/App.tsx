@@ -3,6 +3,7 @@ import { PermissionContext } from '@/features/auth/PermissionContext'
 import { AcademicCalendarView } from '@/features/workflow/AcademicCalendarView'
 import { RoundScheduleView } from '@/features/workflow/RoundScheduleView'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useConfirmDiscard } from '@/components/ui'
 import { STORAGE_KEYS } from '@/config/constants'
 import { storage } from '@/utils/storage'
 import { authService } from '@/features/auth/api/authService'
@@ -23,11 +24,12 @@ import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { DashboardView } from '@/features/dashboard/DashboardView'
 import { SemesterAnalyticsView } from '@/features/analytics/SemesterAnalyticsView'
 import { queueThesisOpen } from '@/features/dashboard/pendingThesis'
-import { NotificationSettingsView } from '@/features/notifications/NotificationSettingsView'
+import { EmailTemplatesView, NotificationSettingsView } from '@/features/notifications/NotificationSettingsView'
 import { LecturerDirectoryView } from '@/features/lecturers/LecturerDirectoryView'
 import { LecturerProfileView } from '@/features/lecturers/LecturerProfileView'
 import { OverdueView, RoundManagementView, StudentProposalView, WorkflowEditorView } from '@/features/workflow/CoreViews'
 
+const SIMILARITY_STEPS = ['plagiarismCheck']
 const PROPOSAL_REVIEW_STEPS = ['reviewProposal', 'facultyFinalApproval']
 
 // Menus with no dedicated screen yet; showing a generic view here would duplicate another menu's UI.
@@ -35,11 +37,11 @@ const COMING_SOON_PATHS = new Set([
   '/committee', '/committee/list', '/committee/assignments', '/committee/schedule', '/committee/results',
   '/committee/my', '/committee/my/list', '/committee/my/schedule', '/committee/my/documents', '/committee/scoring',
   '/student/defense/schedule', '/student/defense/results',
-  '/progress/similarity', '/progress/topic-renames',
+  '/progress/topic-renames',
   '/rounds/participants', '/notifications/list', '/directory/topics',
   '/catalogs/training-systems', '/settings/general', '/settings/email',
   '/account', '/account/profile', '/account/password',
-  '/templates/notifications', '/templates/delivery-history',
+  '/templates/delivery-history',
 ])
 
 const MENU_PATH_TO_TAB: Record<string, string> = {
@@ -163,9 +165,16 @@ function App() {
     window.addEventListener('rbac-dirty', handler)
     return () => window.removeEventListener('rbac-dirty', handler)
   }, [])
+  const confirmDiscard = useConfirmDiscard()
   const handleTabChange = (tabKey: string, to?: string) => {
-    if (dirtyNavigation.current && !window.confirm('Bỏ thay đổi phân quyền chưa lưu?')) return
-    dirtyNavigation.current = false
+    if (dirtyNavigation.current) {
+      void confirmDiscard({ title: 'Bỏ thay đổi phân quyền chưa lưu?', content: 'Các thay đổi phân quyền chưa lưu sẽ bị mất nếu bạn rời khỏi màn hình này.' })
+        .then(leave => { if (leave) { dirtyNavigation.current = false; navigateTo(tabKey, to) } })
+      return
+    }
+    navigateTo(tabKey, to)
+  }
+  const navigateTo = (tabKey: string, to?: string) => {
     const [pathOnly, query = ''] = (to || '').split('?')
     const queuedThesis = new URLSearchParams(query).get('thesis')
     if (queuedThesis) queueThesisOpen(queuedThesis)
@@ -212,6 +221,7 @@ function App() {
       if (path === '/rounds/list' || path === '/rounds') return <RoundManagementView />
       if (path === '/rounds/schedule') return <RoundScheduleView />
       if (path === '/workflow-config' || path.startsWith('/workflow-config/')) return <WorkflowEditorView />
+      if (path === '/templates/notifications') return <EmailTemplatesView />
       if (path === '/templates/documents') return <DocumentTemplatesView />
       if (path === '/templates' || path.startsWith('/templates/')) return <WorkflowEditorView />
       if (path === '/progress/overdue') return <OverdueView />
@@ -230,6 +240,7 @@ function App() {
         return <ThesisView key="thesis-all" currentUser={currentUser} title="Hồ sơ ĐATN" />
       }
       if (path === '/lecturer/advising/registrations') return <ThesisView key="thesis-pending" currentUser={currentUser} title="Đăng ký chờ xác nhận" pendingOnly />
+      if (path === '/progress/similarity') return <TaskView currentUser={currentUser} title="Kết quả trùng lặp" stepKeys={SIMILARITY_STEPS} defaultGroup="FACULTY_STAFF" />
       if (['/progress', '/progress/outline'].includes(path)) {
         return <TaskView currentUser={currentUser} />
       }

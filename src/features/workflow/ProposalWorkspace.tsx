@@ -24,7 +24,7 @@ const EDIT_HINTS: Record<string, string> = {
   submitSignedProposal: 'Giảng viên đã duyệt đề cương. Nội dung và tên đề tài đã được khóa, bạn chỉ cần ký tên rồi gửi đi.',
 }
 /** The lecturer "approves" (Duyệt) a proposal; Faculty marks it as passed (Đạt). */
-export const passLabel = (stepKey?: string) => stepKey === 'advisorSignature' ? 'Duyệt' : 'Đạt'
+export const passLabel = (stepKey?: string) => stepKey === 'plagiarismCheck' ? 'Đã ghi nhận' : stepKey === 'advisorSignature' ? 'Duyệt' : 'Đạt'
 
 const date = (value?: string) => value ? new Date(value).toLocaleString('vi-VN') : '—'
 

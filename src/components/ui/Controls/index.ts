@@ -8,7 +8,7 @@ export {
 export { Button } from '../Button'
 export { Input, InputText, TextArea } from '../Input'
 export { Card } from '../Card'
-export { Modal, Popup, Popconfirm } from '../Popup'
+export { Modal, Popup, Popconfirm, useConfirmDiscard } from '../Popup'
 export { Alert, Empty, ErrorState, EmptyState, LoadingState, AccessDenied } from '../Feedback'
 export { App } from 'antd'
 export { Backdrop } from './Backdrop'

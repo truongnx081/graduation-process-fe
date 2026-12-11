@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Form, Input, Modal, Popconfirm, Space, Table, Tag, Upload } from '@/components/ui'
+import { Alert, App, Button, Card, Form, FormDrawer, Input, Popconfirm, Space, Table, Tag, Upload } from '@/components/ui'
 import { DeleteOutlined, DownloadOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, UndoOutlined, UploadOutlined } from '@ant-design/icons'
 import { ManagementWorkspace, SimpleDataTable } from '@/components/ui'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
@@ -105,18 +105,18 @@ export function DocumentTemplatesView() {
             <Button size="small" type="primary" icon={<UploadOutlined />} loading={busy === `upload:${item.code}`}>{item.file_name ? 'Tải mẫu mới lên' : 'Tải tệp lên'}</Button>
           </Upload>
           {item.built_in === false
-            ? <Popconfirm title="Xóa mẫu này?" description="Không xóa được nếu một bước của quy trình đang dùng mẫu." okText="Xóa" cancelText="Hủy" onConfirm={() => void remove(item)}>
+            ? <Popconfirm destructive title="Xóa mẫu này?" description="Không xóa được nếu một bước của quy trình đang dùng mẫu." okText="Xóa" cancelText="Hủy" onConfirm={() => void remove(item)}>
               <Button size="small" danger icon={<DeleteOutlined />} loading={busy === `remove:${item.code}`}>Xóa</Button>
             </Popconfirm>
-            : <Popconfirm title="Khôi phục mẫu mặc định?" description="Mẫu hiện tại sẽ bị thay bằng mẫu gốc của hệ thống." okText="Khôi phục" cancelText="Hủy" onConfirm={() => void reset(item)}>
+            : <Popconfirm destructive title="Khôi phục mẫu mặc định?" description="Mẫu hiện tại sẽ bị thay bằng mẫu gốc của hệ thống." okText="Khôi phục" cancelText="Hủy" onConfirm={() => void reset(item)}>
               <Button size="small" icon={<UndoOutlined />} disabled={item.is_default} loading={busy === `reset:${item.code}`}>Khôi phục mặc định</Button>
             </Popconfirm>}
         </Space>,
       },
     ]} />
     <TemplatePreviewModal code={previewing?.code ?? null} name={previewing?.name} onClose={() => setPreviewing(null)} />
-    <Modal open={creating} title="Thêm mẫu văn bản" okText="Thêm mẫu" cancelText="Hủy" confirmLoading={saving} onCancel={() => setCreating(false)} onOk={() => void form.submit()} destroyOnHidden>
-      <Form form={form} layout="vertical" onFinish={values => void create(values)}>
+    <FormDrawer open={creating} title="Thêm mẫu văn bản" saveLabel="Thêm mẫu" formId="document-template-form" saving={saving} onCancel={() => setCreating(false)}>
+      <Form id="document-template-form" form={form} layout="vertical" onFinish={values => void create(values)}>
         <Form.Item name="name" label="Tên mẫu" rules={[{ required: true, whitespace: true, message: 'Nhập tên mẫu' }]}><Input maxLength={150} placeholder="Ví dụ: Phiếu nhận xét giữa kỳ" /></Form.Item>
         <Form.Item name="code" label="Mã mẫu" extra="Chữ không dấu, số và dấu gạch dưới, ví dụ NHANXET_GIUAKY. Mã dùng để chọn mẫu trong cấu hình bước và không đổi được sau khi tạo." rules={[{ required: true, message: 'Nhập mã mẫu' }, { pattern: /^[A-Za-z][A-Za-z0-9_]{1,49}$/, message: 'Chữ không dấu, số, dấu gạch dưới; bắt đầu bằng chữ; 2-50 ký tự' }]}>
           <Input maxLength={50} placeholder="NHANXET_GIUAKY" style={{ textTransform: 'uppercase' }} />
@@ -127,7 +127,7 @@ export function DocumentTemplatesView() {
         </Upload>
         <div style={{ color: '#8a94a6', fontSize: 12, marginTop: 8 }}>Chưa có tệp thì cứ tạo mẫu trước, chọn mẫu trong popup "Form / mẫu" của bước, rồi tải tệp Word lên sau. Tag của từng trường được tạo ở popup đó. Tối đa 5MB.</div>
       </Form>
-    </Modal>
+    </FormDrawer>
     <Alert style={{ marginTop: 12 }} type="info" showIcon title="Cách chỉnh mẫu"
       description="Giữ nguyên các thẻ trong dấu ngoặc nhọn như {title}, {supervisor}. Có thể đổi chữ, phông, logo, lề và bố cục xung quanh thẻ tùy ý. Nếu xuất file báo mẫu lỗi, hãy kiểm tra các thẻ bị gõ thiếu dấu { } hoặc bị ngắt dòng giữa chừng." />
     <Card size="small" title="Các thẻ có thể dùng trong mẫu" style={{ marginTop: 12 }}>

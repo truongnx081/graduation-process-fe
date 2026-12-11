@@ -100,6 +100,9 @@ export interface ReminderPreview { recipientCount: number; sample: string[]; sub
 const unwrap = <T,>(response: unknown) => (response as { data: T }).data
 
 export const dashboardService = {
+  /** The round the dashboard opens on for the current user (null when there is none). */
+  currentRoundId: async () =>
+    unwrap<{ roundId: string | null }>(await apiClient.get('/dashboard/current-round')).roundId,
   get: async (roundId?: string) =>
     unwrap<DashboardResponse>(await apiClient.get('/dashboard', { params: roundId ? { roundId } : undefined })),
   previewReminder: async (input: ReminderRequest) =>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, App, Button, Card, Col, Form, Input, Modal, Popconfirm, Row, Select, Space, Statistic, Tabs, Tag, Tooltip, Typography } from '@/components/ui'
-import { EditOutlined, EyeOutlined, MailOutlined, RedoOutlined, ReloadOutlined, UndoOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, Col, Form, Input, Modal, Popconfirm, Row, Select, Space, Statistic, Tabs, Tag, Tooltip, Typography, Upload, RichTextEditor, EmailPreview } from '@/components/ui'
+import { EditOutlined, EyeOutlined, MailOutlined, RedoOutlined, ReloadOutlined, UndoOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { ManagementWorkspace, SimpleDataTable } from '@/components/ui'
 import { friendlyError } from '@/features/admin/pages/RbacManagement/rbacLabels'
 import {
@@ -17,16 +17,21 @@ const DELIVERY_STATUS: Record<string, { label: string; color: string }> = {
   FAILED: { label: 'Thất bại', color: 'red' },
 }
 
+const editorBody = (body: string) => /<(p|h[1-6]|table|ul|ol|blockquote)(\s|>)/i.test(body) ? body
+  : body.split(/\r?\n/).map(line => `<p>${line.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>`).join('')
+
 interface TemplateForm { subject: string; body: string; priority: NotificationPriority }
 
-function TemplatesTab() {
+export function TemplatesTab() {
   const { message } = App.useApp()
   const [form] = Form.useForm<TemplateForm>()
   const [items, setItems] = useState<NotificationTemplate[]>([])
   const [variables, setVariables] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [editing, setEditing] = useState<NotificationTemplate>()
+  const [wordFile, setWordFile] = useState<File>()
   const [preview, setPreview] = useState<TemplatePreview>()
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [busy, setBusy] = useState('')
 
   const load = useCallback(async () => {
@@ -40,16 +45,17 @@ function TemplatesTab() {
   useEffect(() => { void load() }, [load])
 
   const edit = (item: NotificationTemplate) => {
-    setEditing(item); setPreview(undefined)
-    form.setFieldsValue({ subject: item.subject, body: item.body, priority: item.priority })
+    setEditing(item); setPreview(undefined); setPreviewOpen(false); setWordFile(undefined)
+    form.setFieldsValue({ subject: item.subject, body: editorBody(item.body), priority: item.priority })
   }
   const insertVariable = (name: string) => {
-    form.setFieldValue('body', `${form.getFieldValue('body') ?? ''}{{ ${name} }}`)
+    if (wordFile) return
+    form.setFieldValue('body', `${form.getFieldValue('body') ?? ''}<p>{{${name}}}</p>`)
   }
   const runPreview = async () => {
     const { subject, body } = form.getFieldsValue()
     setBusy('preview')
-    try { setPreview(await notificationService.admin.preview(subject ?? '', body ?? '')) }
+    try { setPreview(await notificationService.admin.preview(subject ?? '', body ?? '')); setPreviewOpen(true) }
     catch (error) { message.error(errorText(error)) }
     finally { setBusy('') }
   }
@@ -58,8 +64,28 @@ function TemplatesTab() {
     const values = await form.validateFields()
     setBusy('save')
     try {
-      await notificationService.admin.saveTemplate(editing.code, values)
+      if (wordFile) await notificationService.admin.saveWord(editing.code, wordFile, values.subject, values.priority)
+      else await notificationService.admin.saveTemplate(editing.code, values)
       message.success('Đã lưu mẫu thông báo'); setEditing(undefined); await load()
+    } catch (error) { message.error(errorText(error)) }
+    finally { setBusy('') }
+  }
+  const importWord = async (file: File) => {
+    setBusy('import')
+    try {
+      const imported = await notificationService.admin.importWord(file)
+      form.setFieldValue('body', imported.body); setWordFile(file)
+      message.success('Đã đọc Word. Bấm Xem trước để kiểm tra rồi bấm Lưu mẫu.')
+    } catch (error) { message.error(errorText(error)) }
+    finally { setBusy('') }
+  }
+  const downloadWord = async (item: NotificationTemplate) => {
+    setBusy(`download:${item.code}`)
+    try {
+      const bytes = await notificationService.admin.downloadWord(item.code)
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }))
+      const link = document.createElement('a'); link.href = url; link.download = item.word_file_name || `${item.code}.docx`; link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000)
     } catch (error) { message.error(errorText(error)) }
     finally { setBusy('') }
   }
@@ -77,6 +103,8 @@ function TemplatesTab() {
   }
 
   return <>
+    <Alert style={{ marginBottom: 12 }} type="info" showIcon title="Cập nhật mẫu email bằng Word"
+      description="Tải mẫu về, chỉnh nội dung và giữ nguyên các biến {{tenBien}}. Chọn Sửa → Tải Word lên → Xem trước (cửa sổ riêng) → Lưu mẫu. Hỗ trợ chữ đậm/nghiêng, tiêu đề, danh sách và bảng đơn giản; không giữ bố cục trang, ảnh, header/footer. Mẫu tự động áp dụng cho thông báo phát sinh sau khi lưu." />
     <Space style={{ marginBottom: 12 }}>
       <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>Làm mới</Button>
     </Space>
@@ -91,26 +119,36 @@ function TemplatesTab() {
       { title: 'Cập nhật', dataIndex: 'updated_at', render: (value: string | undefined, item) => `${dateText(value)}${item.updated_by_name ? ` · ${item.updated_by_name}` : ''}` },
       {
         title: '', key: 'actions', render: (_: unknown, item) => <Space wrap>
-          <Button size="small" type="primary" icon={<EditOutlined />} onClick={() => edit(item)}>Sửa</Button>
+          <Button size="small" type="primary" disabled={!!busy} icon={<EditOutlined />} onClick={() => edit(item)}>Sửa</Button>
+          <Button size="small" disabled={!!busy} icon={<UploadOutlined />} onClick={() => edit(item)}>Upload template Word</Button>
+          <Button size="small" disabled={!!busy} icon={<DownloadOutlined />} onClick={() => void downloadWord(item)}>Tải Word</Button>
           <Tooltip title="Gửi một email mẫu với dữ liệu giả đến email của bạn">
-            <Button size="small" icon={<MailOutlined />} loading={busy === `test:${item.code}`} onClick={() => void test(item)}>Gửi thử</Button>
+            <Button size="small" disabled={!!busy} icon={<MailOutlined />} loading={busy === `test:${item.code}`} onClick={() => void test(item)}>Gửi thử</Button>
           </Tooltip>
-          <Popconfirm title="Khôi phục mẫu mặc định?" description="Nội dung đã tuỳ chỉnh sẽ bị thay bằng mẫu gốc." okText="Khôi phục" cancelText="Hủy" onConfirm={() => void reset(item)}>
-            <Button size="small" icon={<UndoOutlined />} disabled={!item.customized} loading={busy === `reset:${item.code}`}>Khôi phục</Button>
+          <Popconfirm destructive title="Khôi phục mẫu mặc định?" description="Nội dung đã tuỳ chỉnh sẽ bị thay bằng mẫu gốc." okText="Khôi phục" cancelText="Hủy" onConfirm={() => void reset(item)}>
+            <Button size="small" icon={<UndoOutlined />} disabled={!!busy || !item.customized} loading={busy === `reset:${item.code}`}>Khôi phục</Button>
           </Popconfirm>
         </Space>,
       },
     ]} />
 
-    <Modal open={!!editing} width={960} title={editing ? `Sửa mẫu: ${editing.name}` : ''} onCancel={() => setEditing(undefined)} destroyOnHidden
+    <Modal open={!!editing} width="min(960px, 96vw)" styles={{ body: { maxHeight: 'calc(100vh - 220px)', overflowY: 'auto', overflowX: 'hidden' } }} title="Sửa mẫu email" subtitle={editing?.name} onCancel={() => { if (!busy) setEditing(undefined) }} mask={{ closable: !busy }} closable={!busy} destroyOnHidden
       footer={[
-        <Button key="preview" icon={<EyeOutlined />} loading={busy === 'preview'} onClick={() => void runPreview()}>Xem trước</Button>,
-        <Button key="cancel" onClick={() => setEditing(undefined)}>Hủy</Button>,
-        <Button key="save" type="primary" loading={busy === 'save'} onClick={() => void save()}>Lưu mẫu</Button>,
+        <Button key="preview" disabled={!!busy} icon={<EyeOutlined />} loading={busy === 'preview'} onClick={() => void runPreview()}>Xem trước</Button>,
+        <Button key="cancel" disabled={!!busy} onClick={() => setEditing(undefined)}>Hủy</Button>,
+        <Button key="save" disabled={!!busy} type="primary" loading={busy === 'save'} onClick={() => void save()}>Lưu mẫu</Button>,
       ]}>
-      <Row gutter={16}>
-        <Col xs={24} md={preview ? 12 : 24}>
-          <Form form={form} layout="vertical">
+      <div>
+          {editing?.code === 'CAMPAIGN_OVERVIEW' && <Alert type="info" showIcon style={{ marginBottom: 12 }} title="Mẫu tổng quan quy trình"
+            description="Bắt buộc đặt {{bangQuyTrinh}} đúng một lần trong một đoạn riêng bên ngoài bảng. Hệ thống lấy bước và thời gian từ đợt được chọn khi soạn email tổng quan. Không nhập sẵn bảng quy trình hoặc lịch cố định trong Word." />}
+          <Space wrap style={{ marginBottom: 12 }}>
+            <Upload accept=".docx" showUploadList={false} beforeUpload={file => { void importWord(file); return false }} disabled={!!busy}>
+              <Button icon={<UploadOutlined />} loading={busy === 'import'} disabled={!!busy}>Tải Word lên (tối đa 5MB)</Button>
+            </Upload>
+            {wordFile && <Tag>{wordFile.name} · Chưa lưu</Tag>}
+          </Space>
+          {wordFile && <Alert type="info" style={{ marginBottom: 12 }} title="Nội dung lấy từ Word" description="Để sửa nội dung, chỉnh file Word rồi tải lại. Tiêu đề email và mức ưu tiên được thiết lập bên dưới." />}
+          <Form form={form} layout="vertical" disabled={!!busy}>
             <Form.Item name="priority" label="Mức ưu tiên" rules={[{ required: true }]}>
               <Select options={PRIORITY_OPTIONS.map(({ value, label }) => ({ value, label }))} />
             </Form.Item>
@@ -118,24 +156,21 @@ function TemplatesTab() {
               <Input />
             </Form.Item>
             <Form.Item name="body" label="Nội dung" rules={[{ required: true, message: 'Nhập nội dung' }]}
-              extra="Câu nhắc “Nếu bạn đã hoàn thành, vui lòng bỏ qua email này” được hệ thống tự thêm ở cuối email.">
-              <Input.TextArea rows={12} />
+              extra="Hệ thống tự thêm tiêu đề, nút truy cập và chữ ký. Chỉ đặt lời nhắc bỏ qua khi đã hoàn thành trong các mẫu nhắc hạn.">
+              <RichTextEditor disabled={!!busy || !!wordFile} />
             </Form.Item>
           </Form>
           <div>
             <Typography.Text type="secondary">Bấm để chèn biến vào cuối nội dung:</Typography.Text>
             <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {variables.map(name => <Tag key={name} style={{ cursor: 'pointer' }} onClick={() => insertVariable(name)}>{`{{ ${name} }}`}</Tag>)}
+              {variables.map(name => <Tag key={name} style={{ cursor: wordFile || busy ? 'default' : 'pointer' }} onClick={() => { if (!busy) insertVariable(name) }}>{`{{ ${name} }}`}</Tag>)}
             </div>
           </div>
-        </Col>
-        {preview && <Col xs={24} md={12}>
-          <Card size="small" title={preview.subject}>
-            {/* The server renders the preview HTML from the escaped template, so it is safe to show as-is. */}
-            <div style={{ maxHeight: 460, overflow: 'auto' }} dangerouslySetInnerHTML={{ __html: preview.html }} />
-          </Card>
-        </Col>}
-      </Row>
+      </div>
+    </Modal>
+
+    <Modal open={previewOpen} width="min(760px, 96vw)" title="Xem trước email" subtitle={preview?.subject} footer={<Button onClick={() => setPreviewOpen(false)}>Đóng</Button>} onCancel={() => setPreviewOpen(false)} destroyOnHidden>
+      {preview && <EmailPreview html={preview.html} />}
     </Modal>
   </>
 }
@@ -221,4 +256,8 @@ export function NotificationSettingsView() {
       { key: 'deliveries', label: 'Lịch sử gửi', children: <DeliveriesTab /> },
     ]} />
   </ManagementWorkspace>
+}
+
+export function EmailTemplatesView() {
+  return <ManagementWorkspace title="Mẫu email" scrollBody description="Quản lý mẫu email dùng trong thông báo tự động và thông báo theo đợt."><TemplatesTab /></ManagementWorkspace>
 }

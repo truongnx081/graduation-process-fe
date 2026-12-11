@@ -6,7 +6,7 @@ import type { Key } from 'react'
 import { App, Button, Form, Input, InputNumber, Select, Space, Switch, Tag } from '@/components/ui'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
-import { FilterField, FormModal, FormSection, ManagementWorkspace, singleRowSelection, TreeDataTable } from '@/components/ui'
+import { FilterField, FormDrawer, FormSection, ManagementWorkspace, singleRowSelection, TreeDataTable } from '@/components/ui'
 import { getMenuIcon } from '@/components/layout/AppLayout/menuConfig'
 import { rbacService } from '@/services/api/rbacService'
 import type { MenuItemData, RbacSetupData } from '@/services/api/rbacService'
@@ -165,7 +165,7 @@ export function MenuConfigurationView() {
       {error && <ErrorState message={error} onRetry={() => void load()} retrying={loading} />}
         <TreeDataTable<MenuItemData> key={`${appliedFilter.query}-${appliedFilter.visibility}`} flat defaultExpandAll={false} rowKey="id" columns={columns} dataSource={treeRows} {...singleRowSelection<MenuItemData>({ selectedKey: selectedMenu?.id, disabled: loading || saving, label: menu => `Chọn menu ${menu.label}`, onSelect: menu => setSelectedMenuId(menu.id) })} pagination={{ defaultPageSize: 20, onChange: () => setSelectedMenuId('') }} countLabel="menu gốc" emptyText="Không có menu phù hợp" expandable={{ expandedRowKeys: expandedKeys, onExpandedRowsChange: keys => setExpandedKeys([...keys]) }} />
     </ManagementWorkspace>
-    <FormModal open={open} title={editing ? `Sửa menu: ${editing.label}` : 'Thêm menu'} formId={formId} onCancel={closeEditor} saving={saving} saveDisabled={!dirty || !(editing ? can(menuPermissions.update) : can(menuPermissions.create))} saveLabel={editing ? 'Lưu thay đổi' : 'Thêm menu'}>
+    <FormDrawer open={open} title={editing ? 'Sửa menu' : 'Thêm menu'} subtitle={editing?.label} formId={formId} onCancel={closeEditor} saving={saving} saveDisabled={!dirty || !(editing ? can(menuPermissions.update) : can(menuPermissions.create))} saveLabel={editing ? 'Lưu thay đổi' : 'Thêm menu'}>
       <Form validateMessages={vietnameseValidation} id={formId} form={form} layout="vertical" onFinish={save} onValuesChange={() => setDirty(true)} disabled={saving || !(editing ? can(menuPermissions.update) : can(menuPermissions.create))}>
         <FormSection title="Thông tin menu">
         <div className={styles.formGrid}>
@@ -180,6 +180,6 @@ export function MenuConfigurationView() {
         <p className={styles.groupNote}>Quyền xem và thao tác được cấp tại Vai trò & Phân quyền. Ẩn menu chỉ thay đổi hiển thị.</p>
         {editingIsGroup && <p className={styles.groupNote}>Menu này là nhóm. Quyền truy cập và thao tác được cấu hình cho từng menu con.</p>}
       </Form>
-    </FormModal>
+    </FormDrawer>
   </>
 }

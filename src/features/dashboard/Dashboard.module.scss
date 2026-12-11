@@ -14,7 +14,7 @@
 .emptyNote { margin:0; padding:12px 0; color:var(--ds-color-text-secondary); font-size:13px; text-align:center; }
 .muted { color:var(--ds-color-text-secondary); font-size:12px; }
 
-.kpis { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); }
+.kpis { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(132px, 1fr)); }
 .stat { display:flex; flex-direction:column; gap:2px; text-align:left; padding:12px 14px; background:#fff; border:1px solid var(--ds-color-border); border-left-width:4px; border-radius:10px; font:inherit; cursor:default;
   &:is(button) { cursor:pointer; &:hover { box-shadow:0 2px 8px rgba(15,23,42,.08); } &:focus-visible { outline:2px solid #1d4ed8; outline-offset:2px; } }
 }

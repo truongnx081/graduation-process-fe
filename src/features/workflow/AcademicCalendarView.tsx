@@ -1,7 +1,7 @@
 import { calendarPermissions } from '@/features/workflow/AcademicCalendar.permissions'
 import { usePermissions } from '@/features/auth/PermissionContext'
 import { useCallback, useEffect, useId, useState } from 'react'
-import { App, Button, DatePicker, ErrorState, Form, FormModal, InputNumber, ManagementPanel, ManagementSplitPane, ManagementWorkspace, SimpleDataTable, Space, StatusBadge, singleRowSelection } from '@/components/ui'
+import { App, Button, DatePicker, ErrorState, Form, FormDrawer, InputNumber, ManagementPanel, ManagementSplitPane, ManagementWorkspace, SimpleDataTable, Space, StatusBadge, singleRowSelection } from '@/components/ui'
 import dayjs, { type Dayjs } from 'dayjs'
 import { workflowService, type AcademicYear, type Semester } from '@/services/api/workflowService'
 import type { User } from '@/features/auth/types'
@@ -75,7 +75,7 @@ export function AcademicCalendarView({ currentUser }: { currentUser: User }) {
         <SimpleDataTable<Semester> rowKey="id" pagination={false} dataSource={visibleSemesters} emptyText={selectedYear ? 'Năm học này chưa có học kỳ' : 'Chọn năm học để xem học kỳ'} {...singleRowSelection<Semester>({ selectedKey: semesterId, disabled: loading || saving, label: semester => `Chọn học kỳ ${semester.number}`, onSelect: semester => setSemesterId(semester.id) })} columns={[{ title: 'Học kỳ', dataIndex: 'number', render: value => `Học kỳ ${value}` }, { title: 'Năm học', dataIndex: 'academic_year_code', render: value => <StatusBadge>{value}</StatusBadge> }, { title: 'Bắt đầu', dataIndex: 'starts_on', render: value => dayjs(value).format('DD/MM/YYYY') }, { title: 'Kết thúc', dataIndex: 'ends_on', render: value => dayjs(value).format('DD/MM/YYYY') }]} />
       </ManagementPanel>
     } />
-    <FormModal saveDisabled={!can(editor?.id ? calendarPermissions.update : calendarPermissions.create)} open={!!editor} title={`${editor?.id ? 'Sửa' : 'Thêm'} ${editor?.kind === 'year' ? 'năm học' : `học kỳ · ${selectedYear?.code ?? ''}`}`} formId={formId} saving={saving} onCancel={() => setEditor(undefined)}>
+    <FormDrawer saveDisabled={!can(editor?.id ? calendarPermissions.update : calendarPermissions.create)} open={!!editor} title={`${editor?.id ? 'Sửa' : 'Thêm'} ${editor?.kind === 'year' ? 'năm học' : 'học kỳ'}`} subtitle={editor?.kind === 'year' ? undefined : selectedYear?.code} formId={formId} saving={saving} onCancel={() => setEditor(undefined)}>
       <Form form={form} id={formId} name="academic-calendar" layout="vertical" disabled={saving} onFinish={save}>
         {editor?.kind === 'year' ? null : <Form.Item name="number" label="Học kỳ" rules={[{ required: true }, { validator: (_, value) => visibleSemesters.some(semester => semester.number === value && semester.id !== editor?.id) ? Promise.reject(new Error('Học kỳ này đã tồn tại trong năm học')) : Promise.resolve() }]}><InputNumber min={1} max={3} precision={0} style={{ width: '100%' }} /></Form.Item>}
         <Form.Item name="startsOn" label="Ngày bắt đầu" dependencies={['endsOn']} rules={[{ required: true, message: 'Chọn ngày bắt đầu' }, { validator: (_, value: Dayjs) => {
@@ -101,6 +101,6 @@ export function AcademicCalendarView({ currentUser }: { currentUser: User }) {
           return Promise.resolve()
         } }]}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item>
       </Form>
-    </FormModal>
+    </FormDrawer>
   </ManagementWorkspace>
 }

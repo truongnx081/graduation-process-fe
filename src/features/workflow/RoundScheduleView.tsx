@@ -10,7 +10,7 @@ import {
   workflowService, type MailAudience, type Round, type RoundMailCampaign, type RoundMailDelivery,
   type StepWindow, type WorkflowStep, type MailCampaignInput, type MailPreview, type NotificationStudent,
 } from '@/services/api/workflowService'
-import { PRIORITY_OPTIONS, priorityOf, type NotificationPriority } from '@/services/api/notificationService'
+import { notificationService, type NotificationTemplate, PRIORITY_OPTIONS, priorityOf, type NotificationPriority } from '@/services/api/notificationService'
 import { roundOptionLabel } from './RegistrationOverview'
 import styles from './RoundScheduleView.module.scss'
 import { outsideCalendarDay, validateCalendarTime } from './calendarDateRange'
@@ -88,6 +88,19 @@ function RoundScheduleDetails({ round }: { round: Round }) {
   const [windowDrafts, setWindowDrafts] = useState<Record<string, WindowDraft>>({})
   const [windowErrors, setWindowErrors] = useState<Record<string, string>>({})
   const [campaignOpen, setCampaignOpen] = useState(false)
+  const [emailTemplates, setEmailTemplates] = useState<NotificationTemplate[]>([])
+  const [templateCode, setTemplateCode] = useState<string>()
+  const [templatesLoading, setTemplatesLoading] = useState(false)
+  const [templatesError, setTemplatesError] = useState('')
+  useEffect(() => {
+    if (!campaignOpen) return
+    let active = true
+    setTemplatesLoading(true); setTemplatesError('')
+    void notificationService.campaignTemplates().then(items => { if (active) setEmailTemplates(items) })
+      .catch(error => { if (active) { setEmailTemplates([]); setTemplatesError(errorText(error)) } })
+      .finally(() => { if (active) setTemplatesLoading(false) })
+    return () => { active = false }
+  }, [campaignOpen])
   const [recipientsOpen, setRecipientsOpen] = useState(false)
   const [students, setStudents] = useState<NotificationStudent[]>([])
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([])
@@ -161,24 +174,25 @@ function RoundScheduleDetails({ round }: { round: Round }) {
     } catch (e) { setWindowErrors(previous => ({ ...previous, [stepKey]: errorText(e) })) }
     finally { setSaving(false) }
   }
-  const openCampaign = (plan = false, draft?: RoundMailCampaign) => {
+  const openCampaign = async (plan = false, draft?: RoundMailCampaign) => {
+    setTemplateCode(undefined)
     campaignForm.resetFields()
     setDraftId(draft?.id)
     campaignForm.setFieldsValue(draft ? { ...draft, message: editorContent(draft.message), priority: draft.priority as NotificationPriority ?? 'NORMAL', audience: draft.audience ?? 'STUDENT', stepKey: draft.step_key } : { audience: 'STUDENT', priority: 'NORMAL' })
     if (plan) {
-      const rows = steps.map((step, index) => {
-        const slot = windows.find(item => item.step_key === step.step_key)
-        return `<tr><td><p>${index + 1}</p></td><td><p>${escapeHtml(step.label)}</p></td><td><p>${slot ? `${date(slot.opens_at)} – ${date(slot.closes_at)}` : 'Chưa thiết lập'}</p></td><td><p></p></td></tr>`
-      })
-      campaignForm.setFieldsValue({
-        subject: `[ĐATN] Kế hoạch tổng quan – ${round.name}`,
-        message: `<p>Chào {{tenNguoiNhan}},</p><p>Nhà trường thông báo kế hoạch tổng quan quá trình thực hiện đồ án tốt nghiệp của <strong>{{tenDot}}</strong>, học kỳ ${round.semester_number}, năm học ${escapeHtml(round.academic_year_code ?? '')}.</p><h2>Các mốc thực hiện đồ án tốt nghiệp</h2><table><tbody><tr><th><p>STT</p></th><th><p>Nội dung thực hiện</p></th><th><p>Thời gian</p></th><th><p>Ghi chú / Biểu mẫu</p></th></tr>${rows.join('')}</tbody></table><h2>Lưu ý thực hiện</h2><ul><li><p>Sinh viên theo dõi đầy đủ các mốc và hoàn thành hồ sơ đúng thời hạn trên hệ thống.</p></li><li><p>Chủ động trao đổi với giảng viên hướng dẫn trong quá trình thực hiện đồ án.</p></li><li><p>Các mốc chưa thiết lập sẽ được thông báo bổ sung khi kế hoạch cập nhật.</p></li></ul><p>Truy cập hệ thống: {{link}}</p><p>Trân trọng,<br>Ban quản lý đồ án tốt nghiệp</p>`,
-      })
+      setSaving(true)
+      try {
+        const template = await notificationService.overviewTemplate(round.id)
+        campaignForm.setFieldsValue(template)
+        setTemplateCode('CAMPAIGN_OVERVIEW')
+      } catch (e) { message.error(errorText(e)); return }
+      finally { setSaving(false) }
     }
     setCampaignOpen(true)
   }
   /** Picking a milestone fills in a starter message; admin can still change the content. */
   const pickMilestone = (stepKey?: string) => {
+    if (templateCode) return
     const slot = windows.find(item => item.step_key === stepKey)
     if (!slot) return
     campaignForm.setFieldsValue({
@@ -262,7 +276,7 @@ function RoundScheduleDetails({ round }: { round: Round }) {
             { title: 'Trạng thái', dataIndex: 'status', render: value => <Tag color={CAMPAIGN_STATUS[value]?.color}>{CAMPAIGN_STATUS[value]?.label ?? value}</Tag> },
             { title: 'Số người nhận', dataIndex: 'recipient_count' },
             { title: 'Thao tác', width: 120, render: (_, row) => row.status === 'DRAFT' ? <Button permission={schedulePermissions.create} disabled={unavailable} onClick={() => openCampaign(false, row)}>Mở bản nháp</Button> : row.status === 'SCHEDULED'
-              ? <Popconfirm title="Huỷ lịch gửi thông báo này?" okText="Huỷ lịch" onConfirm={() => void cancelMail(row)}>
+              ? <Popconfirm destructive title="Huỷ lịch gửi thông báo này?" okText="Huỷ lịch" onConfirm={() => void cancelMail(row)}>
                 <Button permission={schedulePermissions.update} action="stop" size="small" danger disabled={unavailable}>Huỷ</Button>
               </Popconfirm> : '—' },
           ]} /></div> },
@@ -274,7 +288,7 @@ function RoundScheduleDetails({ round }: { round: Round }) {
         ]} />
       </div> },
     ]} />
-    <Modal className={styles.composeModal} title={<div className={styles.composeTitle}>Soạn thông báo<span>Đợt {round.name} · Nội dung gửi đến người nhận đã chọn</span></div>} open={campaignOpen} width={1200} closable={!saving} mask={{ closable: false }} onCancel={() => setCampaignOpen(false)} footer={<Space wrap>
+    <Modal className={styles.composeModal} title="Soạn thông báo" subtitle={`Đợt ${round.name} · Nội dung gửi đến người nhận đã chọn`} open={campaignOpen} width={1200} closable={!saving} mask={{ closable: false }} onCancel={() => setCampaignOpen(false)} footer={<Space wrap>
       <Button disabled={saving} onClick={() => setCampaignOpen(false)}>Đóng</Button>
       <Button permission={schedulePermissions.create} disabled={saving} onClick={() => void prepareMail('DRAFT')}>Lưu bản nháp</Button>
       <Button disabled={saving} onClick={() => void prepareMail('NOW', true)}>Xem trước</Button>
@@ -296,6 +310,21 @@ function RoundScheduleDetails({ round }: { round: Round }) {
           </Form.Item>
         </div>
         <div className={styles.composeSectionLabel}>02 · Nội dung thông báo</div>
+        <Form.Item label="Mẫu email" extra="Áp dụng mẫu sẽ thay tiêu đề, nội dung và ưu tiên đang soạn. Thay đổi ở đây chỉ áp dụng cho lần gửi này.">
+          <Space.Compact style={{ width: '100%' }}>
+            <Select style={{ flex: 1 }} placeholder="Chọn mẫu đã lưu" loading={templatesLoading} value={templateCode} onChange={setTemplateCode}
+              options={[...emailTemplates.map(item => ({ value: item.code, label: item.name })), ...(templateCode === 'CAMPAIGN_OVERVIEW' ? [{ value: 'CAMPAIGN_OVERVIEW', label: 'Email tổng quan quy trình' }] : [])]} />
+            <Button disabled={!templateCode || templateCode === 'CAMPAIGN_OVERVIEW' || templatesLoading || saving} onClick={() => {
+              const selected = emailTemplates.find(item => item.code === templateCode)
+              if (!selected) return
+              const requiresMilestone = /\{\{\s*(tenMoc|batDau|hanChot)\s*}}/.test(selected.subject + selected.body)
+              if (requiresMilestone && !campaignForm.getFieldValue('stepKey')) { message.warning('Chọn mốc liên quan trước khi áp dụng mẫu này.'); return }
+              campaignForm.setFieldsValue({ subject: selected.subject, message: editorContent(selected.body), priority: selected.priority })
+            }}>Áp dụng mẫu</Button>
+          </Space.Compact>
+        </Form.Item>
+        {templatesError && <Alert type="warning" showIcon title="Không tải được mẫu email" description={templatesError} />}
+
         <Form.Item name="subject" label="Tiêu đề" rules={[{ required: true, whitespace: true }]}><Input maxLength={255} placeholder="Ví dụ: [{{tenDot}}] Thông báo mở {{tenMoc}}" /></Form.Item>
         <Form.Item name="message" label="Nội dung" rules={[{ required: true, whitespace: true }]}>
           <RichTextEditor disabled={saving} placeholder="Soạn nội dung thông báo. Có thể dùng các biến trong hướng dẫn bên cạnh..." />
@@ -330,12 +359,11 @@ function RoundScheduleDetails({ round }: { round: Round }) {
         <EmailPreview html={preview.data.html} />
       </>}
     </Modal>
-    <Modal title="Sinh viên nhận thông báo của đợt" open={recipientsOpen} width={950} closable={!saving} mask={{ closable: false }} onCancel={() => setRecipientsOpen(false)} onOk={() => void saveRecipients()} confirmLoading={saving} okText="Lưu danh sách" okButtonProps={{ disabled: recipientsLoading || !!recipientsError || !can(schedulePermissions.create) }}>
+    <Modal title="Sinh viên nhận thông báo của đợt" footnote={`Đã chọn ${selectedStudentIds.length} sinh viên`} open={recipientsOpen} width={950} closable={!saving} mask={{ closable: false }} onCancel={() => setRecipientsOpen(false)} onOk={() => void saveRecipients()} confirmLoading={saving} okText="Lưu danh sách" okButtonProps={{ disabled: recipientsLoading || !!recipientsError || !can(schedulePermissions.create) }}>
       <p>Danh sách dùng để gửi thông báo của đợt. Chọn sinh viên không tạo hồ sơ đăng ký ĐATN.</p>
       {recipientsError && <ErrorState message={recipientsError} onRetry={() => void openRecipients()} />}
       <Space wrap className={styles.notice}>
         <Input placeholder="Tìm mã, tên hoặc email sinh viên" aria-label="Tìm sinh viên nhận thông báo" value={studentQuery} onChange={event => setStudentQuery(event.target.value)} />
-        <Tag>Đã chọn {selectedStudentIds.length} sinh viên</Tag>
       </Space>
       <div style={{ height: 400 }}><SimpleDataTable<NotificationStudent> rowKey="id" loading={recipientsLoading} dataSource={students.filter(item => `${item.username} ${item.full_name} ${item.email ?? ''}`.toLocaleLowerCase('vi').includes(studentQuery.trim().toLocaleLowerCase('vi')))}
         rowSelection={{ selectedRowKeys: selectedStudentIds, preserveSelectedRowKeys: true, onChange: keys => setSelectedStudentIds(keys.map(String)), getCheckboxProps: () => ({ disabled: saving || recipientsLoading }) }}
