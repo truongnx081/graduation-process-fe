@@ -8,7 +8,7 @@ import { uiCssVariables } from './tokens'
 
 /** One locale, theme and feedback context for every application screen. */
 export function UIProvider({ children }: { children: ReactNode }) {
-  return <><style>{`:root{${uiCssVariables}}`}</style><ConfigProvider locale={viVN} theme={themeConfig} modal={{ okButtonProps: { icon: getButtonActionIcon('confirm') }, cancelButtonProps: { icon: getButtonActionIcon('cancel') } }} form={{ validateMessages: {
+  return <><style>{`:root{${uiCssVariables}}`}</style><ConfigProvider locale={viVN} theme={themeConfig} modal={{ okButtonProps: { icon: getButtonActionIcon('confirm') }, cancelButtonProps: { icon: getButtonActionIcon('cancel') } }} form={{ scrollToFirstError: { block: 'center', behavior: 'smooth' }, validateMessages: {
     required: 'Vui lòng nhập ${label}',
     types: { email: '${label} không đúng định dạng email' },
     string: { min: '${label} cần ít nhất ${min} ký tự', max: '${label} không được quá ${max} ký tự' },

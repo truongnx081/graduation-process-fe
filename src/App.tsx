@@ -3,6 +3,7 @@ import { PermissionContext } from '@/features/auth/PermissionContext'
 import { AcademicCalendarView } from '@/features/workflow/AcademicCalendarView'
 import { RoundScheduleView } from '@/features/workflow/RoundScheduleView'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useConfirmDiscard } from '@/components/ui'
 import { STORAGE_KEYS } from '@/config/constants'
 import { storage } from '@/utils/storage'
 import { authService } from '@/features/auth/api/authService'
@@ -164,9 +165,16 @@ function App() {
     window.addEventListener('rbac-dirty', handler)
     return () => window.removeEventListener('rbac-dirty', handler)
   }, [])
+  const confirmDiscard = useConfirmDiscard()
   const handleTabChange = (tabKey: string, to?: string) => {
-    if (dirtyNavigation.current && !window.confirm('Bỏ thay đổi phân quyền chưa lưu?')) return
-    dirtyNavigation.current = false
+    if (dirtyNavigation.current) {
+      void confirmDiscard({ title: 'Bỏ thay đổi phân quyền chưa lưu?', content: 'Các thay đổi phân quyền chưa lưu sẽ bị mất nếu bạn rời khỏi màn hình này.' })
+        .then(leave => { if (leave) { dirtyNavigation.current = false; navigateTo(tabKey, to) } })
+      return
+    }
+    navigateTo(tabKey, to)
+  }
+  const navigateTo = (tabKey: string, to?: string) => {
     const [pathOnly, query = ''] = (to || '').split('?')
     const queuedThesis = new URLSearchParams(query).get('thesis')
     if (queuedThesis) queueThesisOpen(queuedThesis)

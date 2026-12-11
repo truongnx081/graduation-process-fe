@@ -7,7 +7,7 @@ import { Alert, App, Button, Checkbox, Form, Input, Modal, Popconfirm, Select, S
 import { PlusOutlined, SaveOutlined, EditOutlined, FileExcelOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { SimpleDataTable } from '@/components/ui/SimpleDataTable'
-import { FilterField, FormModal, ManagementPanel, ManagementSplitPane, ManagementWorkspace, singleRowSelection, StatusBadge } from '@/components/ui'
+import { FilterField, FormDrawer, ManagementPanel, ManagementSplitPane, ManagementWorkspace, singleRowSelection, StatusBadge } from '@/components/ui'
 import { rbacService, subscribeRbacChanges, type MenuItemData, type PermissionItem, type RbacSetupData, type RoleItem, type UserItem } from '@/services/api/rbacService'
 import { friendlyError, moduleLabel, permissionLabel, roleLabel, screenLabel, userTypeLabel, vietnameseValidation } from './rbacLabels'
 import { UserImportModal } from './UserImportModal'
@@ -214,7 +214,7 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
 
           </ManagementPanel>} />}
     </ManagementWorkspace>
-    <FormModal saveDisabled={!can(editingUser ? userPermissions.update : userPermissions.create)} width={560} formId={userFormId} saving={saving} title={editingUser ? `Sửa tài khoản: ${editingUser.username}` : 'Tạo tài khoản'} open={userOpen} onCancel={() => setUserOpen(false)}>
+    <FormDrawer saveDisabled={!can(editingUser ? userPermissions.update : userPermissions.create)} width={560} formId={userFormId} saving={saving} title={editingUser ? 'Sửa tài khoản' : 'Tạo tài khoản'} subtitle={editingUser?.username} open={userOpen} onCancel={() => setUserOpen(false)}>
       <Form id={userFormId} disabled={saving} validateMessages={vietnameseValidation} form={userForm} layout="vertical" onFinish={async values => { const success = await run(() => editingUser ? rbacService.updateUser(editingUser.id, values) : rbacService.createUser(values), 'Đã lưu tài khoản'); if (success) setUserOpen(false) }}>
         {!editingUser && <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, whitespace: true }, { max: 50 }]}><Input /></Form.Item>}
         <Form.Item name="fullName" label="Họ tên" rules={[{ required: true, whitespace: true }, { max: 100 }]}><Input /></Form.Item>
@@ -225,15 +225,15 @@ export function RoleRbacView({ activeTab = 'users' }: { activeTab?: string; onNa
         {editingUser && <Form.Item name="status" label="Trạng thái" rules={[{ required: true }]}><Select options={[{ value: 'ACTIVE', label: 'Hoạt động' }, { value: 'INACTIVE', label: 'Khóa tài khoản' }]} /></Form.Item>}
         <p className={styles.note}>Tài khoản tự nhận vai trò nền theo loại hồ sơ. Giảng viên có thể được gán thêm nhiệm vụ Khoa hoặc Hội đồng.</p>
       </Form>
-    </FormModal>
+    </FormDrawer>
     {/* importUsers() notifies rbac listeners, so the list reloads itself after a real import. */}
     <UserImportModal open={importOpen} onClose={() => setImportOpen(false)} />
-    <Modal title={`Vai trò: ${memberUser?.fullName || ''}`} open={!!memberUser} onCancel={() => setMemberUser(null)} footer={null} destroyOnHidden>
+    <Modal title="Vai trò người dùng" subtitle={memberUser?.fullName} open={!!memberUser} onCancel={() => setMemberUser(null)} footer={<Button action="cancel" onClick={() => setMemberUser(null)}>Đóng</Button>} destroyOnHidden>
       <Space orientation="vertical" style={{ width: '100%' }}>
         <p className={styles.note}>Vai trò quyết định quyền truy cập. Chọn phạm vi toàn hệ thống hoặc chỉ một đợt đồ án.</p>
         {data.memberships.filter(m => m.userId === memberUser?.id).map(m => <div key={m.id}><Space>
           <Tag>{(() => { const assigned = data.roles.find(r => r.id === m.roleId); return assigned ? roleLabel(assigned) : 'Vai trò chưa xác định' })()}</Tag><span>{scopeLabel(m.thesisRoundId)}</span>
-          <Popconfirm disabled={!can(userPermissions.assignRole)} title="Bỏ vai trò này?" okText="Bỏ" cancelText="Hủy" onConfirm={() => run(() => rbacService.removeMember(m.id), 'Đã bỏ vai trò')}><Button action="delete" size="small" danger disabled={saving || !can(userPermissions.assignRole) || !data.roles.some(r => r.id === m.roleId && manageableRole(r) && (!['ADMIN','STUDENT','LECTURER'].includes(r.roleCode) || !!m.thesisRoundId))}>Bỏ</Button></Popconfirm>
+          <Popconfirm destructive disabled={!can(userPermissions.assignRole)} title="Bỏ vai trò này?" okText="Bỏ" cancelText="Hủy" onConfirm={() => run(() => rbacService.removeMember(m.id), 'Đã bỏ vai trò')}><Button action="delete" size="small" danger disabled={saving || !can(userPermissions.assignRole) || !data.roles.some(r => r.id === m.roleId && manageableRole(r) && (!['ADMIN','STUDENT','LECTURER'].includes(r.roleCode) || !!m.thesisRoundId))}>Bỏ</Button></Popconfirm>
         </Space></div>)}
         <label>Phạm vi áp dụng</label>
         <Select aria-label="Phạm vi vai trò" allowClear placeholder="Toàn hệ thống" value={roundId} onChange={value => { setRoundId(value); setMemberRoles([]) }} style={{ width: '100%' }} options={data.rounds.filter(r => r.active).map(r => ({ value: r.id, label: r.name }))} />

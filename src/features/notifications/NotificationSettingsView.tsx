@@ -125,14 +125,14 @@ export function TemplatesTab() {
           <Tooltip title="Gửi một email mẫu với dữ liệu giả đến email của bạn">
             <Button size="small" disabled={!!busy} icon={<MailOutlined />} loading={busy === `test:${item.code}`} onClick={() => void test(item)}>Gửi thử</Button>
           </Tooltip>
-          <Popconfirm title="Khôi phục mẫu mặc định?" description="Nội dung đã tuỳ chỉnh sẽ bị thay bằng mẫu gốc." okText="Khôi phục" cancelText="Hủy" onConfirm={() => void reset(item)}>
+          <Popconfirm destructive title="Khôi phục mẫu mặc định?" description="Nội dung đã tuỳ chỉnh sẽ bị thay bằng mẫu gốc." okText="Khôi phục" cancelText="Hủy" onConfirm={() => void reset(item)}>
             <Button size="small" icon={<UndoOutlined />} disabled={!!busy || !item.customized} loading={busy === `reset:${item.code}`}>Khôi phục</Button>
           </Popconfirm>
         </Space>,
       },
     ]} />
 
-    <Modal open={!!editing} width="min(960px, 96vw)" style={{ top: 24 }} styles={{ body: { maxHeight: 'calc(100vh - 220px)', overflowY: 'auto', overflowX: 'hidden' } }} title={editing ? `Sửa mẫu: ${editing.name}` : ''} onCancel={() => { if (!busy) setEditing(undefined) }} mask={{ closable: !busy }} closable={!busy} destroyOnHidden
+    <Modal open={!!editing} width="min(960px, 96vw)" styles={{ body: { maxHeight: 'calc(100vh - 220px)', overflowY: 'auto', overflowX: 'hidden' } }} title="Sửa mẫu email" subtitle={editing?.name} onCancel={() => { if (!busy) setEditing(undefined) }} mask={{ closable: !busy }} closable={!busy} destroyOnHidden
       footer={[
         <Button key="preview" disabled={!!busy} icon={<EyeOutlined />} loading={busy === 'preview'} onClick={() => void runPreview()}>Xem trước</Button>,
         <Button key="cancel" disabled={!!busy} onClick={() => setEditing(undefined)}>Hủy</Button>,
@@ -169,7 +169,7 @@ export function TemplatesTab() {
       </div>
     </Modal>
 
-    <Modal open={previewOpen} width="min(760px, 96vw)" style={{ top: 24 }} title={preview ? `Xem trước: ${preview.subject}` : 'Xem trước'} footer={<Button onClick={() => setPreviewOpen(false)}>Đóng</Button>} onCancel={() => setPreviewOpen(false)} destroyOnHidden>
+    <Modal open={previewOpen} width="min(760px, 96vw)" title="Xem trước email" subtitle={preview?.subject} footer={<Button onClick={() => setPreviewOpen(false)}>Đóng</Button>} onCancel={() => setPreviewOpen(false)} destroyOnHidden>
       {preview && <EmailPreview html={preview.html} />}
     </Modal>
   </>

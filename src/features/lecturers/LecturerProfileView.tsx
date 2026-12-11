@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { App, Button, ErrorState, Form, FilterField, ManagementWorkspace, Modal, Popconfirm, RichTextEditor, RichTextView, Select, SimpleDataTable, Switch, Tag, TextArea } from '@/components/ui'
+import { App, Button, ErrorState, Form, FilterField, FormDrawer, ManagementWorkspace, Popconfirm, RichTextEditor, RichTextView, Select, SimpleDataTable, Switch, Tag, TextArea } from '@/components/ui'
 import { lecturerDirectoryService, type LecturerEntry, type LecturerTopic } from '@/services/api/lecturerDirectoryService'
 import type { User } from '@/features/auth/types'
 
@@ -106,7 +106,7 @@ export function LecturerProfileView({ currentUser }: { currentUser: User }) {
             render: (_, row) => (
               <>
                 <Button size="small" action="edit" onClick={() => openForm(row)}>Sửa</Button>{' '}
-                <Popconfirm title="Xóa đề tài này?" onConfirm={() => void remove(row)}>
+                <Popconfirm destructive title="Xóa đề tài này?" onConfirm={() => void remove(row)}>
                   <Button size="small" action="delete" danger>Xóa</Button>
                 </Popconfirm>
               </>
@@ -114,15 +114,15 @@ export function LecturerProfileView({ currentUser }: { currentUser: User }) {
           },
         ]}
       />
-      <Modal open={open} title={editing ? 'Sửa đề tài' : 'Thêm đề tài'} width={800} okText="Lưu" cancelText="Hủy" confirmLoading={saving} onOk={() => void submit()} onCancel={() => setOpen(false)} destroyOnHidden>
-        <Form form={form} layout="vertical">
+      <FormDrawer open={open} title={editing ? 'Sửa đề tài' : 'Thêm đề tài'} subtitle={current?.fullName} width={720} formId="lecturer-topic-form" saving={saving} onCancel={() => setOpen(false)}>
+        <Form id="lecturer-topic-form" form={form} layout="vertical" onFinish={() => void submit()}>
           <Form.Item name="title" label="Tên đề tài" rules={[{ required: true, whitespace: true, message: 'Nhập tên đề tài' }, { max: 2000 }]}><TextArea rows={3} /></Form.Item>
           <Form.Item name="description" label="Nội dung đề tài"><RichTextEditor placeholder="Mô tả nội dung, mục tiêu, kết quả mong đợi... Có thể dùng danh sách và bảng." /></Form.Item>
           <Form.Item name="requirements" label="Yêu cầu đối với sinh viên" rules={[{ max: 4000 }]}><TextArea rows={3} /></Form.Item>
           <Form.Item name="maxStudents" label="Số lượng sinh viên tối đa" rules={[{ required: true }]}><Select options={[{ value: 1, label: '1 sinh viên' }, { value: 2, label: '2 sinh viên' }]} /></Form.Item>
           <Form.Item name="featured" label="Đề tài nổi bật (hiện ở đầu dòng giảng viên)" valuePropName="checked"><Switch /></Form.Item>
         </Form>
-      </Modal>
+      </FormDrawer>
     </ManagementWorkspace>
   )
 }

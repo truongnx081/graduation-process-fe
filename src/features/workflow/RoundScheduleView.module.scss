@@ -17,7 +17,6 @@
   :global(.ant-modal-body) { max-height:72dvh; overflow:auto; }
   :global(.ant-modal-footer) { border-top:1px solid #e6ecf3; padding-top:14px; }
 }
-.composeTitle { font-size:18px; color:#193952; span { display:block; font-size:12px; color:#8591a1; font-weight:400; margin-top:5px; } }
 .composeLayout { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:26px; align-items:start; padding-top:8px; }
 .composeForm { min-width:0; :global(.ant-form-item) { margin-bottom:20px; } :global(.ant-form-item-extra) { font-size:11px; line-height:1.6; padding-top:5px; } }
 .composeSectionLabel { display:flex; align-items:center; gap:10px; font-size:11px; font-weight:650; color:#537394; text-transform:uppercase; letter-spacing:.7px; margin:8px 0 18px; padding-bottom:10px; border-bottom:1px solid #e7edf5; span { font-size:10px; font-weight:400; text-transform:none; color:#929dac; margin-left:auto; letter-spacing:0; } }

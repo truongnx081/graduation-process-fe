@@ -29,7 +29,7 @@ export function TemplatePreviewModal({ code, name, onClose, thesisId }: { code: 
     finally { setBusy(false) }
   }
 
-  return <Modal open={!!code} onCancel={onClose} width="min(96vw, 1000px)" centered destroyOnHidden title={`${thesisId ? 'Xem tài liệu' : 'Xem mẫu'}${name ? `: ${name}` : ''}`}
+  return <Modal open={!!code} onCancel={onClose} width="min(96vw, 1000px)" centered destroyOnHidden title={thesisId ? 'Xem tài liệu' : 'Xem mẫu'} subtitle={name || undefined}
     footer={<Space><Button loading={busy} onClick={() => void download('docx')}>Tải Word</Button><Button loading={busy} onClick={() => void download('pdf')}>Xuất PDF</Button><Button type="primary" onClick={onClose}>Đóng</Button></Space>}>
     <div style={{ height: '70vh', background: '#525659', borderRadius: 6, overflow: 'hidden' }}>
       {error ? <Alert type="error" showIcon title={error} style={{ margin: 16 }} />

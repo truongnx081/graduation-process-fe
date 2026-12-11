@@ -276,7 +276,7 @@ function RoundScheduleDetails({ round }: { round: Round }) {
             { title: 'Trạng thái', dataIndex: 'status', render: value => <Tag color={CAMPAIGN_STATUS[value]?.color}>{CAMPAIGN_STATUS[value]?.label ?? value}</Tag> },
             { title: 'Số người nhận', dataIndex: 'recipient_count' },
             { title: 'Thao tác', width: 120, render: (_, row) => row.status === 'DRAFT' ? <Button permission={schedulePermissions.create} disabled={unavailable} onClick={() => openCampaign(false, row)}>Mở bản nháp</Button> : row.status === 'SCHEDULED'
-              ? <Popconfirm title="Huỷ lịch gửi thông báo này?" okText="Huỷ lịch" onConfirm={() => void cancelMail(row)}>
+              ? <Popconfirm destructive title="Huỷ lịch gửi thông báo này?" okText="Huỷ lịch" onConfirm={() => void cancelMail(row)}>
                 <Button permission={schedulePermissions.update} action="stop" size="small" danger disabled={unavailable}>Huỷ</Button>
               </Popconfirm> : '—' },
           ]} /></div> },
@@ -288,7 +288,7 @@ function RoundScheduleDetails({ round }: { round: Round }) {
         ]} />
       </div> },
     ]} />
-    <Modal className={styles.composeModal} title={<div className={styles.composeTitle}>Soạn thông báo<span>Đợt {round.name} · Nội dung gửi đến người nhận đã chọn</span></div>} open={campaignOpen} width={1200} closable={!saving} mask={{ closable: false }} onCancel={() => setCampaignOpen(false)} footer={<Space wrap>
+    <Modal className={styles.composeModal} title="Soạn thông báo" subtitle={`Đợt ${round.name} · Nội dung gửi đến người nhận đã chọn`} open={campaignOpen} width={1200} closable={!saving} mask={{ closable: false }} onCancel={() => setCampaignOpen(false)} footer={<Space wrap>
       <Button disabled={saving} onClick={() => setCampaignOpen(false)}>Đóng</Button>
       <Button permission={schedulePermissions.create} disabled={saving} onClick={() => void prepareMail('DRAFT')}>Lưu bản nháp</Button>
       <Button disabled={saving} onClick={() => void prepareMail('NOW', true)}>Xem trước</Button>
@@ -359,12 +359,11 @@ function RoundScheduleDetails({ round }: { round: Round }) {
         <EmailPreview html={preview.data.html} />
       </>}
     </Modal>
-    <Modal title="Sinh viên nhận thông báo của đợt" open={recipientsOpen} width={950} closable={!saving} mask={{ closable: false }} onCancel={() => setRecipientsOpen(false)} onOk={() => void saveRecipients()} confirmLoading={saving} okText="Lưu danh sách" okButtonProps={{ disabled: recipientsLoading || !!recipientsError || !can(schedulePermissions.create) }}>
+    <Modal title="Sinh viên nhận thông báo của đợt" footnote={`Đã chọn ${selectedStudentIds.length} sinh viên`} open={recipientsOpen} width={950} closable={!saving} mask={{ closable: false }} onCancel={() => setRecipientsOpen(false)} onOk={() => void saveRecipients()} confirmLoading={saving} okText="Lưu danh sách" okButtonProps={{ disabled: recipientsLoading || !!recipientsError || !can(schedulePermissions.create) }}>
       <p>Danh sách dùng để gửi thông báo của đợt. Chọn sinh viên không tạo hồ sơ đăng ký ĐATN.</p>
       {recipientsError && <ErrorState message={recipientsError} onRetry={() => void openRecipients()} />}
       <Space wrap className={styles.notice}>
         <Input placeholder="Tìm mã, tên hoặc email sinh viên" aria-label="Tìm sinh viên nhận thông báo" value={studentQuery} onChange={event => setStudentQuery(event.target.value)} />
-        <Tag>Đã chọn {selectedStudentIds.length} sinh viên</Tag>
       </Space>
       <div style={{ height: 400 }}><SimpleDataTable<NotificationStudent> rowKey="id" loading={recipientsLoading} dataSource={students.filter(item => `${item.username} ${item.full_name} ${item.email ?? ''}`.toLocaleLowerCase('vi').includes(studentQuery.trim().toLocaleLowerCase('vi')))}
         rowSelection={{ selectedRowKeys: selectedStudentIds, preserveSelectedRowKeys: true, onChange: keys => setSelectedStudentIds(keys.map(String)), getCheckboxProps: () => ({ disabled: saving || recipientsLoading }) }}
