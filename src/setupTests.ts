@@ -30,8 +30,7 @@ class ResizeObserverStub {
   disconnect() {}
 }
 if (typeof window !== 'undefined' && !window.ResizeObserver) {
-  // @ts-expect-error - stub for tests
-  window.ResizeObserver = ResizeObserverStub
+  window.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver
 }
 
 if (typeof window !== 'undefined' && !window.scrollTo) {
@@ -40,7 +39,7 @@ if (typeof window !== 'undefined' && !window.scrollTo) {
 
 // jsdom lacks a real layout engine; antd reads these during measurement.
 if (typeof HTMLElement !== 'undefined' && !('getBoundingClientRect' in HTMLElement.prototype)) {
-  HTMLElement.prototype.getBoundingClientRect = () => ({
+  (HTMLElement.prototype as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({
     width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON() { return {} },
   })
 }

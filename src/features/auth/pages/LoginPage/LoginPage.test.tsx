@@ -22,8 +22,8 @@ describe('LoginPage', () => {
 
   it('báo lỗi khi bỏ trống mật khẩu', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<LoginPage />)
-    await user.type(screen.getByLabelText('Tên đăng nhập'), 'sv001')
+    const { container } = renderWithProviders(<LoginPage />)
+    await user.type(within(container).getByLabelText(/^Tên đăng nhập/), 'sv001')
     await user.click(screen.getByRole('button', { name: /Đăng nhập/ }))
     expect(await screen.findByText('Vui lòng nhập mật khẩu.')).toBeInTheDocument()
   })
@@ -35,12 +35,12 @@ describe('LoginPage', () => {
       code: 'OK', message: 'ok', data: { accessToken: 't1', user: { id: 1, username: 'sv001', fullName: 'Nguyễn Văn A', email: 'a@b.com' } },
     })
     const onLoginSuccess = vi.fn()
-    renderWithProviders(<LoginPage onLoginSuccess={onLoginSuccess} />)
-    await user.type(screen.getByLabelText('Tên đăng nhập'), 'sv001')
-    await user.type(screen.getByLabelText('Mật khẩu'), '123456')
+    const { container } = renderWithProviders(<LoginPage onLoginSuccess={onLoginSuccess} />)
+    await user.type(within(container).getByLabelText(/^Tên đăng nhập/), 'sv001')
+    await user.type(within(container).getByLabelText(/^Mật khẩu/), '123456')
     await user.click(screen.getByRole('button', { name: /Đăng nhập/ }))
 
-    await waitFor(() => expect(screen.getByText(/Đăng nhập thành công/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getAllByText(/Đăng nhập thành công/).length).toBeGreaterThan(0))
     expect(authService.login).toHaveBeenCalledWith({ username: 'sv001', identifier: 'sv001', password: '123456', remember: false })
 
     vi.advanceTimersByTime(700)
@@ -50,27 +50,27 @@ describe('LoginPage', () => {
   it('hiển thị lỗi khi đăng nhập thất bại', async () => {
     const user = userEvent.setup()
     vi.mocked(authService.login).mockRejectedValue({ message: 'Sai tên đăng nhập hoặc mật khẩu' })
-    renderWithProviders(<LoginPage />)
-    await user.type(screen.getByLabelText('Tên đăng nhập'), 'sv001')
-    await user.type(screen.getByLabelText('Mật khẩu'), 'wrong')
+    const { container } = renderWithProviders(<LoginPage />)
+    await user.type(within(container).getByLabelText(/^Tên đăng nhập/), 'sv001')
+    await user.type(within(container).getByLabelText(/^Mật khẩu/), 'wrong')
     await user.click(screen.getByRole('button', { name: /Đăng nhập/ }))
-    expect(await screen.findByText('Sai tên đăng nhập hoặc mật khẩu')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByText('Sai tên đăng nhập hoặc mật khẩu').length).toBeGreaterThan(0))
   })
 
   it('hiển thị lỗi mặc định khi backend không trả message', async () => {
     const user = userEvent.setup()
     vi.mocked(authService.login).mockRejectedValue({})
-    renderWithProviders(<LoginPage />)
-    await user.type(screen.getByLabelText('Tên đăng nhập'), 'sv001')
-    await user.type(screen.getByLabelText('Mật khẩu'), 'wrong')
+    const { container } = renderWithProviders(<LoginPage />)
+    await user.type(within(container).getByLabelText(/^Tên đăng nhập/), 'sv001')
+    await user.type(within(container).getByLabelText(/^Mật khẩu/), 'wrong')
     await user.click(screen.getByRole('button', { name: /Đăng nhập/ }))
-    expect(await screen.findByText(/Đăng nhập không thành công/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByText(/Đăng nhập không thành công/).length).toBeGreaterThan(0))
   })
 
   it('bật/tắt hiển thị mật khẩu khi bấm icon con mắt', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<LoginPage />)
-    const passwordInput = screen.getByLabelText('Mật khẩu') as HTMLInputElement
+    const { container } = renderWithProviders(<LoginPage />)
+    const passwordInput = within(container).getByLabelText(/^Mật khẩu/) as HTMLInputElement
     expect(passwordInput).toHaveAttribute('type', 'password')
     await user.click(screen.getByRole('button', { name: 'Hiện hoặc ẩn mật khẩu' }))
     expect(passwordInput).toHaveAttribute('type', 'text')
@@ -88,7 +88,7 @@ describe('LoginPage', () => {
     await user.type(within(dialog).getByLabelText('Email'), 'b@b.com')
     await user.type(within(dialog).getByLabelText('Mật khẩu'), '123456')
     await user.type(within(dialog).getByLabelText('Nhập lại mật khẩu'), '123456')
-    await user.click(within(dialog).getByRole('button', { name: 'Đăng ký' }))
+    await user.click(within(dialog).getByRole('button', { name: /Đăng ký/ }))
 
     await waitFor(() => expect(authService.registerStudent).toHaveBeenCalledWith(expect.objectContaining({ username: 'sv002', email: 'b@b.com' })))
   })

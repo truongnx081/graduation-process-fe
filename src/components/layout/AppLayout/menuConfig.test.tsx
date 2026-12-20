@@ -56,22 +56,22 @@ describe('filterMenusByPermissions', () => {
 
   it('giữ menu không yêu cầu permission', () => {
     const result = filterMenusByPermissions(tree, [])
-    expect(result.map(r => r.key)).toEqual(['public'])
+    expect(result.map(r => r?.key)).toEqual(['public'])
   })
 
   it('giữ menu có permission khớp', () => {
     const result = filterMenusByPermissions(tree, ['VIEW_X'])
-    expect(result.map(r => r.key)).toEqual(['public', 'restricted'])
+    expect(result.map(r => r?.key)).toEqual(['public', 'restricted'])
   })
 
   it('ẩn menu cha khi không còn menu con nào khớp quyền', () => {
     const result = filterMenusByPermissions(tree, [])
-    expect(result.find(r => r.key === 'parent')).toBeUndefined()
+    expect(result.find(r => r?.key === 'parent')).toBeUndefined()
   })
 
   it('giữ menu cha khi có ít nhất 1 menu con khớp quyền', () => {
     const result = filterMenusByPermissions(tree, ['VIEW_Y'])
-    expect(result.find(r => r.key === 'parent')).toBeTruthy()
+    expect(result.find(r => r?.key === 'parent')).toBeTruthy()
   })
 
   it('trả về mảng rỗng khi không truyền tham số', () => {
