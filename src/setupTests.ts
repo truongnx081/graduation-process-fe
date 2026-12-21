@@ -1,6 +1,11 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
+
+// findBy*/waitFor default to a 1000ms internal timeout, independent of the
+// test's own `it(..., timeout)` — too short on a loaded machine for an antd
+// Popconfirm/Modal popover to finish opening, so raise it globally.
+configure({ asyncUtilTimeout: 15000 })
 
 afterEach(() => {
   cleanup()

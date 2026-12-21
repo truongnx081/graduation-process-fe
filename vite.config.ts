@@ -34,8 +34,14 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/setupTests.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // The default 5s per-test timeout is too tight on a loaded machine
+    // running the full suite (hundreds of files sharing jsdom + antd
+    // rendering at once contend for CPU far more than a single file run).
+    testTimeout: 20000,
+    maxWorkers: 4,
     coverage: {
       provider: 'v8',
+      reportOnFailure: true,
       reporter: ['text', 'html', 'json-summary'],
       include: ['src/**'],
       exclude: [
